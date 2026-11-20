@@ -1,0 +1,105 @@
+{% comment %}
+Reusable Brand Logo Component (`templates/partials/_logo.html`)
+Parameters:
+  - target: 'dashboard' (links to dashboard:overview) or 'public' (default, links to home)
+  - variant: 'auto' (light/dark theme responsive, default), 'dark' (for dark backgrounds), 'light' (for light backgrounds), 'icon' (compact square mark)
+  - max_height: CSS max-height for the logo image (default '44px')
+  - show_text: 'true' / 'false' — whether to show organization name next to logo (default 'true' if no logo or when requested)
+  - subtitle: optional small badge text below organization name (e.g. 'Admin Center')
+{% endcomment %}
+{% with dest_url=target|default:'public' mode=variant|default:'auto' height=max_height|default:'44px' light_url=site_settings.get_light_logo_url dark_url=site_settings.get_dark_logo_url icon_url=site_settings.get_favicon_url brand_name=site_settings.site_name|default:'Beacons of Hope' %}
+<a href="{% if dest_url == 'dashboard' %}{% url 'dashboard:overview' %}{% else %}{% url 'home' %}{% endif %}"
+   class="bohn-logo-link bohn-logo-{{ mode }}"
+   aria-label="{{ brand_name }} — Home"
+   style="display:inline-flex;align-items:center;gap:0.7rem;text-decoration:none;min-width:0;">
+
+  {% if mode == 'icon' %}
+    {% if icon_url %}
+      <img src="{{ icon_url }}"
+           alt="{{ brand_name }} icon"
+           class="bohn-logo-img bohn-logo-icon-img"
+           style="height:36px;width:36px;max-height:36px;object-fit:contain;border-radius:8px;flex-shrink:0;"
+           onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}">
+      <span class="bohn-logo-fallback-mark" style="display:none;width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% else %}
+      <span class="bohn-logo-fallback-mark" style="display:inline-flex;width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% endif %}
+
+  {% elif mode == 'dark' %}
+    {% if dark_url %}
+      <img src="{{ dark_url }}"
+           alt="{{ brand_name }} logo"
+           class="bohn-logo-img bohn-logo-dark-img"
+           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
+           onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}">
+      <span class="bohn-logo-fallback-mark" style="display:none;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% else %}
+      <span class="bohn-logo-fallback-mark" style="display:inline-flex;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% endif %}
+    <div class="bohn-logo-text-wrap" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;">
+      <span class="bohn-logo-title" style="font-weight:800;font-size:1.02rem;color:#ffffff;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ brand_name }}</span>
+      {% if subtitle %}
+        <span class="bohn-logo-subtitle" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#f59e0b;font-weight:700;margin-top:2px;">{{ subtitle }}</span>
+      {% endif %}
+    </div>
+
+  {% elif mode == 'light' %}
+    {% if light_url %}
+      <img src="{{ light_url }}"
+           alt="{{ brand_name }} logo"
+           class="bohn-logo-img bohn-logo-light-img"
+           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
+           onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}">
+      <span class="bohn-logo-fallback-mark" style="display:none;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% else %}
+      <span class="bohn-logo-fallback-mark" style="display:inline-flex;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% endif %}
+    <div class="bohn-logo-text-wrap" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;">
+      <span class="bohn-logo-title" style="font-weight:800;font-size:1.05rem;color:var(--text-main,#0f172a);letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ brand_name }}</span>
+      {% if subtitle %}
+        <span class="bohn-logo-subtitle" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--primary,#d97706);font-weight:700;margin-top:2px;">{{ subtitle }}</span>
+      {% endif %}
+    </div>
+
+  {% else %}
+    {# mode == 'auto': automatically switches between light logo (on light theme) and dark logo (on dark theme) #}
+    {% if light_url or dark_url %}
+      <img src="{{ light_url|default:dark_url }}"
+           alt="{{ brand_name }} logo"
+           class="bohn-logo-img bohn-logo-theme-light"
+           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;flex-shrink:0;"
+           onerror="this.style.display='none';">
+      {% if dark_url and dark_url != light_url %}
+        <img src="{{ dark_url }}"
+             alt="{{ brand_name }} logo"
+             class="bohn-logo-img bohn-logo-theme-dark"
+             style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;flex-shrink:0;display:none;"
+             onerror="this.style.display='none';">
+      {% endif %}
+    {% else %}
+      <span class="bohn-logo-fallback-mark" style="display:inline-flex;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
+        {{ brand_name|slice:":1"|upper }}
+      </span>
+    {% endif %}
+    <div class="bohn-logo-text-wrap" style="display:flex;flex-direction:column;line-height:1.15;min-width:0;">
+      <span class="bohn-logo-title" style="font-weight:800;font-size:1.08rem;color:var(--text-main,inherit);letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ brand_name }}</span>
+      {% if subtitle %}
+        <span class="bohn-logo-subtitle" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--primary,#d97706);font-weight:700;margin-top:2px;">{{ subtitle }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
+</a>
+{% endwith %}
+

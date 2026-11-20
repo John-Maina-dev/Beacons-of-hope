@@ -1,0 +1,251 @@
+{% extends 'network/base.html' %}
+
+{% block title %}User Portal | {{ site.name }}{% endblock %}
+
+{% block content %}
+<div class="bg-slate-900 py-10 text-white">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-bold text-emerald-300 border border-emerald-400/30">
+                Logged in as {{ profile.get_role_display }}
+            </span>
+            <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-white">
+                Welcome, {{ request.user.get_full_name|default:request.user.username }}
+            </h1>
+            <p class="mt-1 text-xs text-slate-400">Kisii County Youth Empowerment &amp; Community Hub</p>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if request.user.is_staff or profile.role == 'admin' %}
+            <a href="{% url 'admin_dashboard' %}" class="rounded-full bg-amber-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition shadow">
+                Admin Command Center &rarr;
+            </a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="rounded-full border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 transition">
+                Sign Out
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="py-10 bg-slate-50 min-h-screen">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Column: User Profile & Notification Center -->
+        <div class="lg:col-span-4 space-y-6">
+            <!-- Profile Card -->
+            <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80">
+                <div class="flex items-center gap-4">
+                    {% if profile.display_avatar %}
+                    <img src="{{ profile.display_avatar }}" alt="{{ request.user.username }}" class="h-16 w-16 rounded-2xl object-cover ring-2 ring-emerald-600">
+                    {% else %}
+                    <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-800 to-emerald-600 text-amber-300 text-xl font-extrabold shadow">
+                        {{ profile.initials }}
+                    </div>
+                    {% endif %}
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">{{ request.user.get_full_name|default:request.user.username }}</h2>
+                        <p class="text-xs text-slate-500">{{ request.user.email }}</p>
+                        <span class="inline-block mt-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 border border-emerald-200">
+                            {{ profile.get_approval_status_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mt-6 border-t border-slate-100 pt-4 space-y-2 text-xs text-slate-600">
+                    <p class="flex items-center justify-between">
+                        <span class="text-slate-400">Phone / WhatsApp:</span>
+                        <span class="font-bold text-slate-800">{{ profile.phone_whatsapp|default:"Not specified" }}</span>
+                    </p>
+                    <p class="flex items-center justify-between">
+                        <span class="text-slate-400">Ward / Location:</span>
+                        <span class="font-bold text-slate-800">{{ profile.sub_county_ward|default:"Kisii County" }}</span>
+                    </p>
+                    <p class="flex items-center justify-between">
+                        <span class="text-slate-400">Member Since:</span>
+                        <span class="font-bold text-slate-800">{{ request.user.date_joined|date:"M Y" }}</span>
+                    </p>
+                </div>
+
+                {% if profile.bio %}
+                <p class="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 leading-relaxed italic border border-slate-100">
+                    &ldquo;{{ profile.bio }}&rdquo;
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- In-App Notifications -->
+            <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="bell" class="h-4 w-4 text-emerald-700"></i> Notifications
+                    </h3>
+                    {% if notifications %}
+                    <form action="{% url 'mark_all_notifications_read' %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="text-[11px] font-bold text-emerald-700 hover:underline">Mark all read</button>
+                    </form>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-3">
+                    {% for notif in notifications %}
+                    <div class="rounded-2xl p-3 text-xs {% if not notif.is_read %}bg-emerald-50/80 border border-emerald-200{% else %}bg-slate-50 border border-slate-100{% endif %}">
+                        <div class="flex items-start justify-between gap-1">
+                            <span class="font-bold text-slate-900">{{ notif.title }}</span>
+                            <span class="text-[10px] text-slate-400">{{ notif.created_at|date:"M j" }}</span>
+                        </div>
+                        <p class="mt-1 text-slate-600 leading-relaxed">{{ notif.message }}</p>
+                        {% if not notif.is_read %}
+                        <form action="{% url 'mark_notification_read' notif.pk %}" method="post" class="mt-2 text-right">
+                            {% csrf_token %}
+                            <button type="submit" class="text-[10px] font-bold text-emerald-800 hover:underline">Dismiss</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="py-4 text-center text-xs text-slate-400">No notifications yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Quick Edit Profile -->
+            <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80">
+                <h3 class="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="user-cog" class="h-4 w-4 text-emerald-700"></i> Update Contact Details
+                </h3>
+                <form method="post" enctype="multipart/form-data" class="space-y-3 text-xs" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="update_profile" value="1">
+                    {% include 'network/_field.html' with field=profile_form.phone_whatsapp %}
+                    {% include 'network/_field.html' with field=profile_form.sub_county_ward %}
+                    {% include 'network/_field.html' with field=profile_form.bio %}
+                    {% include 'network/_field.html' with field=profile_form.avatar %}
+                    <button type="submit" class="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition">
+                        Save Profile Details
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Programs, Applications & Learning Hub -->
+        <div class="lg:col-span-8 space-y-6">
+
+            <!-- Enrolment & Application Status -->
+            <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                <h3 class="text-lg font-extrabold text-slate-950 flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="h-5 w-5 text-emerald-800"></i> My Programme Enrolment &amp; Applications
+                </h3>
+
+                {% if trainee_apps %}
+                <div class="mt-6 space-y-4">
+                    {% for app in trainee_apps %}
+                    <div class="rounded-2xl p-5 border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Trainee Application</span>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-0.5">{{ app.program.title }}</h4>
+                            <p class="text-xs text-slate-500 mt-1">Ward: {{ app.sub_county_ward }} &bull; Applied: {{ app.applied_at|date:"F j, Y" }}</p>
+                        </div>
+                        <span class="inline-flex self-start sm:self-center items-center rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider
+                            {% if app.status == 'accepted' %}bg-emerald-100 text-emerald-800 border border-emerald-300
+                            {% elif app.status == 'waitlisted' %}bg-amber-100 text-amber-800 border border-amber-300
+                            {% else %}bg-slate-200 text-slate-700{% endif %}">
+                            {{ app.get_status_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="mt-4 rounded-2xl bg-emerald-50/60 p-6 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-emerald-950">Haven't applied for a cohort yet?</h4>
+                        <p class="text-xs text-emerald-800 mt-1">Youth aged 14 to 35 in Kisii County can enrol directly into our Digital Skills or Hydroponics courses.</p>
+                    </div>
+                    <a href="{% url 'enrol' %}" class="rounded-full bg-emerald-800 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition shrink-0 text-center">
+                        Enrol Now &rarr;
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if volunteer_apps %}
+                <div class="mt-6 pt-6 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Volunteer Inquiries</h4>
+                    <div class="space-y-3">
+                        {% for v in volunteer_apps %}
+                        <div class="rounded-2xl p-4 bg-slate-50 border border-slate-200 text-xs flex justify-between items-center">
+                            <div>
+                                <span class="font-bold text-slate-800">{{ v.get_area_of_interest_display }}</span>
+                                <p class="text-slate-500 text-[11px]">Dates: {{ v.available_start_date|date:"M Y" }} to {{ v.available_end_date|date:"M Y" }}</p>
+                            </div>
+                            <span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">Submitted</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Learning Resources & Field Guides -->
+            <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-950 flex items-center gap-2">
+                            <i data-lucide="book-open" class="h-5 w-5 text-emerald-800"></i> Training Curriculum &amp; Student Resources
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Free downloadable materials for our Kisii cohorts.</p>
+                    </div>
+                    <a href="{% url 'session_media' %}" class="text-xs font-bold text-emerald-800 hover:underline">Session Gallery &rarr;</a>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="rounded-2xl p-4 border border-slate-200 bg-slate-50 hover:border-emerald-500 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                                <i data-lucide="file-text" class="h-5 w-5"></i>
+                            </span>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-900">HTML &amp; CSS Starter Guide</h4>
+                                <p class="text-[11px] text-slate-500">Youth Digital Skills Module 1 &bull; PDF</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'transparency' %}" class="mt-3 block text-right text-xs font-bold text-emerald-800 hover:underline">Download Material</a>
+                    </div>
+
+                    <div class="rounded-2xl p-4 border border-slate-200 bg-slate-50 hover:border-emerald-500 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                                <i data-lucide="leaf" class="h-5 w-5"></i>
+                            </span>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-900">Hydroponic Setup &amp; Nutrients</h4>
+                                <p class="text-[11px] text-slate-500">Smart Agriculture Module 2 &bull; PDF</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'transparency' %}" class="mt-3 block text-right text-xs font-bold text-emerald-800 hover:underline">Download Material</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Donation History -->
+            {% if user_donations %}
+            <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                <h3 class="text-base font-extrabold text-slate-950 flex items-center gap-2 mb-4">
+                    <i data-lucide="heart" class="h-4 w-4 text-amber-500"></i> My Contributions &amp; Receipts
+                </h3>
+                <div class="space-y-3">
+                    {% for d in user_donations %}
+                    <div class="rounded-2xl p-4 bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                        <div>
+                            <span class="font-extrabold text-slate-900">{{ d.currency }} {{ d.amount|floatformat:2 }}</span>
+                            <span class="text-slate-400 text-[11px] ml-2">{{ d.created_at|date:"M j, Y" }} &bull; Ref: {{ d.transaction_reference }}</span>
+                        </div>
+                        <a href="{{ d.get_receipt_url }}" class="rounded-full bg-emerald-800 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700">View Receipt</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

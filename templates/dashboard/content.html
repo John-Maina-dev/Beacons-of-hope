@@ -1,0 +1,505 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Content & Stories — Admin Command Center{% endblock %}
+{% block page_title %}Plain-English Content &amp; Story Publishing{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-10 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Content &amp; Impact Stories Center
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Write and edit stories, news, FAQs, and website pages in plain English — no HTML or code needed.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="#guided-story-section" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                <span>Write New Impact Story</span>
+            </a>
+            <button type="button" onclick="openNewsModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Publish News / Event</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. GUIDED IMPACT STORY FORM (PLAIN ENGLISH) -->
+    <div id="guided-story-section" class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Guided Story Builder</span>
+                <h2 id="storyFormHeading" class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2 mt-0.5">
+                    Write a New Impact Story
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Follow the simple prompts below to share how a student, farmer, or family in Kisii was impacted.
+                </p>
+            </div>
+            <button type="button" id="resetStoryFormBtn" onclick="resetGuidedStoryForm()" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">
+                + Switch to New Story
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'dashboard:story_create' %}" id="guidedStoryForm" enctype="multipart/form-data" class="space-y-5">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">1. Story Title *</label>
+                    <input type="text" name="title" id="sfTitle" required placeholder="For example: How Mary Doubled Her Harvest with Solar Drip Irrigation" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                    <p class="text-[11px] text-slate-400 mt-1">Write a clear, inspiring headline in plain words.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Storyteller / Author Name</label>
+                    <input type="text" name="author" id="sfAuthor" value="{{ request.user.get_full_name|default:request.user.username }}" placeholder="e.g. Field Team Kisii" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">2. Program</label>
+                    <select name="program_id" id="sfProgram" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        <option value="">General Community Impact</option>
+                        {% for prog in programs %}
+                        <option value="{{ prog.id }}">{{ prog.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                    <select name="category_id" id="sfCategory" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        <option value="">Select Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Location (Village / Ward)</label>
+                    <input type="text" name="location" id="sfLocation" value="Kisii County, Kenya" placeholder="e.g. Nyaribari Chache, Kisii" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">3. Short Summary (1–2 sentences shown on story cards) *</label>
+                <textarea name="summary" id="sfSummary" rows="2" maxlength="300" required placeholder="Briefly summarize who this story is about and what they achieved..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">4. Before (What life was like before)</label>
+                    <p class="text-[11px] text-slate-400 mb-1.5">Optional: describe the challenges the person faced before joining the program.</p>
+                    {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="before_situation" field_id="story_before" placeholder="Describe the situation before joining Beacons of Hope..." min_height="130px" %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">5. After (What changed)</label>
+                    <p class="text-[11px] text-slate-400 mb-1.5">Optional: describe the skills gained, income earned, or family transformation.</p>
+                    {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="after_outcome" field_id="story_after" placeholder="Describe the positive changes and results today..." min_height="130px" %}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">6. The Full Story *</label>
+                <p class="text-[11px] text-slate-400 mb-1.5">Write in plain English. Click <strong>📷 Add Photo</strong> in the toolbar to insert photos anywhere in the story.</p>
+                {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="content" field_id="story_main_content" placeholder="Tell the full story here in your own words..." min_height="240px" required="true" %}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">7. Cover Photo</label>
+                    <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-brand-500/15 file:text-brand-600 dark:file:text-brand-300 font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">8. Publishing Status</label>
+                    <select name="status" id="sfStatus" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        <option value="published">Published (Live on website)</option>
+                        <option value="draft">Save as Draft (Private)</option>
+                        <option value="scheduled">Schedule for Later</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Scheduled Publish Date (if Scheduled)</label>
+                    <input type="datetime-local" name="scheduled_at" id="sfScheduled" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+            </div>
+
+            <!-- Permission to Share (Consent) -->
+            <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-slate-800/60 border border-emerald-200/80 dark:border-slate-700 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <label class="inline-flex items-start gap-2.5 cursor-pointer text-xs">
+                    <input type="checkbox" name="consent_given" id="sfConsent" checked class="mt-0.5 rounded text-emerald-600">
+                    <span>
+                        <strong class="text-slate-900 dark:text-white block">9. Permission to share granted (Consent)</strong>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">The person or their parent/guardian gave permission to share their story and photo.</span>
+                    </span>
+                </label>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <input type="text" name="consent_name" id="sfConsentName" placeholder="Name of person/guardian who gave consent" class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                        <input type="checkbox" name="is_featured" id="sfFeatured" class="rounded">
+                        <span>Feature on Homepage</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="bohnPreviewVisitor('story_main_content')" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                    👁 Preview as Visitor
+                </button>
+                <button type="submit" id="storySubmitBtn" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/20">
+                    Save &amp; Publish Story
+                </button>
+            </div>
+        </form>
+
+        <!-- Existing Stories List -->
+        <div class="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Existing Impact Stories ({{ stories.count }})
+            </h3>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for st in stories %}
+                <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900 dark:text-white">{{ st.title }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if st.status == 'published' %}bg-emerald-100 text-emerald-700{% elif st.status == 'draft' %}bg-amber-100 text-amber-700{% else %}bg-purple-100 text-purple-700{% endif %}">
+                                {{ st.get_status_display }}
+                            </span>
+                            {% if st.is_featured %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700">Featured</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate mt-0.5">
+                            By {{ st.author }} &bull; {{ st.location|default:"Kisii" }} {% if st.program %}&bull; {{ st.program.title }}{% endif %}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{{ st.get_absolute_url }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-[11px]">
+                            Preview as Visitor
+                        </a>
+                        {% if can_edit_content %}
+                        <button type="button"
+                                onclick="loadStoryIntoForm('{{ st.id }}', '{{ st.title|escapejs }}', '{{ st.author|escapejs }}', '{{ st.program_id|default:'' }}', '{{ st.category_id|default:'' }}', '{{ st.location|escapejs }}', '{{ st.summary|escapejs }}', '{{ st.before_situation|escapejs }}', '{{ st.after_outcome|escapejs }}', '{{ st.content|escapejs }}', '{{ st.status }}', '{{ st.consent_name|escapejs }}', {{ st.consent_given|yesno:'true,false' }}, {{ st.is_featured|yesno:'true,false' }})"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
+                            Edit Story
+                        </button>
+                        {% endif %}
+                        {% if can_delete_content %}
+                        <form method="post" action="{% url 'dashboard:story_delete' st.id %}" onsubmit="return confirm('Delete story &quot;{{ st.title|escapejs }}&quot;?');" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px]">
+                                Delete
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 italic py-3">No impact stories published yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. VISITOR STORY SUBMISSIONS -->
+    {% if submissions %}
+    <div class="p-6 rounded-3xl bg-amber-500/10 border border-amber-500/20 shadow-sm space-y-4">
+        <h2 class="font-heading font-bold text-base text-amber-800 dark:text-amber-200 flex items-center gap-2">
+            <i data-lucide="inbox" class="w-5 h-5 text-amber-600"></i>
+            Pending Visitor Story Submissions ({{ submissions.count }})
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for sub in submissions %}
+                <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-900 dark:text-white">{{ sub.title }}</span>
+                        <span class="text-[10px] text-slate-400">By {{ sub.name }} ({{ sub.email }})</span>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 italic">“{{ sub.summary }}”</p>
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <form method="post" action="{% url 'dashboard:story_submission_action' sub.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="sub_action" value="approve">
+                            <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">Approve &amp; Publish</button>
+                        </form>
+                        {% if can_delete_content %}
+                        <form method="post" action="{% url 'dashboard:story_submission_action' sub.id %}" onsubmit="return confirm('Delete submission &quot;{{ sub.title|escapejs }}&quot;?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="sub_action" value="delete">
+                            <button type="submit" class="px-3 py-1 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px]">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. CORE STATIC PAGES EDITOR (PLAIN ENGLISH WYSIWYG) -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="file-text" class="w-5 h-5 text-brand-500"></i>
+            Core Website Pages (Plain-English Visual Editor)
+        </h2>
+
+        <div class="grid grid-cols-1 gap-6">
+            {% for page in pages %}
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ page.title }}</h3>
+                            <p class="text-[11px] font-mono text-slate-400">Page address: /{{ page.slug }}/</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-slate-400">Updated: {{ page.updated_at|date:"M d, Y" }}</span>
+                            {% if can_delete_content %}
+                            <form method="post" action="{% url 'dashboard:content_item_manage' %}" onsubmit="return confirm('Delete page &quot;{{ page.title|escapejs }}&quot;?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_type" value="page">
+                                <input type="hidden" name="op" value="delete">
+                                <input type="hidden" name="item_id" value="{{ page.id }}">
+                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold">Delete Page</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form method="post" class="space-y-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_page">
+                        <input type="hidden" name="page_id" value="{{ page.id }}">
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Page Title</label>
+                                <input type="text" name="title" value="{{ page.title }}" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Short Search Engine Summary (Meta Description)</label>
+                                <input type="text" name="meta_description" value="{{ page.meta_description }}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Page Content (Plain English)</label>
+                            {% with page_ed_id=page.slug|default:"page" %}
+                            {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="content" field_id=page_ed_id field_value=page.content min_height="180px" %}
+                            {% endwith %}
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors">
+                                Save Changes to {{ page.title }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 py-4">No content pages initialized.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 4. COMMUNITY NEWS & EVENTS LIST -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="newspaper" class="w-5 h-5 text-hope-500"></i>
+                Published News, Events &amp; Announcements ({{ news_items.count }})
+            </h2>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+            {% for item in news_items %}
+                <div class="py-3.5 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        {% if item.cover_image %}
+                            <img src="{{ item.cover_image.url }}" class="w-12 h-10 object-cover rounded-xl shrink-0">
+                        {% else %}
+                            <div class="w-12 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="newspaper" class="w-4 h-4"></i>
+                            </div>
+                        {% endif %}
+                        <div class="truncate">
+                            <h4 class="font-bold text-xs text-slate-900 dark:text-white truncate">{{ item.title }}</h4>
+                            <p class="text-[11px] text-slate-400 truncate">{{ item.summary }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ item.category }}</span>
+                        {% if can_delete_content %}
+                        <form method="post" action="{% url 'dashboard:content_item_manage' %}" onsubmit="return confirm('Delete news article &quot;{{ item.title|escapejs }}&quot;?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="item_type" value="news">
+                            <input type="hidden" name="op" value="delete">
+                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No news articles published yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 5. FREQUENTLY ASKED QUESTIONS (FAQs) -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white">
+            Frequently Asked Questions ({{ faqs.count }})
+        </h2>
+        <form method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_faq">
+            <input type="text" name="question" required placeholder="Question (e.g. How do I apply for ICT training?)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <input type="text" name="answer" required placeholder="Plain-English Answer..." class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <div class="flex gap-2">
+                <input type="text" name="category" value="General" class="w-28 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-brand-500 text-white font-bold">+ Add FAQ</button>
+            </div>
+        </form>
+        <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            {% for f in faqs %}
+            <div class="py-2.5 flex items-center justify-between gap-3">
+                <div>
+                    <p class="font-bold text-slate-900 dark:text-white">{{ f.question }}</p>
+                    <div class="text-slate-500">{{ f.answer|rich_html }}</div>
+                </div>
+                {% if can_delete_content %}
+                <form method="post" action="{% url 'dashboard:content_item_manage' %}" onsubmit="return confirm('Delete FAQ?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="item_type" value="faq">
+                    <input type="hidden" name="op" value="delete">
+                    <input type="hidden" name="item_id" value="{{ f.id }}">
+                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px]">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Publish News / Event -->
+<div id="newsModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-2xl my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <div>
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Publish News / Event</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Share news updates, community events, or official notices on the public site.</p>
+            </div>
+            <button type="button" onclick="closeNewsModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_news">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Headline *</label>
+                    <input type="text" name="title" required placeholder="e.g. Kisii Vocational Cohort Showcase" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                        <select name="category" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="news">News Chronicle</option>
+                            <option value="event">Community Event</option>
+                            <option value="announcement">Official Announcement</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                        <select name="status" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="published">Published (Live on website)</option>
+                            <option value="draft">Draft (Hidden from public)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Short Summary *</label>
+                    <textarea name="summary" rows="2" required placeholder="Short summary shown on cards..." class="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Full Article Content (Plain English) *</label>
+                    {% include "dashboard/partials/_wysiwyg_editor.html" with field_name="content" field_id="news_modal_content" min_height="180px" required="true" %}
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cover Photo</label>
+                    <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-slate-200 dark:file:bg-slate-700 dark:file:text-slate-200 file:text-xs file:font-semibold">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeNewsModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Publish</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openNewsModal() {
+    var m = document.getElementById('newsModal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+}
+function closeNewsModal() {
+    var m = document.getElementById('newsModal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+}
+function loadStoryIntoForm(id, title, author, progId, catId, loc, summary, beforeHtml, afterHtml, contentHtml, status, consentName, consentGiven, isFeatured) {
+    var form = document.getElementById('guidedStoryForm');
+    form.action = '/dashboard/content/stories/' + id + '/save/';
+    document.getElementById('storyFormHeading').textContent = 'Editing Story: ' + title;
+    document.getElementById('storySubmitBtn').textContent = 'Update Story';
+    document.getElementById('resetStoryFormBtn').classList.remove('hidden');
+    document.getElementById('sfTitle').value = title;
+    document.getElementById('sfAuthor').value = author;
+    document.getElementById('sfProgram').value = progId;
+    document.getElementById('sfCategory').value = catId;
+    document.getElementById('sfLocation').value = loc;
+    document.getElementById('sfSummary').value = summary;
+    document.getElementById('sfStatus').value = status;
+    document.getElementById('sfConsentName').value = consentName;
+    document.getElementById('sfConsent').checked = !!consentGiven;
+    document.getElementById('sfFeatured').checked = !!isFeatured;
+
+    var vBefore = document.getElementById('visual_story_before');
+    if (vBefore) { vBefore.innerHTML = beforeHtml; bohnSyncEditor('story_before'); }
+    var vAfter = document.getElementById('visual_story_after');
+    if (vAfter) { vAfter.innerHTML = afterHtml; bohnSyncEditor('story_after'); }
+    var vMain = document.getElementById('visual_story_main_content');
+    if (vMain) { vMain.innerHTML = contentHtml; bohnSyncEditor('story_main_content'); }
+
+    document.getElementById('guided-story-section').scrollIntoView({behavior: 'smooth'});
+}
+function resetGuidedStoryForm() {
+    var form = document.getElementById('guidedStoryForm');
+    form.action = "{% url 'dashboard:story_create' %}";
+    form.reset();
+    document.getElementById('storyFormHeading').textContent = 'Write a New Impact Story';
+    document.getElementById('storySubmitBtn').textContent = 'Save & Publish Story';
+    document.getElementById('resetStoryFormBtn').classList.add('hidden');
+    ['story_before', 'story_after', 'story_main_content'].forEach(function(edId) {
+        var v = document.getElementById('visual_' + edId);
+        if (v) { v.innerHTML = ''; bohnSyncEditor(edId); }
+    });
+}
+</script>
+{% endblock %}

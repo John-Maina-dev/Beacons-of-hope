@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block title %}Apply for Training Cohort — Beacons of Hope{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="py-14 sm:py-18 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300 dark:ring-brand-800">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Applications Now Open &bull; 100% Subsidized
+        </span>
+        <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Trainee Cohort Admissions
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Apply for our intensive software development or climate-smart agriculture pathways. We prioritize vulnerable rural youths, secondary school leavers, and young women across Kisii County.
+        </p>
+    </div>
+</section>
+
+<!-- Form & Sidebar Section -->
+<section class="py-12 sm:py-16 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
+        <!-- Main Form Column (2 Cols) -->
+        <div class="lg:col-span-2">
+            <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <form method="POST" class="space-y-8">
+                    {% csrf_token %}
+                    {{ form.company_site }}
+
+                    {% if form.errors %}
+                        <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-1">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                Please correct the highlighted errors below:
+                            </p>
+                            <ul class="list-disc list-inside">
+                                {% for field, errors in form.errors.items %}
+                                    <li><strong>{{ field|title }}:</strong> {{ errors|join:", " }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <!-- Step 1: Program Choice -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <span class="w-7 h-7 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center">1</span>
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Choose Your Training Pathway</h3>
+                        </div>
+
+                        {% if open_cohorts_count == 0 %}
+                        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5" id="noOpenCohortsBanner">
+                            <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"></i>
+                            <div>
+                                <p class="font-bold">No cohorts are currently open for direct seat selection.</p>
+                                <p class="mt-0.5">You can still submit your application below — our admissions team will place you on the priority list for the next upcoming intake.</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1 sm:col-span-2">
+                                <label for="id_program" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Select Program Track *</label>
+                                {{ form.program }}
+                            </div>
+                            <div class="space-y-2 sm:col-span-2">
+                                <label for="id_cohort" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Preferred Cohort Timing</label>
+                                <select name="cohort" id="id_cohort" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500">
+                                    <option value="" {% if not form.cohort.value %}selected{% endif %}>Earliest Available Open Cohort</option>
+                                    {% for c in cohorts %}
+                                        <option value="{{ c.id }}"
+                                                data-program-id="{{ c.program_id }}"
+                                                data-status="{{ c.public_status_key }}"
+                                                data-open="{{ c.is_open_for_applications|yesno:'1,0' }}"
+                                                {% if form.cohort.value|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}
+                                                {% if not c.is_open_for_applications %}disabled{% endif %}>
+                                            {{ c.program.title }} — {{ c.name }} (Starts {{ c.start_date|date:"M d, Y" }} • {{ c.public_status_label }}{% if c.public_status_key == 'full' %} — {{ c.accepted_count }}/{{ c.capacity }} seats filled{% elif c.public_status_key == 'closing_soon' %} — {{ c.remaining_seats }} seats left{% endif %})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                {% if form.cohort.errors %}
+                                    <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.cohort.errors|join:", " }}</p>
+                                {% endif %}
+                                <p id="pathwayNoOpenCohortsMsg" class="hidden text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                                    There are currently no open cohorts for this specific pathway. Leave on "Earliest Available Open Cohort" and we will notify you when the next intake opens.
+                                </p>
+                                <p class="text-[11px] text-slate-400 mt-1">
+                                    Open and Closing soon cohorts can be selected above. Full or Closed cohorts are shown for reference and disabled.
+                                </p>
+
+                                {% if cohorts %}
+                                <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="cohortStatusCards">
+                                    {% for c in cohorts %}
+                                    <div class="cohort-status-card p-3 rounded-xl border text-xs flex items-center justify-between gap-2 {% if c.is_open_for_applications %}bg-slate-50/80 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700{% else %}bg-slate-100/60 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800 opacity-75{% endif %}"
+                                         data-program-id="{{ c.program_id }}"
+                                         data-open="{{ c.is_open_for_applications|yesno:'1,0' }}">
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-slate-900 dark:text-white truncate">{{ c.name }}</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ c.program.title }} &bull; Starts {{ c.start_date|date:"M d, Y" }}</p>
+                                        </div>
+                                        <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold
+                                            {% if c.public_status_key == 'open' %}bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300
+                                            {% elif c.public_status_key == 'closing_soon' %}bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300
+                                            {% elif c.public_status_key == 'full' %}bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300
+                                            {% else %}bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400{% endif %}">
+                                            {{ c.public_status_label }}
+                                        </span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Personal & Contact Information -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <span class="w-7 h-7 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center">2</span>
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Your Personal & Contact Information</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2 space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Full Official Name *</label>
+                                {{ form.full_name }}
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Phone / WhatsApp Number *</label>
+                                {{ form.phone_whatsapp }}
+                                <p class="text-[11px] text-slate-400">Used for admission SMS and interview call.</p>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Email Address (Optional)</label>
+                                {{ form.email }}
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Age (Years) *</label>
+                                {{ form.age }}
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Gender *</label>
+                                {{ form.gender }}
+                            </div>
+
+                            <div class="sm:col-span-2 space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Sub-County & Ward (Kisii County) *</label>
+                                {{ form.sub_county_ward }}
+                                <p class="text-[11px] text-slate-400">e.g. Kitutu Chache South (Bogusero Ward) or Nyaribari Chache (Kiogoro Ward)</p>
+                            </div>
+
+                            <div class="sm:col-span-2 space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Parent / Guardian / Next of Kin Contact *</label>
+                                {{ form.guardian_name_contact }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Education & Motivation -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <span class="w-7 h-7 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center">3</span>
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Education & Motivation</h3>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Education Background *</label>
+                                {{ form.education_background }}
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Why do you want to join this program? *</label>
+                                {{ form.motivation_statement }}
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-2">
+                                {{ form.has_computer_access }}
+                                <label for="{{ form.has_computer_access.id_for_label }}" class="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                                    I have personal or household access to a computer (Note: NOT required; our innovation hubs provide laptops for all trainees).
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <p class="text-xs text-slate-500">
+                            By submitting, you confirm that all information provided is accurate and truthful.
+                        </p>
+                        <button type="submit" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2">
+                            <span>Submit Application</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Benefits & Instructions -->
+        <div class="space-y-6">
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div>
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-hope-600 dark:text-hope-400">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                        What is Included?
+                    </span>
+                    <h4 class="font-heading font-bold text-lg text-slate-900 dark:text-white mt-1">
+                        100% Free Subsidized Training
+                    </h4>
+                </div>
+
+                <div class="space-y-4 text-xs">
+                    <div class="flex items-start gap-3">
+                        <div class="w-7 h-7 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="laptop" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 dark:text-white">Hub Hardware & Wi-Fi</p>
+                            <p class="text-slate-500 leading-relaxed">Dedicated laptops, electricity, and high-speed fiber internet during lab hours.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <div class="w-7 h-7 rounded-xl bg-hope-50 dark:bg-hope-950 text-hope-600 dark:text-hope-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="sprout" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 dark:text-white">Field Kits & Inputs</p>
+                            <p class="text-slate-500 leading-relaxed">Demonstration farm materials, shade nets, and drip-irrigation starter kits included.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <div class="w-7 h-7 rounded-xl bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 dark:text-white">Mentorship & Placement</p>
+                            <p class="text-slate-500 leading-relaxed">1-on-1 industry mentor pairing, portfolio review, and employment linkages.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Self Service Status Check -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <p class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-brand-500"></i>
+                        Already Applied?
+                    </p>
+                    <p class="text-[11px] text-slate-500">
+                        Check your application status anytime using your phone number or reference code.
+                    </p>
+                    <a href="{% url 'admissions:check_status' %}" class="inline-block text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                        Check Application Status &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var progSelect = document.getElementById('id_program');
+    var cohortSelect = document.getElementById('id_cohort');
+    var noOpenMsg = document.getElementById('pathwayNoOpenCohortsMsg');
+    if (!progSelect || !cohortSelect) return;
+
+    function syncCohortsForProgram() {
+        var pid = progSelect.value;
+        var openForPathway = 0;
+        var options = cohortSelect.querySelectorAll('option[data-program-id]');
+        options.forEach(function(opt) {
+            var optPid = opt.getAttribute('data-program-id');
+            var isOpen = opt.getAttribute('data-open') === '1';
+            var matches = !pid || optPid === pid;
+            opt.hidden = !matches;
+            if (!matches && opt.selected) {
+                cohortSelect.value = '';
+            }
+            if (matches && isOpen) {
+                openForPathway += 1;
+            }
+        });
+        document.querySelectorAll('.cohort-status-card').forEach(function(card) {
+            var cardPid = card.getAttribute('data-program-id');
+            card.style.display = (!pid || cardPid === pid) ? '' : 'none';
+        });
+        if (noOpenMsg) {
+            if (pid && openForPathway === 0) {
+                noOpenMsg.classList.remove('hidden');
+            } else {
+                noOpenMsg.classList.add('hidden');
+            }
+        }
+    }
+
+    progSelect.addEventListener('change', syncCohortsForProgram);
+    syncCohortsForProgram();
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,266 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Content &amp; Applications Manager{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6" x-data="{ currentTab: '{{ tab|default:"trainees" }}' }">
+
+    <!-- Sub-navigation Tabs -->
+    <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
+        <button type="button" @click="currentTab = 'trainees'" :class="currentTab === 'trainees' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Trainee Applications ({{ trainee_apps.count }})
+        </button>
+        <button type="button" @click="currentTab = 'volunteers'" :class="currentTab === 'volunteers' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Volunteers ({{ volunteer_apps.count }})
+        </button>
+        <button type="button" @click="currentTab = 'donations'" :class="currentTab === 'donations' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Donation Ledger ({{ donations.count }})
+        </button>
+        <button type="button" @click="currentTab = 'programs'" :class="currentTab === 'programs' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Programmes ({{ programs.count }})
+        </button>
+        <button type="button" @click="currentTab = 'stories'" :class="currentTab === 'stories' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Impact Stories ({{ stories.count }})
+        </button>
+        <button type="button" @click="currentTab = 'metrics'" :class="currentTab === 'metrics' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Impact Metrics ({{ metrics.count }})
+        </button>
+        <button type="button" @click="currentTab = 'transparency'" :class="currentTab === 'transparency' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Documents ({{ documents.count }})
+        </button>
+        <button type="button" @click="currentTab = 'messages'" :class="currentTab === 'messages' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-4 py-1.5 text-xs font-bold transition">
+            Inquiries ({{ messages_list.count }})
+        </button>
+    </div>
+
+    <!-- 1. Trainee Applications -->
+    <div x-show="currentTab === 'trainees'" class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">Youth Trainee Enrolment Applications</h3>
+            <span class="text-xs text-slate-500">Review motivation, education, and guardian contacts.</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase">
+                        <th class="py-3 px-4 sm:px-6">Applicant</th>
+                        <th class="py-3 px-4">Programme</th>
+                        <th class="py-3 px-4">Ward / Age</th>
+                        <th class="py-3 px-4">Guardian Contact</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4 sm:px-6 text-right">Review Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for app in trainee_apps %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 sm:px-6">
+                            <p class="font-extrabold text-slate-900">{{ app.full_name }}</p>
+                            <p class="text-[11px] text-slate-500 font-mono">{{ app.phone_whatsapp }}</p>
+                            {% if app.email %}<p class="text-[10px] text-slate-400">{{ app.email }}</p>{% endif %}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-800 font-bold">{{ app.program.title }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ app.sub_county_ward }} &bull; Age {{ app.age }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ app.guardian_name_contact }}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase
+                                {% if app.status == 'accepted' %}bg-emerald-100 text-emerald-800
+                                {% elif app.status == 'waitlisted' %}bg-amber-100 text-amber-800
+                                {% else %}bg-slate-100 text-slate-700{% endif %}">
+                                {{ app.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6 text-right space-x-1 whitespace-nowrap">
+                            <form action="{% url 'admin_update_application_status' app.pk %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="accepted">
+                                <button type="submit" class="rounded-lg bg-emerald-800 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-700">Accept</button>
+                            </form>
+                            <form action="{% url 'admin_update_application_status' app.pk %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="status" value="waitlisted">
+                                <button type="submit" class="rounded-lg bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-slate-950 hover:bg-amber-400">Waitlist</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No trainee applications yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Volunteer Inquiries -->
+    <div x-show="currentTab === 'volunteers'" x-cloak class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+            <h3 class="text-base font-extrabold text-slate-900">Volunteer &amp; University Intern Inquiries</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase">
+                        <th class="py-3 px-4 sm:px-6">Name &amp; Country</th>
+                        <th class="py-3 px-4">Applicant Type</th>
+                        <th class="py-3 px-4">Interest Area</th>
+                        <th class="py-3 px-4">Available Window</th>
+                        <th class="py-3 px-4">Housing Needed?</th>
+                        <th class="py-3 px-4 sm:px-6 text-right">CV Document</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for v in volunteer_apps %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 sm:px-6">
+                            <p class="font-extrabold text-slate-900">{{ v.full_name }}</p>
+                            <p class="text-slate-400 text-[11px]">{{ v.email }} &bull; {{ v.country_of_origin }}</p>
+                        </td>
+                        <td class="py-3.5 px-4">{{ v.get_applicant_type_display }}</td>
+                        <td class="py-3.5 px-4 font-bold text-emerald-800">{{ v.get_area_of_interest_display }}</td>
+                        <td class="py-3.5 px-4 text-slate-500">{{ v.available_start_date|date:"M j, Y" }} to {{ v.available_end_date|date:"M j, Y" }}</td>
+                        <td class="py-3.5 px-4">{% if v.needs_accommodation %}Yes (Kisii homestay/lodge){% else %}No{% endif %}</td>
+                        <td class="py-3.5 px-4 sm:px-6 text-right">
+                            {% if v.cv_file %}
+                            <a href="{{ v.cv_file.url }}" target="_blank" download class="rounded-lg bg-slate-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800">Download CV</a>
+                            {% else %}
+                            <span class="text-slate-400">None attached</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No volunteer applications yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. Donations Ledger -->
+    <div x-show="currentTab === 'donations'" x-cloak class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+            <h3 class="text-base font-extrabold text-slate-900">Official Donation Ledger</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase">
+                        <th class="py-3 px-4 sm:px-6">Reference / Date</th>
+                        <th class="py-3 px-4">Donor Name</th>
+                        <th class="py-3 px-4">Amount</th>
+                        <th class="py-3 px-4">Method / Frequency</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4 sm:px-6 text-right">Receipt</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for d in donations %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 sm:px-6">
+                            <span class="font-mono font-bold text-slate-900">{{ d.transaction_reference }}</span>
+                            <p class="text-slate-400 text-[10px]">{{ d.created_at|date:"M j, Y H:i" }}</p>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <p class="font-bold text-slate-900">{{ d.donor_name }}</p>
+                            <p class="text-slate-400 text-[11px]">{{ d.donor_email }} &bull; {{ d.donor_country }}</p>
+                        </td>
+                        <td class="py-3.5 px-4 font-extrabold text-emerald-800 text-sm">
+                            {{ d.currency }} {{ d.amount|floatformat:2 }}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600">
+                            {{ d.get_payment_method_display }} ({{ d.get_frequency_display }})
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase
+                                {% if d.status == 'completed' %}bg-emerald-100 text-emerald-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                                {{ d.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6 text-right">
+                            <a href="{{ d.get_receipt_url }}" target="_blank" class="rounded-lg border border-slate-300 px-3 py-1 font-bold text-slate-700 hover:bg-slate-100">Receipt</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No donations recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. Programmes -->
+    <div x-show="currentTab === 'programs'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for p in programs %}
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">{{ p.location }}</span>
+                <h4 class="text-lg font-extrabold text-slate-900 mt-1">{{ p.title }}</h4>
+                <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ p.summary }}</p>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <a href="{{ p.get_absolute_url }}" target="_blank" class="text-xs font-bold text-emerald-800 hover:underline">View Live Page &rarr;</a>
+                <span class="text-xs text-slate-400">Status: {% if p.is_active %}Active{% else %}Inactive{% endif %}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 5. Impact Stories -->
+    <div x-show="currentTab === 'stories'" x-cloak class="space-y-4">
+        {% for story in stories %}
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-extrabold uppercase text-emerald-800">{{ story.program.title }}</span>
+                <h4 class="text-base font-extrabold text-slate-900 mt-0.5">{{ story.title }}</h4>
+                <p class="text-xs text-slate-500 font-bold mt-1">Beneficiary: {{ story.beneficiary_name }}</p>
+                <p class="text-xs text-slate-600 italic mt-2">&ldquo;{{ story.testimonial_quote }}&rdquo;</p>
+            </div>
+            <a href="{% url 'impact' %}#{{ story.slug }}" target="_blank" class="self-start sm:self-center text-xs font-bold text-emerald-800 hover:underline shrink-0">Live View &rarr;</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 6. Metrics -->
+    <div x-show="currentTab === 'metrics'" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        {% for m in metrics %}
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm">
+            <p class="text-3xl font-extrabold text-emerald-800">{{ m.current_value }}{{ m.unit_suffix }}</p>
+            <h4 class="text-sm font-bold text-slate-900 mt-2">{{ m.title }}</h4>
+            <p class="text-xs text-slate-500 mt-2">{{ m.description }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 7. Transparency Documents -->
+    <div x-show="currentTab === 'transparency'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        {% for doc in documents %}
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+                <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-extrabold">{{ doc.get_doc_type_display }}</span>
+                <h4 class="text-sm font-bold text-slate-900 mt-2">{{ doc.title }} ({{ doc.fiscal_year }})</h4>
+                <p class="text-xs text-slate-500 mt-1">{{ doc.summary }}</p>
+            </div>
+            {% if doc.file %}
+            <a href="{{ doc.file.url }}" target="_blank" download class="mt-4 inline-block text-xs font-bold text-emerald-800 hover:underline">Download PDF Document</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 8. Contact Inquiries -->
+    <div x-show="currentTab === 'messages'" x-cloak class="space-y-4">
+        {% for msg in messages_list %}
+        <div class="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between text-xs">
+                <span class="font-extrabold text-slate-900">{{ msg.name }} &bull; <a href="mailto:{{ msg.email }}" class="text-emerald-800 underline">{{ msg.email }}</a></span>
+                <span class="text-slate-400">{{ msg.created_at|date:"M j, Y H:i" }}</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900 mt-2">{{ msg.subject }}</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">{{ msg.message }}</p>
+        </div>
+        {% empty %}
+        <p class="p-8 text-center text-slate-400 text-xs">No contact inquiries received yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+

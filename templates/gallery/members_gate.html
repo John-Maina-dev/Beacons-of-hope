@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Members Access Required — {{ album.title }}{% endblock %}
+
+{% block content %}
+<div class="py-16 max-w-2xl mx-auto px-4 sm:px-6 text-center space-y-6">
+    <div class="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/20 text-brand-600 mx-auto flex items-center justify-center shadow-lg">
+        <i data-lucide="lock" class="w-10 h-10"></i>
+    </div>
+
+    <div class="space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-bold">
+            Verified Community Access
+        </span>
+        <h1 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white">
+            Members-Only Chronicle
+        </h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+            The session <strong>“{{ album.title }}”</strong> contains private cohort training materials and youth apprentice chronicles reserved for approved members.
+        </p>
+    </div>
+
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        {% if reason == 'authentication_required' %}
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+                Please log in with your verified member credentials to view this album.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a href="{% url 'accounts:login' %}?next={% url 'gallery:album_detail' album.slug %}" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                    Log In to Access
+                </a>
+                <a href="{% url 'accounts:register' %}" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 transition-colors">
+                    Register for an Account
+                </a>
+            </div>
+        {% else %}
+            <p class="text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                Your account is currently undergoing administrative review. Once your profile is approved, access to this album will unlock automatically.
+            </p>
+            <a href="{% url 'accounts:portal' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>Return to Member Portal</span>
+            </a>
+        {% endif %}
+    </div>
+
+    <p class="text-xs text-slate-400">
+        Need assistance or believe this is an error? <a href="{% url 'contact' %}" class="text-brand-600 hover:underline">Contact our administration team</a>.
+    </p>
+</div>
+{% endblock %}
+

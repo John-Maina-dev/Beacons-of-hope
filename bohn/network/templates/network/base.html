@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site.name }} | Youth Skills &amp; Climate-Smart Agriculture in Kisii{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ site.name }} equips rural youth in Kisii County, Kenya with high-income web design, coding, and climate-smart hydroponic farming skills.{% endblock %}">
+    <meta name="theme-color" content="#065f46">
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Swiper.js for Modern Carousels -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        }
+                    }
+                },
+            },
+        };
+    </script>
+
+    <!-- Alpine.js & Lucide Icons -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+        .glass-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-700 antialiased font-sans" x-data="{ menuOpen: false, notifOpen: false }">
+
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-emerald-800">Skip to content</a>
+
+<!-- Urgent Appeal Banner -->
+{% if site_settings.show_urgent_appeal_banner and site_settings.urgent_appeal_text %}
+<aside class="no-print bg-gradient-to-r from-amber-500 via-amber-600 to-amber-500 px-4 py-2.5 text-center text-xs sm:text-sm font-bold text-slate-900 shadow-inner flex items-center justify-center gap-2" role="region" aria-label="Urgent Announcement">
+    <span class="inline-block rounded-full bg-slate-900/10 px-2 py-0.5 text-[10px] uppercase tracking-wider font-extrabold">Urgent Notice</span>
+    <span>{{ site_settings.urgent_appeal_text }}</span>
+    <a href="{% url 'donate' %}" class="underline hover:text-white ml-2 font-extrabold">Support Now &rarr;</a>
+</aside>
+{% endif %}
+
+<!-- Glassmorphic Sticky Header -->
+<header class="no-print sticky top-0 z-50 border-b border-slate-200/80 glass-nav transition-all duration-300">
+    <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
+        <a href="{% url 'home' %}" class="flex items-center gap-3 group" aria-label="{{ site.name }} Home">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-800 to-emerald-600 text-amber-300 shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform">
+                <i data-lucide="sprout" class="h-6 w-6"></i>
+            </span>
+            <span class="leading-tight">
+                <span class="block text-lg font-extrabold tracking-tight text-emerald-950">{{ site.short_name }}</span>
+                <span class="hidden text-[11px] font-medium uppercase tracking-wider text-slate-500 sm:block">Beacons of Hope Network</span>
+            </span>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <div class="hidden items-center gap-1 xl:gap-2 lg:flex">
+            {% with current=request.resolver_match.url_name %}
+            <a href="{% url 'about' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'about' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Who We Are</a>
+            <a href="{% url 'program_list' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'program_list' or current == 'program_detail' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Programmes</a>
+            <a href="{% url 'impact' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'impact' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Impact</a>
+            <a href="{% url 'session_media' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'session_media' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Sessions</a>
+            <a href="{% url 'transparency' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'transparency' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Transparency</a>
+            <a href="{% url 'get_involved' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'get_involved' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Get Involved</a>
+            <a href="{% url 'contact' %}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {% if current == 'contact' %}text-emerald-800 bg-emerald-50/80{% else %}text-slate-600 hover:text-emerald-800 hover:bg-white/80{% endif %}">Contact</a>
+            {% endwith %}
+        </div>
+
+        <!-- Right Side: Auth / Notification / Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            {% if request.user.is_authenticated %}
+                <!-- Notification Bell Dropdown -->
+                <div class="relative" @click.away="notifOpen = false">
+                    <button type="button" @click="notifOpen = !notifOpen" class="relative rounded-xl p-2 text-slate-600 hover:bg-white hover:text-emerald-800 transition shadow-sm border border-slate-200/60" aria-label="View notifications">
+                        <i data-lucide="bell" class="h-5 w-5"></i>
+                        {% if unread_notifications_count > 0 %}
+                        <span class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
+                            {{ unread_notifications_count }}
+                        </span>
+                        {% endif %}
+                    </button>
+
+                    <!-- Notifications Modal Dropdown -->
+                    <div x-show="notifOpen" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-slate-200 z-50">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span class="font-extrabold text-slate-900 text-sm">Notifications ({{ unread_notifications_count }} unread)</span>
+                            {% if unread_notifications_count > 0 %}
+                            <form action="{% url 'mark_all_notifications_read' %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs font-semibold text-emerald-800 hover:underline">Mark all read</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <div class="mt-3 space-y-2 max-h-72 overflow-y-auto">
+                            {% for notif in recent_notifications %}
+                            <div class="rounded-xl p-2.5 text-xs {% if not notif.is_read %}bg-emerald-50/70 border border-emerald-100{% else %}bg-slate-50{% endif %}">
+                                <div class="flex items-start justify-between gap-1">
+                                    <span class="font-bold text-slate-800">{{ notif.title }}</span>
+                                    <span class="text-[10px] text-slate-400">{{ notif.created_at|date:"M j" }}</span>
+                                </div>
+                                <p class="mt-1 text-slate-600 leading-relaxed">{{ notif.message }}</p>
+                                {% if not notif.is_read %}
+                                <form action="{% url 'mark_notification_read' notif.pk %}" method="post" class="mt-1.5 text-right">
+                                    {% csrf_token %}
+                                    <button type="submit" class="text-[10px] font-semibold text-emerald-700 hover:underline">Dismiss</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            {% empty %}
+                            <p class="py-4 text-center text-xs text-slate-400">No new notifications.</p>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-3 border-t border-slate-100 pt-2 text-center">
+                            <a href="{% url 'portal' %}" class="text-xs font-bold text-emerald-800 hover:underline">Go to User Portal &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Portal / Command Center Pill -->
+                {% if request.user.is_staff or user_profile.role == 'admin' or user_profile.role == 'staff' %}
+                <a href="{% url 'admin_dashboard' %}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 shadow-sm">
+                    <i data-lucide="shield-check" class="h-3.5 w-3.5 text-emerald-400"></i> Admin Center
+                </a>
+                {% else %}
+                <a href="{% url 'portal' %}" class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3.5 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200">
+                    <i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i> My Portal
+                </a>
+                {% endif %}
+
+                <a href="{% url 'logout' %}" class="rounded-lg p-2 text-slate-500 hover:text-red-600 hover:bg-white" title="Sign out" aria-label="Sign out">
+                    <i data-lucide="log-out" class="h-5 w-5"></i>
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" class="text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-800 px-2 py-1.5">Sign In</a>
+            {% endif %}
+
+            <a href="{% url 'donate' %}" class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-slate-900 shadow-md shadow-amber-300/40 hover:from-amber-400 hover:to-amber-300 hover:scale-[1.02] transition-all">
+                <i data-lucide="heart" class="h-4 w-4 fill-slate-900"></i> Donate
+            </a>
+
+            <!-- Mobile Menu Toggle -->
+            <button type="button" class="inline-flex items-center justify-center rounded-xl p-2 text-slate-700 hover:bg-white lg:hidden border border-slate-200" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="mobile-menu">
+                <span class="sr-only">Toggle menu</span>
+                <i data-lucide="menu" class="h-6 w-6" x-show="!menuOpen"></i>
+                <i data-lucide="x" class="h-6 w-6" x-show="menuOpen" x-cloak></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Slide-Down Menu -->
+    <div id="mobile-menu" class="border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden shadow-xl" x-show="menuOpen" x-cloak x-transition>
+        <div class="mx-auto max-w-7xl space-y-1 px-4 py-4">
+            <a href="{% url 'about' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Who We Are</a>
+            <a href="{% url 'program_list' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Programmes</a>
+            <a href="{% url 'impact' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Impact &amp; Stories</a>
+            <a href="{% url 'session_media' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Sessions Gallery</a>
+            <a href="{% url 'transparency' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Transparency Hub</a>
+            <a href="{% url 'get_involved' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Get Involved</a>
+            <a href="{% url 'contact' %}" class="block rounded-xl px-4 py-3 text-sm font-bold text-slate-700 hover:bg-emerald-50">Contact</a>
+            {% if request.user.is_authenticated %}
+                {% if request.user.is_staff or user_profile.role == 'admin' %}
+                <a href="{% url 'admin_dashboard' %}" class="block rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white text-center">Admin Command Center</a>
+                {% else %}
+                <a href="{% url 'portal' %}" class="block rounded-xl bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-900 text-center">User Portal</a>
+                {% endif %}
+            {% else %}
+                <div class="pt-2 grid grid-cols-2 gap-2">
+                    <a href="{% url 'login' %}" class="rounded-xl border border-slate-300 py-2.5 text-center text-sm font-bold text-slate-700">Sign In</a>
+                    <a href="{% url 'register' %}" class="rounded-xl bg-emerald-800 py-2.5 text-center text-sm font-bold text-white">Register</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<!-- Alert & Feedback Banners -->
+{% if messages %}
+<div class="no-print mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6" aria-live="polite">
+    {% for message in messages %}
+    <div class="mb-3 flex items-start gap-3 rounded-2xl px-5 py-4 text-sm font-medium shadow-sm ring-1 transition-all {% if message.level_tag == 'error' %}bg-red-50 text-red-900 ring-red-200{% elif message.level_tag == 'warning' %}bg-amber-50 text-amber-900 ring-amber-200{% elif message.level_tag == 'info' %}bg-sky-50 text-sky-900 ring-sky-200{% else %}bg-emerald-50 text-emerald-950 ring-emerald-200{% endif %}" role="status" x-data="{ show: true }" x-show="show">
+        <span class="flex-1">{{ message }}</span>
+        <button type="button" class="text-current opacity-60 hover:opacity-100" @click="show = false" aria-label="Dismiss message"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Main Body Slot -->
+<main id="main" class="flex-grow">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- High-Trust Footer -->
+<footer class="no-print bg-slate-950 text-slate-300 border-t border-slate-800">
+    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div class="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-amber-300 shadow"><i data-lucide="sprout" class="h-6 w-6"></i></span>
+                    <span class="text-lg font-extrabold text-white">{{ site.name }}</span>
+                </div>
+                <p class="mt-4 text-sm leading-relaxed text-slate-400">{{ site.tagline }}. Operating in {{ site.location }}.</p>
+                <div class="mt-4 flex items-center gap-3 text-slate-400">
+                    {% if site_settings.facebook_url %}<a href="{{ site_settings.facebook_url }}" target="_blank" rel="noopener" class="hover:text-amber-400" aria-label="Facebook"><i data-lucide="facebook" class="h-4 w-4"></i></a>{% endif %}
+                    {% if site_settings.twitter_url %}<a href="{{ site_settings.twitter_url }}" target="_blank" rel="noopener" class="hover:text-amber-400" aria-label="Twitter"><i data-lucide="twitter" class="h-4 w-4"></i></a>{% endif %}
+                    {% if site_settings.instagram_url %}<a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener" class="hover:text-amber-400" aria-label="Instagram"><i data-lucide="instagram" class="h-4 w-4"></i></a>{% endif %}
+                    {% if site_settings.youtube_url %}<a href="{{ site_settings.youtube_url }}" target="_blank" rel="noopener" class="hover:text-amber-400" aria-label="YouTube"><i data-lucide="youtube" class="h-4 w-4"></i></a>{% endif %}
+                </div>
+                <p class="mt-4 text-xs text-slate-500">{{ site.registration }}</p>
+            </div>
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Explore</h2>
+                <ul class="mt-4 space-y-2.5 text-sm">
+                    <li><a href="{% url 'about' %}" class="hover:text-white transition">Who We Are</a></li>
+                    <li><a href="{% url 'program_list' %}" class="hover:text-white transition">Programmes</a></li>
+                    <li><a href="{% url 'impact' %}" class="hover:text-white transition">Impact &amp; Stories</a></li>
+                    <li><a href="{% url 'session_media' %}" class="hover:text-white transition">Field Media Gallery</a></li>
+                    <li><a href="{% url 'transparency' %}" class="hover:text-white transition">Transparency Hub</a></li>
+                    <li><a href="{% url 'enrol' %}" class="hover:text-white transition">Enrol as a Trainee</a></li>
+                    <li><a href="{% url 'get_involved' %}" class="hover:text-white transition">Volunteer &amp; Partner</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Kisii Headquarters</h2>
+                <ul class="mt-4 space-y-3 text-sm">
+                    <li class="flex gap-2.5"><i data-lucide="map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"></i> {{ site.location }}</li>
+                    <li class="flex gap-2.5"><i data-lucide="mail" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"></i> <a href="mailto:{{ site.email }}" class="break-all hover:text-white">{{ site.email }}</a></li>
+                    <li class="flex gap-2.5"><i data-lucide="phone" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"></i> <a href="tel:{{ site.phone|cut:' ' }}" class="hover:text-white">{{ site.phone }}</a></li>
+                    <li class="flex gap-2.5"><i data-lucide="message-circle" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"></i> <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener" class="hover:text-white">Direct WhatsApp Line</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Verified Updates</h2>
+                <p class="mt-4 text-sm text-slate-400 leading-relaxed">Direct field reports from our agricultural cohorts and web design classes in rural Kisii.</p>
+                <form action="{% url 'subscribe' %}" method="post" class="mt-4 flex flex-col gap-2">
+                    {% csrf_token %}
+                    <label for="newsletter-email" class="sr-only">Email address</label>
+                    <input id="newsletter-email" type="email" name="email" required placeholder="Enter your email" class="rounded-xl border-0 bg-slate-900 px-4 py-2.5 text-sm text-white placeholder-slate-500 ring-1 ring-slate-800 focus:ring-2 focus:ring-amber-400">
+                    <button type="submit" class="rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 transition">Subscribe</button>
+                </form>
+            </div>
+        </div>
+        <div class="mt-14 flex flex-col items-center justify-between gap-3 border-t border-slate-900 pt-6 text-xs text-slate-500 sm:flex-row">
+            <p>&copy; {% now "Y" %} {{ site.name }}. All rights reserved.</p>
+            <div class="flex gap-4">
+                <a href="{% url 'transparency' %}" class="hover:text-emerald-400">Financial Reports</a>
+                <a href="{% url 'transparency' %}" class="hover:text-emerald-400">Safeguarding Policy</a>
+                <a href="{% url 'portal' %}" class="hover:text-emerald-400">User Portal</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Floating WhatsApp Quick Action Button -->
+<a href="{{ site.whatsapp_url }}?text=Hello%20{{ site.short_name|urlencode }}%2C%20I%20would%20like%20to%20inquire%20about%20your%20programmes." target="_blank" rel="noopener" class="no-print fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-2xl shadow-emerald-950/40 transition hover:scale-110 hover:bg-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-300" aria-label="Direct WhatsApp Chat with BoHN Kisii Coordinator">
+    <i data-lucide="message-circle" class="h-7 w-7"></i>
+</a>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        lucide.createIcons();
+    });
+    document.addEventListener('alpine:initialized', function () {
+        lucide.createIcons();
+    });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

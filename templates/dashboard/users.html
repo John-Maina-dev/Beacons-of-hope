@@ -1,0 +1,675 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Manage Users — Admin Command Center{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+    <!-- Header & Action Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Manage Users & Approvals
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Verify registrations, manage roles (User, Admin, Super Admin), and dispatch expiring password reset links.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{% url 'dashboard:users_export_csv' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-sm transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export CSV</span>
+            </a>
+        </div>
+    </div>
+
+    {% if unassigned_users_count > 0 %}
+    <!-- Unassigned Users Classification Banner -->
+    <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="flex items-start gap-2.5 text-amber-800 dark:text-amber-300">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400"></i>
+            <div>
+                <p class="font-bold">{{ unassigned_users_count }} user account(s) are currently in the Unassigned queue.</p>
+                <p class="text-[11px] mt-0.5">Classify each unassigned user below as a Student/Trainee, Volunteer, Mentor, Donor, or Partner so they land in the right list.</p>
+            </div>
+        </div>
+        <a href="{% url 'dashboard:users' %}?user_type=unassigned" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
+            View Unassigned Queue ({{ unassigned_users_count }})
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Status Tabs with Real Counts -->
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="?status=all{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'all' or not status_filter %}bg-brand-500 text-white border-brand-500 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>All Users</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'all' or not status_filter %}bg-white/20 text-white{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300{% endif %}">{{ status_counts.all }}</span>
+        </a>
+        <a href="?status=pending{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'pending' %}bg-amber-500 text-white border-amber-500 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>Pending</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'pending' %}bg-white/20 text-white{% else %}bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300{% endif %}">{{ status_counts.pending }}</span>
+        </a>
+        <a href="?status=approved{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'approved' %}bg-hope-600 text-white border-hope-600 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>Approved</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'approved' %}bg-white/20 text-white{% else %}bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300{% endif %}">{{ status_counts.approved }}</span>
+        </a>
+        <a href="?status=rejected{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'rejected' %}bg-red-600 text-white border-red-600 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>Rejected</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'rejected' %}bg-white/20 text-white{% else %}bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300{% endif %}">{{ status_counts.rejected }}</span>
+        </a>
+        <a href="?status=suspended{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'suspended' %}bg-orange-500 text-white border-orange-500 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>Suspended</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'suspended' %}bg-white/20 text-white{% else %}bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300{% endif %}">{{ status_counts.suspended }}</span>
+        </a>
+        <a href="?status=unverified{% if query %}&q={{ query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter|urlencode }}{% endif %}{% if user_type_filter %}&user_type={{ user_type_filter|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-colors border {% if status_filter == 'unverified' %}bg-indigo-600 text-white border-indigo-600 shadow-sm{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800{% endif %}">
+            <span>Unverified Email</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] {% if status_filter == 'unverified' %}bg-white/20 text-white{% else %}bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300{% endif %}">{{ status_counts.unverified }}</span>
+        </a>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-center">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search name, @username, email, phone..." class="sm:col-span-2 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <select name="status" aria-label="Filter by status" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="all" {% if status_filter == 'all' or not status_filter %}selected{% endif %}>All Statuses</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+                <option value="unverified" {% if status_filter == 'unverified' %}selected{% endif %}>Unverified Email</option>
+            </select>
+            <select name="role" aria-label="Filter by role" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="">All Roles</option>
+                {% for val, label in role_choices %}
+                    <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+                {% for grp in custom_groups %}
+                    <option value="group:{{ grp.id }}" {% if role_filter == 'group:'|add:grp.id|stringformat:'s' %}selected{% endif %}>Group: {{ grp.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="user_type" aria-label="Filter by account type" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="">All Account Types</option>
+                {% for val, label in user_type_choices %}
+                    <option value="{{ val }}" {% if user_type_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+                <option value="both" {% if user_type_filter == 'both' %}selected{% endif %}>Both Volunteer &amp; Mentor</option>
+                <option value="admin" {% if user_type_filter == 'admin' %}selected{% endif %}>Admins Only</option>
+                <option value="super_admin" {% if user_type_filter == 'super_admin' %}selected{% endif %}>Super Admins Only</option>
+                <option value="unassigned" {% if user_type_filter == 'unassigned' %}selected{% endif %}>Unassigned Queue ({{ unassigned_users_count }})</option>
+            </select>
+            <select name="sort" aria-label="Sort users" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="-date_joined" {% if sort_by == '-date_joined' %}selected{% endif %}>Newest Joined</option>
+                <option value="date_joined" {% if sort_by == 'date_joined' %}selected{% endif %}>Oldest Joined</option>
+                <option value="username" {% if sort_by == 'username' %}selected{% endif %}>Name (A–Z)</option>
+                <option value="-last_login" {% if sort_by == '-last_login' %}selected{% endif %}>Recent Login</option>
+                <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+            </select>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+                    Filter
+                </button>
+                {% if query or status_filter != 'all' or role_filter or user_type_filter or date_from or date_to %}
+                    <a href="{% url 'dashboard:users' %}" class="px-3 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Reset</a>
+                {% endif %}
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="font-bold">Joined Date Range:</span>
+                <input type="date" name="date_from" value="{{ date_from }}" aria-label="Joined from date" class="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200">
+                <span>to</span>
+                <input type="date" name="date_to" value="{{ date_to }}" aria-label="Joined to date" class="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200">
+            </div>
+        </form>
+    </div>
+
+    <!-- Bulk Action Form + Table -->
+    <form method="post" id="bulkUsersForm" class="space-y-4">
+        {% csrf_token %}
+
+        <!-- Bulk Toolbar -->
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Bulk Actions:</span>
+                <button type="button" onclick="submitBulkAction('approve')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    Approve
+                </button>
+                <button type="button" onclick="submitBulkAction('verify_email')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
+                    Verify Email
+                </button>
+                <button type="button" onclick="submitBulkAction('send_reset')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    Reset Link
+                </button>
+                <button type="button" onclick="submitBulkAction('suspend')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="pause-circle" class="w-3.5 h-3.5"></i>
+                    Suspend
+                </button>
+                {% if can_manage_roles %}
+                <div class="inline-flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700">
+                    <select id="bulkRoleSelect" aria-label="Bulk target role" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">Set Role...</option>
+                        <option value="user">User (Member)</option>
+                        <option value="student">Student / Trainee</option>
+                        <option value="volunteer">Volunteer</option>
+                        <option value="mentor">Mentor</option>
+                        <option value="intern">Intern</option>
+                        <option value="donor">Donor / Supporter</option>
+                        <option value="partner">Partner</option>
+                        <option value="admin">Admin (Staff)</option>
+                        {% if is_super_admin %}
+                            <option value="super_admin">Super Admin</option>
+                        {% endif %}
+                    </select>
+                    <button type="button" onclick="submitBulkRoleChange()" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-brand-500 text-white text-xs font-bold transition-colors">
+                        Apply Role
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Showing {{ users|length }} of {{ paginator.count }} user(s)
+            </p>
+        </div>
+
+        <!-- Users Table -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left">
+                <thead class="bg-slate-50 dark:bg-slate-950/60">
+                    <tr>
+                        <th class="px-4 py-3.5 w-10">
+                            <input type="checkbox" id="selectAllUsers" aria-label="Select all users" class="rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500">
+                        </th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Name &amp; Contact</th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Account Type</th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Role(s)</th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Status &amp; Verification</th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Joined / Last Login</th>
+                        <th class="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                    {% for u in users %}
+                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="px-4 py-4">
+                            <input type="checkbox" name="selected_users" value="{{ u.id }}" aria-label="Select {{ u.username }}" class="user-checkbox rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500">
+                        </td>
+                        <td class="px-4 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-500 to-hope-500 text-white font-bold flex items-center justify-center shrink-0">
+                                    {{ u.username|make_list|first|upper }}
+                                </div>
+                                <div>
+                                    <a href="{% url 'dashboard:user_detail' u.id %}" class="font-bold text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400">
+                                        {{ u.get_full_name|default:u.username }}
+                                    </a>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">@{{ u.username }} &bull; {{ u.email|default:"No email" }}</p>
+                                    {% if u.profile.phone %}
+                                        <p class="text-[10px] text-slate-400">{{ u.profile.phone }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4">
+                            {% if can_edit_people and is_super_admin or can_edit_people and not u.is_superuser and u.profile.role != 'super_admin' %}
+                            <select onchange="submitUserTypeChange('{{ u.id }}', this.value)" aria-label="Account type for {{ u.username }}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="supporter" {% if u.profile.user_type == 'supporter' or not u.profile.user_type %}selected{% endif %}>User / Supporter</option>
+                                <option value="student" {% if u.profile.user_type == 'student' %}selected{% endif %}>Student / Trainee</option>
+                                <option value="volunteer" {% if u.profile.user_type == 'volunteer' and not u.profile.is_mentor %}selected{% endif %}>Volunteer</option>
+                                <option value="mentor" {% if u.profile.user_type == 'mentor' and not u.profile.is_volunteer %}selected{% endif %}>Mentor</option>
+                                <option value="both" {% if u.profile.is_volunteer and u.profile.is_mentor %}selected{% endif %}>Both Volunteer &amp; Mentor</option>
+                                <option value="intern" {% if u.profile.user_type == 'intern' %}selected{% endif %}>Intern</option>
+                                <option value="donor" {% if u.profile.user_type == 'donor' %}selected{% endif %}>Donor / Supporter</option>
+                                <option value="partner" {% if u.profile.user_type == 'partner' %}selected{% endif %}>Partner</option>
+                            </select>
+                            {% else %}
+                            <span class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">{{ u.profile.placement_badge_label }}</span>
+                            {% endif %}
+                            <div class="mt-1">
+                                <span class="text-[10px] font-bold {% if u.profile.placement_badge_label == 'Unassigned' %}text-amber-600 dark:text-amber-400{% else %}text-emerald-600 dark:text-emerald-400{% endif %}">
+                                    {{ u.profile.placement_badge_label }}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-4">
+                            {% if can_manage_roles and is_super_admin or can_manage_roles and not u.is_superuser and u.profile.role != 'super_admin' %}
+                            <select onchange="submitRoleChange('{{ u.id }}', '{{ u.username|escapejs }}', '{{ u.profile.role }}', this.value)" aria-label="Role for {{ u.username }}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                {% for val, label in role_choices %}
+                                    {% if val != 'super_admin' or is_super_admin %}
+                                        <option value="{{ val }}" {% if u.profile.role == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                            {% else %}
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
+                                {{ u.profile.get_role_display }}
+                            </span>
+                            {% endif %}
+                            <div class="mt-1 flex flex-wrap gap-1">
+                                {% for grp in u.groups.all %}
+                                    {% if grp.name != 'User' and grp.name != 'Admin' and grp.name != 'SuperAdmin' %}
+                                        <span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">{{ grp.name }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="px-4 py-4 space-y-1">
+                            <div>
+                                {% if u.profile.status == 'approved' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300 font-bold text-[11px]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-hope-500"></span> Approved
+                                    </span>
+                                {% elif u.profile.status == 'pending' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-bold text-[11px]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Pending
+                                    </span>
+                                {% elif u.profile.status == 'rejected' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-bold text-[11px]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Rejected
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-bold text-[11px]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Suspended
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if u.profile.email_verified %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Email Verified</span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">Unverified</span>
+                                {% endif %}
+                                {% if not u.is_active %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[10px] font-bold">Inactive</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-4 py-4 text-slate-500 dark:text-slate-400">
+                            <div class="font-medium text-slate-700 dark:text-slate-300">Joined: {{ u.date_joined|date:"M d, Y" }}</div>
+                            <div class="text-[11px]">Login: {{ u.last_login|date:"M d, Y H:i"|default:"Never" }}</div>
+                            {% if u.profile.last_reset_sent_at %}
+                                <div class="text-[10px] text-slate-400">Reset: {{ u.profile.last_reset_sent_at|date:"M d, Y H:i" }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-4 text-right">
+                            <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                <a href="{% url 'dashboard:user_detail' u.id %}" class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 hover:bg-brand-500 hover:text-white font-bold text-[11px] transition-colors">
+                                    View / Edit
+                                </a>
+                                {% if is_super_admin or not u.is_superuser and u.profile.role != 'super_admin' %}
+                                    {% if u.profile.status != 'approved' %}
+                                        <button type="button" onclick="submitSingleAction('{{ u.id }}', 'approve')" class="px-2.5 py-1.5 rounded-lg bg-hope-600 hover:bg-hope-700 text-white font-bold text-[11px]">
+                                            Approve
+                                        </button>
+                                    {% endif %}
+                                    {% if not u.profile.email_verified %}
+                                        <button type="button" onclick="submitSingleAction('{{ u.id }}', 'verify_email')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                                            Verify Email
+                                        </button>
+                                    {% endif %}
+                                    {% if u.profile.status == 'pending' %}
+                                        <button type="button" onclick="openRejectModal('{{ u.id }}', '{{ u.username|escapejs }}')" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px]">
+                                            Reject
+                                        </button>
+                                    {% endif %}
+                                    {% if u.profile.status == 'approved' and u.pk != user.pk %}
+                                        <button type="button" onclick="submitSingleAction('{{ u.id }}', 'suspend')" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-bold text-[11px]">
+                                            Suspend
+                                        </button>
+                                    {% elif u.profile.status == 'suspended' %}
+                                        <button type="button" onclick="submitSingleAction('{{ u.id }}', 'reactivate')" class="px-2.5 py-1.5 rounded-lg bg-hope-600 hover:bg-hope-700 text-white font-bold text-[11px]">
+                                            Reactivate
+                                        </button>
+                                    {% endif %}
+                                    <button type="button" onclick="submitSingleAction('{{ u.id }}', 'send_reset')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold text-[11px] transition-colors">
+                                        <i data-lucide="send" class="w-3 h-3"></i>
+                                        {% if u.profile.last_reset_sent_at %}Resend Reset{% else %}Reset{% endif %}
+                                    </button>
+                                    {% if is_super_admin and u.pk != user.pk and not u.is_superuser and u.profile.role != 'super_admin' %}
+                                        <a href="{% url 'dashboard:users_impersonate' u.id %}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white font-bold text-[11px] transition-colors" title="Impersonate User">
+                                            <i data-lucide="user-check" class="w-3 h-3"></i>
+                                            <span>Login As</span>
+                                        </a>
+                                    {% endif %}
+                                    {% if can_edit_people %}
+                                        <button type="button"
+                                                onclick="openEditUserModal('{{ u.id }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.first_name|escapejs }}', '{{ u.last_name|escapejs }}', '{{ u.profile.phone|escapejs }}', '{{ u.profile.role }}', '{{ u.profile.status }}', '{{ u.profile.user_type|default:'supporter' }}', {{ u.profile.is_volunteer|yesno:'true,false' }}, {{ u.profile.is_mentor|yesno:'true,false' }})"
+                                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
+                                            Quick Edit
+                                        </button>
+                                    {% endif %}
+                                    {% if can_delete_people and u.pk != user.pk %}
+                                        <a href="{% url 'dashboard:users_delete' u.id %}" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors" title="Delete User">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-bold">Protected Super Admin</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+                            No users match your filter criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <input type="hidden" name="user_id" id="singleUserId" value="">
+        <input type="hidden" name="action" id="singleActionName" value="">
+        <input type="hidden" name="new_role" id="singleNewRole" value="">
+        <input type="hidden" name="new_user_type" id="singleNewUserType" value="">
+        <input type="hidden" name="confirm_superadmin" id="singleConfirmSuperAdmin" value="">
+    </form>
+
+    {% include 'partials/_pagination.html' %}
+
+    {% if is_super_admin %}
+    <!-- Super Admin Role Permissions Matrix -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div>
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-brand-500"></i>
+                Role Permissions Matrix (Super Admin Control)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Super Admins always have full Edit &amp; Delete rights across all modules. Configure what non-superuser roles are allowed to edit or delete on the server.
+            </p>
+        </div>
+
+        <form method="post" action="{% url 'dashboard:role_permissions_update' %}" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="partnerships_matrix_present" value="1">
+            <input type="hidden" name="extended_role_matrix_present" value="1">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px]">
+                            <th class="py-2.5 px-3">Role</th>
+                            <th class="py-2.5 px-3 text-center">Can Create</th>
+                            <th class="py-2.5 px-3 text-center">Can Edit</th>
+                            <th class="py-2.5 px-3 text-center">Can Delete</th>
+                            <th class="py-2.5 px-3 text-center">Content &amp; Stories</th>
+                            <th class="py-2.5 px-3 text-center">Volunteers &amp; Students</th>
+                            <th class="py-2.5 px-3 text-center">Donations Ledger</th>
+                            <th class="py-2.5 px-3 text-center">Partnerships</th>
+                            <th class="py-2.5 px-3 text-center">Categories &amp; Types</th>
+                            <th class="py-2.5 px-3 text-center">Change User Roles</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr class="bg-amber-50/40 dark:bg-slate-800/30">
+                            <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">Super Admin (`is_superuser`)</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                            <td class="py-3 px-3 text-center text-emerald-600 font-bold">Always Full</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">Admin (Staff Coordinator)</td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_create" {% if admin_role_perms.can_create %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_edit" {% if admin_role_perms.can_edit %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_delete" {% if admin_role_perms.can_delete %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_content" {% if admin_role_perms.can_manage_content %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_people" {% if admin_role_perms.can_manage_people %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_donations" {% if admin_role_perms.can_manage_donations %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_partnerships" {% if admin_role_perms.can_manage_partnerships %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_categories" {% if admin_role_perms.can_manage_categories %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="admin_can_manage_roles" {% if admin_role_perms.can_manage_roles %}checked{% endif %} class="rounded"></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">User (General Member)</td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_create" {% if user_role_perms.can_create %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_edit" {% if user_role_perms.can_edit %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_delete" {% if user_role_perms.can_delete %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_content" {% if user_role_perms.can_manage_content %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_people" {% if user_role_perms.can_manage_people %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_donations" {% if user_role_perms.can_manage_donations %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_partnerships" {% if user_role_perms.can_manage_partnerships %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_categories" {% if user_role_perms.can_manage_categories %}checked{% endif %} class="rounded"></td>
+                            <td class="py-3 px-3 text-center"><input type="checkbox" name="user_can_manage_roles" {% if user_role_perms.can_manage_roles %}checked{% endif %} class="rounded"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm">
+                    Save Role Permissions Matrix
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Edit User Modal -->
+<div id="editUserModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Edit User Account</h3>
+            <button type="button" onclick="document.getElementById('editUserModal').classList.add('hidden');document.getElementById('editUserModal').classList.remove('flex')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white" aria-label="Close modal">✕</button>
+        </div>
+        <form method="post" id="editUserForm" class="flex flex-col flex-1 min-h-0 text-xs">
+            {% csrf_token %}
+            <div class="px-6 py-5 overflow-y-auto flex-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Username</label>
+                        <input type="text" name="username" id="editUserUsername" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                        <input type="email" name="email" id="editUserEmail" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">First Name</label>
+                        <input type="text" name="first_name" id="editUserFirstName" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Last Name</label>
+                        <input type="text" name="last_name" id="editUserLastName" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                        <input type="text" name="phone" id="editUserPhone" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                        <select name="status" id="editUserStatus" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                            {% for val, label in status_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <input type="hidden" name="_user_placement_controls" value="1">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Placement / List</label>
+                        <select name="user_type" id="editUserType" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                            {% for val, label in user_type_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="flex flex-wrap items-center gap-4 mt-2">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="also_volunteer" id="editUserAlsoVol" class="rounded text-brand-600">
+                                <span>Include in Volunteers list</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="also_mentor" id="editUserAlsoMnt" class="rounded text-brand-600">
+                                <span>Include in Mentors list</span>
+                            </label>
+                        </div>
+                    </div>
+                    {% if can_manage_roles %}
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Role</label>
+                        <select name="role" id="editUserRole" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                            {% for val, label in role_choices %}
+                                {% if val != 'super_admin' or is_super_admin %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        {% if is_super_admin %}
+                        <input type="text" name="confirm_superadmin" id="editUserConfirmSuperAdmin" placeholder="Type CONFIRM if changing Super Admin status" class="mt-2 w-full px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-[11px] font-mono">
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editUserModal').classList.add('hidden');document.getElementById('editUserModal').classList.remove('flex')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">Save User Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function openEditUserModal(id, username, email, first, last, phone, role, status, userType, isVol, isMnt) {
+    var form = document.getElementById('editUserForm');
+    form.action = '/dashboard/users/' + id + '/edit/';
+    document.getElementById('editUserUsername').value = username;
+    document.getElementById('editUserEmail').value = email;
+    document.getElementById('editUserFirstName').value = first;
+    document.getElementById('editUserLastName').value = last;
+    document.getElementById('editUserPhone').value = phone;
+    document.getElementById('editUserStatus').value = status;
+    var typeEl = document.getElementById('editUserType');
+    if (typeEl) typeEl.value = userType || 'supporter';
+    var volEl = document.getElementById('editUserAlsoVol');
+    if (volEl) volEl.checked = !!isVol;
+    var mntEl = document.getElementById('editUserAlsoMnt');
+    if (mntEl) mntEl.checked = !!isMnt;
+    var roleEl = document.getElementById('editUserRole');
+    if (roleEl) roleEl.value = role;
+    var confirmEl = document.getElementById('editUserConfirmSuperAdmin');
+    if (confirmEl) confirmEl.value = '';
+    var modal = document.getElementById('editUserModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+</script>
+
+<!-- Reject Reason Modal -->
+<div id="rejectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Reject User Registration</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Provide an optional reason to include in the rejection email for <strong id="rejectUsername"></strong>.</p>
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" id="rejectUserId">
+            <input type="hidden" name="action" value="reject">
+            <textarea name="rejection_reason" rows="3" placeholder="Optional reason..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeRejectModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Confirm Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('selectAllUsers')?.addEventListener('change', function (e) {
+        document.querySelectorAll('.user-checkbox').forEach(cb => cb.checked = e.target.checked);
+    });
+
+    function submitBulkAction(action) {
+        document.getElementById('singleUserId').value = '';
+        document.getElementById('singleActionName').value = action;
+        document.getElementById('bulkUsersForm').submit();
+    }
+
+    function submitSingleAction(userId, action) {
+        document.getElementById('singleUserId').value = userId;
+        document.getElementById('singleActionName').value = action;
+        document.getElementById('bulkUsersForm').submit();
+    }
+
+    function submitRoleChange(userId, username, oldRole, newRole) {
+        if (oldRole === newRole) return;
+        if (newRole === 'super_admin' || oldRole === 'super_admin') {
+            var typed = window.prompt('Security Confirmation Required: You are granting or revoking Super Admin privileges for @' + username + '. Type CONFIRM to proceed:');
+            if (!typed || typed.trim().toUpperCase() !== 'CONFIRM') {
+                window.location.reload();
+                return;
+            }
+            document.getElementById('singleConfirmSuperAdmin').value = typed.trim();
+        } else if (newRole === 'admin') {
+            if (!window.confirm('Grant Admin (Staff Coordinator) privileges to @' + username + '? They will gain access to the admin dashboard.')) {
+                window.location.reload();
+                return;
+            }
+            document.getElementById('singleConfirmSuperAdmin').value = '';
+        } else {
+            document.getElementById('singleConfirmSuperAdmin').value = '';
+        }
+        document.getElementById('singleUserId').value = userId;
+        document.getElementById('singleActionName').value = 'change_role';
+        document.getElementById('singleNewRole').value = newRole;
+        document.getElementById('bulkUsersForm').submit();
+    }
+
+    function submitBulkRoleChange() {
+        var selectEl = document.getElementById('bulkRoleSelect');
+        if (!selectEl || !selectEl.value) {
+            alert('Please choose a target role first.');
+            return;
+        }
+        var checked = document.querySelectorAll('.user-checkbox:checked');
+        if (!checked.length) {
+            alert('Please select at least one user row using the checkboxes.');
+            return;
+        }
+        var newRole = selectEl.value;
+        if (newRole === 'super_admin') {
+            var typed = window.prompt('Security Confirmation Required: Grant Super Admin role to ' + checked.length + ' selected user(s)? Type CONFIRM to proceed:');
+            if (!typed || typed.trim().toUpperCase() !== 'CONFIRM') return;
+            document.getElementById('singleConfirmSuperAdmin').value = typed.trim();
+        } else {
+            if (!window.confirm('Apply role "' + selectEl.options[selectEl.selectedIndex].text + '" to ' + checked.length + ' selected user(s)?')) return;
+            document.getElementById('singleConfirmSuperAdmin').value = '';
+        }
+        document.getElementById('singleUserId').value = '';
+        document.getElementById('singleActionName').value = 'bulk_change_role';
+        document.getElementById('singleNewRole').value = newRole;
+        document.getElementById('bulkUsersForm').submit();
+    }
+
+    function submitUserTypeChange(userId, newType) {
+        document.getElementById('singleUserId').value = userId;
+        document.getElementById('singleActionName').value = 'change_user_type';
+        document.getElementById('singleNewUserType').value = newType;
+        document.getElementById('bulkUsersForm').submit();
+    }
+
+    function openRejectModal(userId, username) {
+        document.getElementById('rejectUserId').value = userId;
+        document.getElementById('rejectUsername').textContent = username;
+        const modal = document.getElementById('rejectModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeRejectModal() {
+        const modal = document.getElementById('rejectModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+</script>
+{% endblock %}

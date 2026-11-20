@@ -1,0 +1,44 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Account Under Review | {{ site.name }}{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-4rem)] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-100 via-amber-50/40 to-emerald-50/40">
+    <div class="max-w-xl w-full rounded-3xl bg-white p-8 sm:p-12 shadow-2xl border border-slate-200/80 text-center">
+        <!-- Reassuring Icon Badge -->
+        <span class="inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-100 text-amber-700 shadow-inner mb-6">
+            <i data-lucide="clock-4" class="h-10 w-10"></i>
+        </span>
+
+        <span class="inline-block rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-amber-800 border border-amber-200 mb-3">
+            Status: Pending Administrator Review
+        </span>
+
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
+            Account Under Review by BoHN Admin
+        </h1>
+
+        <div class="mt-4 space-y-3 text-sm text-slate-600 leading-relaxed text-left bg-slate-50 p-6 rounded-2xl border border-slate-200/60">
+            <p>
+                <strong>Thank you for registering with Beacons of Hope Network.</strong>
+            </p>
+            <p>
+                To maintain safeguarding, child protection, and quality standards across our rural training hubs in Kisii County, our staff manually reviews and approves all new accounts before granting full portal access.
+            </p>
+            <p class="text-xs text-slate-500">
+                You will receive an official approval confirmation email once your profile has been vetted.
+            </p>
+        </div>
+
+        <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="{{ site.whatsapp_url }}?text=Hello%20BoHN%20Admin%2C%20I%20have%20registered%20and%20would%20like%20to%20follow%20up%20on%20my%20account%20approval." target="_blank" rel="noopener" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                <i data-lucide="message-circle" class="h-4 w-4"></i> WhatsApp Support Follow-Up
+            </a>
+            <a href="{% url 'home' %}" class="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-6 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                Back to Homepage
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

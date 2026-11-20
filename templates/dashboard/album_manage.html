@@ -1,0 +1,699 @@
+{% extends 'dashboard/admin_base.html' %}
+{% load static %}
+
+{% block title %}Manage Media: {{ album.title }} — Admin Command Center{% endblock %}
+{% block page_title %}Album Media: {{ album.title }}{% endblock %}
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script defer src="{% static 'js/upload_optimizer.js' %}"></script>
+{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Album Breadcrumb & Info Header -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+                <a href="{% url 'dashboard:gallery' %}" class="hover:text-brand-600 flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> All Albums
+                </a>
+                <span>•</span>
+                <span>{{ album.date|date:"F Y" }}</span>
+                <span>•</span>
+                <span>{{ album.location }}</span>
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                {{ album.title }}
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {{ media_total_count|default:media_items|length }} items in session • Visibility:
+                <strong class="font-semibold {% if album.visibility == 'public' %}text-emerald-600{% else %}text-amber-600{% endif %}">{{ album.get_visibility_display }}</strong>
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            {% if is_super_admin or can_edit_content %}
+                <button type="button" onclick="document.getElementById('editAlbumModal').classList.remove('hidden');document.getElementById('editAlbumModal').classList.add('flex')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-sm transition-colors">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>Edit Album Info</span>
+                </button>
+            {% endif %}
+            {% if is_super_admin or can_delete_content %}
+                <form method="post" action="{% url 'dashboard:gallery_item_manage' %}" onsubmit="return confirm('Permanently delete this entire album ({{ album.title }}) and its media?');" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_album">
+                    <input type="hidden" name="album_id" value="{{ album.id }}">
+                    <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Delete Album</span>
+                    </button>
+                </form>
+            {% endif %}
+            <button type="button" onclick="openVideoModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-colors">
+                <i data-lucide="video" class="w-4 h-4 text-red-400"></i>
+                <span>Add Video Link (YouTube/Vimeo)</span>
+            </button>
+            <a href="{% url 'gallery:album_detail' album.slug %}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                <span>View Public Showcase</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. HIGH-CAPACITY AJAX DRAG-AND-DROP UPLOADER -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-5 h-5 text-brand-500"></i>
+                    Unlimited Media Upload Pipeline (3× Parallel / Resumable)
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    Drag and drop unlimited high-resolution photos or video chronicles. Files upload 3 at a time with individual progress, cancel, and retry controls while crisp WebP sizes build in the background.
+                </p>
+            </div>
+            <a href="{% url 'dashboard:site_settings' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors {% if site_settings.keep_original_gallery_photos %}bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800{% else %}bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-800{% endif %}" title="Toggle in Site Settings">
+                <i data-lucide="{% if site_settings.keep_original_gallery_photos %}shield-check{% else %}zap{% endif %}" class="w-3.5 h-3.5"></i>
+                {% if site_settings.keep_original_gallery_photos %}
+                    <span>Keep Originals: ON</span>
+                {% else %}
+                    <span>Browser 2400px WebP Optimizer: ON</span>
+                {% endif %}
+            </a>
+        </div>
+
+        {% if failed_media_items %}
+        <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    {{ failed_media_items|length }} photo(s) failed background optimization
+                </p>
+            </div>
+            <div class="space-y-1.5">
+                {% for fitem in failed_media_items %}
+                <div class="flex items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300">
+                    <span class="truncate">Item #{{ fitem.id }}{% if fitem.caption %} ({{ fitem.caption }}){% endif %}: {{ fitem.processing_error|default:"Optimization failed." }}</span>
+                    <form method="post" action="{% url 'dashboard:gallery_item_manage' %}" class="inline shrink-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="retry_media">
+                        <input type="hidden" name="media_id" value="{{ fitem.id }}">
+                        <button type="submit" data-saving-text="Retrying..." class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold">Retry Processing</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Drop Target Area -->
+        <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-400 rounded-3xl p-8 text-center bg-slate-50 dark:bg-slate-950/40 cursor-pointer transition-all">
+            <input type="file" id="fileInput" multiple accept="image/*,video/mp4,video/webm,.heic,.heif" class="hidden">
+            <div class="w-14 h-14 rounded-2xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 mx-auto flex items-center justify-center mb-3 shadow-inner">
+                <i data-lucide="upload" class="w-7 h-7"></i>
+            </div>
+            <p class="font-heading font-bold text-sm text-slate-800 dark:text-slate-200">
+                Click to browse files or drag &amp; drop them here
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+                Supports JPG, PNG, WebP, HEIC/HEIF (auto-converted), MP4, WebM • Unlimited file quantity
+            </p>
+        </div>
+
+        <!-- Per-File Progress Drawer -->
+        <div id="uploadQueueContainer" class="hidden space-y-2 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                <span>Upload Progress</span>
+                <div class="flex items-center gap-3">
+                    <span id="queueSummary">0 files</span>
+                    <button type="button" id="cancelAllUploadsBtn" class="hidden px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white text-[11px] font-bold transition-colors">
+                        Cancel Remaining
+                    </button>
+                </div>
+            </div>
+            <div id="uploadQueue" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                <!-- Dynamically generated upload items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. BULK MEDIA TOOLBAR & REORDERING GRID -->
+    <form method="post" id="bulkMediaForm" class="space-y-4">
+        {% csrf_token %}
+
+        <!-- Bulk Toolbar -->
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 mr-2 cursor-pointer">
+                    <input type="checkbox" id="selectAllMedia" class="rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500">
+                    <span>Select All</span>
+                </label>
+                <button type="submit" name="action" value="bulk_delete" onclick="return confirm('Delete selected media items?');" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Delete Selected</span>
+                </button>
+                {% if all_albums %}
+                <div class="inline-flex items-center gap-1.5">
+                    <select name="target_album_id" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        {% for a in all_albums %}
+                            <option value="{{ a.id }}">Move to: {{ a.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" name="action" value="bulk_move" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors">
+                        Move
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                <span>Drag cards to reorder sequence</span>
+                <span id="reorderStatus" class="hidden text-emerald-600 font-bold ml-2">Saved!</span>
+            </div>
+        </div>
+
+        <!-- Media Grid -->
+        <div id="mediaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {% for item in media_items %}
+                <div class="media-card group relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md transition-all" data-id="{{ item.id }}" data-processing-status="{{ item.processing_status }}">
+                    <!-- Media Preview -->
+                    <div class="h-36 relative bg-slate-100 dark:bg-slate-800 cursor-grab active:cursor-grabbing">
+                        <img src="{{ item.thumbnail_url }}" width="300" height="200" alt="{{ item.caption }}" loading="lazy" decoding="async" class="media-thumb-img w-full h-full object-cover">
+                        <!-- Media Type Pill -->
+                        <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-slate-950/70 text-white text-[9px] font-bold uppercase backdrop-blur-sm">
+                            {{ item.media_type }}
+                        </span>
+                        {% if item.processing_status == 'processing' %}
+                            <span class="proc-badge absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-amber-500/90 text-white text-[9px] font-bold animate-pulse">
+                                Optimizing…
+                            </span>
+                        {% elif item.processing_status == 'failed' %}
+                            <span class="proc-badge absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-red-600/95 text-white text-[9px] font-bold" title="{{ item.processing_error }}">
+                                Failed
+                            </span>
+                        {% endif %}
+                        {% if item.thumbnail_file == album.cover_image or item.original_file == album.cover_image %}
+                            <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-brand-500 text-white text-[9px] font-bold shadow-sm">
+                                Cover
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Footer Details & Checkbox -->
+                    <div class="p-2.5 space-y-1.5 text-xs">
+                        {% if item.caption %}
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate" title="{{ item.caption }}">{{ item.caption }}</p>
+                        {% endif %}
+                        <div class="flex items-center justify-between">
+                            <label class="cursor-pointer">
+                                <input type="checkbox" name="selected_items" value="{{ item.id }}" class="media-checkbox rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500">
+                            </label>
+                            <span class="text-[10px] text-slate-400">{{ item.formatted_size }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="openEditMediaModal('{{ item.id }}', '{{ item.caption|escapejs }}')" class="text-slate-400 hover:text-brand-600" title="Edit Caption">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="submit" name="action" value="set_cover" onclick="setCoverId('{{ item.id }}')" class="text-[10px] text-brand-600 hover:text-brand-500 font-bold" title="Set as album cover">
+                                    Cover
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-span-full p-12 text-center rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+                    <i data-lucide="images" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                    <p class="font-bold text-xs text-slate-600 dark:text-slate-300">No media uploaded in this session yet.</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Use the dropzone above to upload photos or videos.</p>
+                </div>
+            {% endfor %}
+        </div>
+        <input type="hidden" name="item_id" id="singleItemId" value="">
+    </form>
+    {% include 'partials/_pagination.html' %}
+</div>
+
+<!-- Modal: Edit Album Details -->
+<div id="editAlbumModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Album Details</h3>
+            <button type="button" onclick="document.getElementById('editAlbumModal').classList.add('hidden');document.getElementById('editAlbumModal').classList.remove('flex')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'dashboard:gallery_item_manage' %}" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_album">
+            <input type="hidden" name="album_id" value="{{ album.id }}">
+            <div class="px-6 py-5 space-y-3 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Album Title *</label>
+                    <input type="text" name="title" value="{{ album.title }}" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Location</label>
+                        <input type="text" name="location" value="{{ album.location }}" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Visibility</label>
+                        <select name="visibility" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="public" {% if album.visibility == 'public' %}selected{% endif %}>Public</option>
+                            <option value="members_only" {% if album.visibility == 'members_only' %}selected{% endif %}>Members Only</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                    <textarea name="description" rows="3" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">{{ album.description }}</textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editAlbumModal').classList.add('hidden');document.getElementById('editAlbumModal').classList.remove('flex')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Save Album</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Media Item Caption / Delete Single Media -->
+<div id="editMediaModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Media Item</h3>
+            <button type="button" onclick="document.getElementById('editMediaModal').classList.add('hidden');document.getElementById('editMediaModal').classList.remove('flex')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'dashboard:gallery_item_manage' %}" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="media_id" id="em_media_id" value="">
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Caption / Alt Description</label>
+                    <input type="text" name="caption" id="em_caption" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-between shrink-0">
+                <button type="submit" name="action" value="delete_media" onclick="return confirm('Delete this media item permanently?');" class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold">
+                    Delete Item
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="document.getElementById('editMediaModal').classList.add('hidden');document.getElementById('editMediaModal').classList.remove('flex')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Cancel</button>
+                    <button type="submit" name="action" value="edit_media" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Save Caption</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add External Video Link -->
+<div id="videoModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-md my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Attach Video Chronicle</h3>
+            <button type="button" onclick="closeVideoModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_external_video">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">YouTube or Vimeo URL *</label>
+                    <input type="url" name="video_url" required placeholder="https://www.youtube.com/watch?v=..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Optional Caption</label>
+                    <input type="text" name="caption" placeholder="Short description..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeVideoModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Attach Video</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openVideoModal() {
+        const m = document.getElementById('videoModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    function closeVideoModal() {
+        const m = document.getElementById('videoModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+    function setCoverId(id) {
+        document.getElementById('singleItemId').value = id;
+    }
+    function openEditMediaModal(id, caption) {
+        document.getElementById('em_media_id').value = id;
+        document.getElementById('em_caption').value = caption || '';
+        const m = document.getElementById('editMediaModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+
+    // Select All Checkbox
+    document.getElementById('selectAllMedia')?.addEventListener('change', function (e) {
+        document.querySelectorAll('.media-checkbox').forEach(cb => cb.checked = e.target.checked);
+    });
+
+    // AJAX Drag & Drop Parallel Upload Pipeline (3x concurrent, browser 2400px optimization, Cancel & Retry)
+    const KEEP_ORIGINALS = {% if site_settings.keep_original_gallery_photos %}true{% else %}false{% endif %};
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const queueContainer = document.getElementById('uploadQueueContainer');
+    const uploadQueue = document.getElementById('uploadQueue');
+    const queueSummary = document.getElementById('queueSummary');
+    const cancelAllBtn = document.getElementById('cancelAllUploadsBtn');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-brand-500'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-brand-500'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-brand-500');
+        if (e.dataTransfer.files.length) {
+            handleUploadFiles(e.dataTransfer.files);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            handleUploadFiles(e.target.files);
+            fileInput.value = '';
+        }
+    });
+
+    function handleUploadFiles(files) {
+        queueContainer.classList.remove('hidden');
+        if (cancelAllBtn) cancelAllBtn.classList.remove('hidden');
+        const fileList = Array.from(files);
+        const total = fileList.length;
+        const MAX_CONCURRENT = 3;
+        let completed = 0;
+        let failed = 0;
+        let cancelled = 0;
+        let nextIndex = 0;
+        let activeWorkers = 0;
+        let batchAborted = false;
+
+        const fmtSize = (b) => (typeof window.bohnFormatBytes === 'function')
+            ? window.bohnFormatBytes(b)
+            : ((b / (1024 * 1024)).toFixed(1) + ' MB');
+
+        const rows = fileList.map((file) => {
+            const itemRow = document.createElement('div');
+            itemRow.className = "p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs";
+            itemRow.innerHTML = `
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="file-name-slot font-bold truncate"></span>
+                    <span class="size-slot text-[10px] text-slate-400 shrink-0"></span>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-24 bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+                        <div class="progress-bar bg-brand-500 h-1.5 rounded-full transition-all" style="width: 0%"></div>
+                    </div>
+                    <span class="status-icon text-[11px] font-bold text-slate-400 min-w-[64px] text-right">Queued</span>
+                    <button type="button" class="retry-btn hidden px-2 py-0.5 rounded-md bg-brand-500 hover:bg-brand-600 text-white text-[10px] font-bold">Retry</button>
+                    <button type="button" class="cancel-btn px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-red-600 hover:text-white text-slate-600 dark:text-slate-300 text-[10px] font-bold">Cancel</button>
+                </div>
+            `;
+            itemRow.querySelector('.file-name-slot').textContent = file.name;
+            itemRow.querySelector('.size-slot').textContent = '(' + fmtSize(file.size) + ')';
+            uploadQueue.prepend(itemRow);
+
+            const entry = {
+                file,
+                row: itemRow,
+                sizeSlot: itemRow.querySelector('.size-slot'),
+                progressBar: itemRow.querySelector('.progress-bar'),
+                statusIcon: itemRow.querySelector('.status-icon'),
+                retryBtn: itemRow.querySelector('.retry-btn'),
+                cancelBtn: itemRow.querySelector('.cancel-btn'),
+                attempts: 0,
+                state: 'queued',
+                xhr: null,
+            };
+
+            entry.cancelBtn.addEventListener('click', () => cancelEntry(entry));
+            entry.retryBtn.addEventListener('click', () => {
+                if (entry.state !== 'failed') return;
+                failed = Math.max(0, failed - 1);
+                entry.state = 'queued';
+                entry.attempts = 0;
+                entry.retryBtn.classList.add('hidden');
+                entry.cancelBtn.classList.remove('hidden');
+                entry.progressBar.className = 'progress-bar bg-brand-500 h-1.5 rounded-full transition-all';
+                entry.progressBar.style.width = '0%';
+                entry.statusIcon.className = 'status-icon text-[11px] font-bold text-slate-400 min-w-[64px] text-right';
+                entry.statusIcon.textContent = 'Retrying...';
+                activeWorkers++;
+                uploadOne(entry);
+                updateSummary();
+            });
+            return entry;
+        });
+
+        function cancelEntry(entry) {
+            if (entry.state === 'done' || entry.state === 'cancelled') return;
+            const wasActive = (entry.state === 'active');
+            entry.state = 'cancelled';
+            if (entry.xhr) {
+                try { entry.xhr.abort(); } catch (_) {}
+            }
+            entry.cancelBtn.classList.add('hidden');
+            entry.retryBtn.classList.add('hidden');
+            entry.progressBar.className = 'progress-bar bg-slate-400 h-1.5 rounded-full';
+            entry.statusIcon.className = 'status-icon text-[11px] font-bold text-slate-400 min-w-[64px] text-right';
+            entry.statusIcon.textContent = 'Cancelled';
+            cancelled++;
+            if (wasActive) {
+                activeWorkers = Math.max(0, activeWorkers - 1);
+                pumpQueue();
+            }
+            updateSummary();
+        }
+
+        if (cancelAllBtn) {
+            cancelAllBtn.onclick = function () {
+                batchAborted = true;
+                rows.forEach((entry) => {
+                    if (entry.state === 'queued' || entry.state === 'active') {
+                        cancelEntry(entry);
+                    }
+                });
+                cancelAllBtn.classList.add('hidden');
+            };
+        }
+
+        function updateSummary() {
+            const parts = [`${completed} / ${total} uploaded`];
+            if (failed > 0) parts.push(`${failed} failed`);
+            if (cancelled > 0) parts.push(`${cancelled} cancelled`);
+            queueSummary.textContent = parts.join(' • ');
+            if (completed + failed + cancelled >= total) {
+                if (cancelAllBtn) cancelAllBtn.classList.add('hidden');
+                if (completed > 0 && failed === 0) {
+                    setTimeout(() => window.location.reload(), 900);
+                }
+            }
+        }
+        updateSummary();
+
+        async function uploadOne(entry) {
+            if (entry.state === 'cancelled') {
+                activeWorkers = Math.max(0, activeWorkers - 1);
+                pumpQueue();
+                return;
+            }
+            entry.state = 'active';
+            entry.attempts += 1;
+            const { progressBar, statusIcon, sizeSlot } = entry;
+            let uploadBlob = entry.file;
+
+            // Optional browser-side 2400px Q88 WebP/JPEG pre-compression when Keep Originals is OFF
+            if (!KEEP_ORIGINALS && typeof window.bohnOptimizeImageFile === 'function' && entry.attempts === 1) {
+                statusIcon.textContent = 'Optimizing...';
+                try {
+                    const optRes = await window.bohnOptimizeImageFile(entry.file, { maxSide: 2400, quality: 0.88, skip: false });
+                    if (entry.state === 'cancelled') {
+                        activeWorkers = Math.max(0, activeWorkers - 1);
+                        pumpQueue();
+                        return;
+                    }
+                    uploadBlob = optRes.file;
+                    entry.preparedFile = uploadBlob;
+                    if (optRes.optimized) {
+                        sizeSlot.textContent = `(${fmtSize(optRes.originalSize)} → ${fmtSize(optRes.finalSize)} ${optRes.format || ''})`;
+                    }
+                } catch (_) {
+                    uploadBlob = entry.file;
+                }
+            } else if (entry.preparedFile) {
+                uploadBlob = entry.preparedFile;
+            }
+
+            if (entry.state === 'cancelled') {
+                activeWorkers = Math.max(0, activeWorkers - 1);
+                pumpQueue();
+                return;
+            }
+
+            statusIcon.textContent = entry.attempts > 1 ? 'Retrying...' : '0%';
+            const xhr = new XMLHttpRequest();
+            entry.xhr = xhr;
+            const formData = new FormData();
+            formData.append('file', uploadBlob, uploadBlob.name || entry.file.name);
+            xhr.open('POST', "{% url 'dashboard:gallery_upload_ajax' album.id %}", true);
+
+            xhr.upload.onprogress = function (e) {
+                if (e.lengthComputable && entry.state === 'active') {
+                    const pct = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = pct + '%';
+                    statusIcon.textContent = pct < 100 ? (pct + '%') : 'Saving...';
+                }
+            };
+
+            function handleFailure(errText, allowAutoRetry) {
+                if (entry.state === 'cancelled') return;
+                if (allowAutoRetry && entry.attempts < 2) {
+                    setTimeout(() => uploadOne(entry), 600);
+                    return;
+                }
+                entry.state = 'failed';
+                entry.xhr = null;
+                progressBar.classList.remove('bg-brand-500');
+                progressBar.classList.add('bg-red-500');
+                statusIcon.textContent = errText || 'Failed';
+                statusIcon.className = "status-icon text-[11px] font-bold text-red-500 max-w-[160px] truncate text-right";
+                statusIcon.title = errText || 'Upload failed';
+                entry.retryBtn.classList.remove('hidden');
+                entry.cancelBtn.classList.add('hidden');
+                failed++;
+                activeWorkers = Math.max(0, activeWorkers - 1);
+                updateSummary();
+                pumpQueue();
+            }
+
+            xhr.onload = function () {
+                if (entry.state === 'cancelled') return;
+                if (xhr.status === 200) {
+                    entry.state = 'done';
+                    entry.xhr = null;
+                    progressBar.style.width = '100%';
+                    progressBar.classList.remove('bg-brand-500');
+                    progressBar.classList.add('bg-emerald-500');
+                    statusIcon.textContent = '✓ Uploaded';
+                    statusIcon.className = "status-icon text-[11px] font-bold text-emerald-600 min-w-[64px] text-right";
+                    entry.cancelBtn.classList.add('hidden');
+                    entry.retryBtn.classList.add('hidden');
+                    completed++;
+                    activeWorkers = Math.max(0, activeWorkers - 1);
+                    updateSummary();
+                    pumpQueue();
+                } else {
+                    let msg = 'Failed (' + xhr.status + ')';
+                    try {
+                        const parsed = JSON.parse(xhr.responseText);
+                        if (parsed && parsed.message) msg = parsed.message;
+                    } catch (_) {}
+                    handleFailure(msg, xhr.status >= 500);
+                }
+            };
+
+            xhr.onerror = function () {
+                handleFailure('Network error', true);
+            };
+
+            xhr.send(formData);
+        }
+
+        function pumpQueue() {
+            if (batchAborted) return;
+            while (activeWorkers < MAX_CONCURRENT && nextIndex < rows.length) {
+                const entry = rows[nextIndex++];
+                if (entry.state !== 'queued') continue;
+                activeWorkers++;
+                uploadOne(entry);
+            }
+        }
+
+        pumpQueue();
+    }
+
+    // Lightweight background status polling for items still optimizing
+    (function pollProcessingMedia() {
+        const processingCards = Array.from(document.querySelectorAll('.media-card[data-processing-status="processing"]'));
+        if (!processingCards.length) return;
+        const ids = processingCards.map(el => el.getAttribute('data-id')).filter(Boolean);
+        if (!ids.length) return;
+        fetch("{% url 'dashboard:album_media_status_ajax' album.id %}?ids=" + encodeURIComponent(ids.join(',')))
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data || !Array.isArray(data.items)) return;
+                let stillPending = 0;
+                data.items.forEach(it => {
+                    const card = document.querySelector(`.media-card[data-id="${it.id}"]`);
+                    if (!card) return;
+                    card.setAttribute('data-processing-status', it.processing_status);
+                    const badge = card.querySelector('.proc-badge');
+                    if (it.processing_status === 'ready') {
+                        const img = card.querySelector('.media-thumb-img');
+                        if (img && it.thumbnail_url) img.src = it.thumbnail_url;
+                        if (badge) badge.remove();
+                    } else if (it.processing_status === 'failed') {
+                        if (badge) {
+                            badge.textContent = 'Failed';
+                            badge.title = it.processing_error || 'Processing failed';
+                            badge.className = 'proc-badge absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-red-600/95 text-white text-[9px] font-bold';
+                        }
+                    } else {
+                        stillPending++;
+                    }
+                });
+                if (stillPending > 0) {
+                    setTimeout(pollProcessingMedia, 2500);
+                }
+            })
+            .catch(() => {});
+    })();
+
+    // SortableJS Drag & Drop for Media Items Grid (wait for deferred script)
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Sortable === 'undefined') return;
+        const gridEl = document.getElementById('mediaGrid');
+        if (gridEl) {
+            new Sortable(gridEl, {
+                animation: 150,
+                handle: '.cursor-grab',
+                onEnd: function () {
+                    const order = Array.from(gridEl.querySelectorAll('.media-card')).map(el => el.getAttribute('data-id'));
+                    fetch("{% url 'dashboard:reorder_media_ajax' %}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order: order })
+                    }).then(res => res.json()).then(data => {
+                        const st = document.getElementById('reorderStatus');
+                        st.classList.remove('hidden');
+                        setTimeout(() => st.classList.add('hidden'), 2000);
+                    });
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+

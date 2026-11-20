@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact Us — Beacons of Hope{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<section class="py-16 bg-gradient-to-b from-brand-50/60 to-white dark:from-slate-900 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            We are here for you
+        </span>
+        <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Get in Touch With Us
+        </h1>
+        <p class="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+            Have questions about program enrolments, community partnerships, or volunteering? Reach out and our team in Kisii will respond promptly.
+        </p>
+    </div>
+</section>
+
+<!-- Content Grid: Form + Contact Info -->
+<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+            <!-- Left Info Cards (5 cols) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                    <h3 class="font-heading font-bold text-2xl text-slate-900 dark:text-white">{{ site_settings.site_name|default:"Contact Details" }}</h3>
+
+                    <div class="space-y-5 text-sm">
+                        {% if site_settings.contact_address %}
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 dark:text-white">Office Location</p>
+                                <p class="text-slate-600 dark:text-slate-400 whitespace-pre-line">{{ site_settings.contact_address }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if site_settings.contact_email %}
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-hope-100 dark:bg-hope-950 text-hope-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="mail" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 dark:text-white">Official Email</p>
+                                <a href="mailto:{{ site_settings.contact_email }}" class="text-slate-600 dark:text-slate-400 hover:text-brand-600 transition-colors">{{ site_settings.contact_email }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if site_settings.contact_phone %}
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="phone-call" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 dark:text-white">Telephone</p>
+                                <a href="tel:{{ site_settings.contact_phone }}" class="text-slate-600 dark:text-slate-400 hover:text-brand-600 transition-colors">{{ site_settings.contact_phone }}</a>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if not site_settings.contact_address and not site_settings.contact_email and not site_settings.contact_phone %}
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Use the direct message form to contact our team. Office details can be configured by an administrator under Site Settings.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Safeguarding Notice Card -->
+                <div class="p-6 rounded-3xl bg-gradient-to-br from-brand-500 to-amber-600 text-white shadow-lg space-y-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                        <h4 class="font-heading font-bold text-base">Safeguarding & Support</h4>
+                    </div>
+                    <p class="text-xs text-amber-100 leading-relaxed">
+                        We maintain zero tolerance for harassment, exploitation, or discrimination. Use the direct message form or email {% if site_settings.contact_email %}<strong>{{ site_settings.contact_email }}</strong>{% else %}our safeguarding officer{% endif %} for confidential support.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Message Form (7 cols) -->
+            <div class="lg:col-span-7">
+                <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                    <div>
+                        <h3 class="font-heading font-bold text-2xl text-slate-900 dark:text-white">Send Us a Direct Message</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Fill out the form below and we will get back to you within 24 hours.</p>
+                    </div>
+
+                    <form method="post" action="{% url 'contact' %}" class="space-y-5">
+                        {% csrf_token %}
+                        <!-- Honeypot anti-spam trap (invisible to human visitors) -->
+                        <div class="hidden" style="display:none;" aria-hidden="true">
+                            <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label for="contact_name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Your Full Name</label>
+                                <input type="text" id="contact_name" name="name" required placeholder="e.g. Grace Nyaboke" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="contact_email" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Email Address</label>
+                                <input type="email" id="contact_email" name="email" required placeholder="name@example.com" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label for="contact_phone" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Phone or WhatsApp</label>
+                                <input type="text" id="contact_phone" name="phone" placeholder="+254 7..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="contact_subject" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Topic</label>
+                                <select id="contact_subject" name="subject" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                                    <option value="Program Enrolment">Program Enrolment</option>
+                                    <option value="Volunteering & Mentorship">Volunteering & Mentorship</option>
+                                    <option value="Partnership & Funding">Partnership & Funding</option>
+                                    <option value="Media & Press">Media & Press</option>
+                                    <option value="General Inquiry">General Inquiry</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="contact_message" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Your Message</label>
+                            <textarea id="contact_message" name="message" rows="5" required placeholder="How can we assist you?" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all">
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

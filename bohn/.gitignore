@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+venv/
+staticfiles/
+media/volunteer_cvs/
+.env
+.DS_Store
+Thumbs.db
+

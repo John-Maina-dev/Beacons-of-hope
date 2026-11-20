@@ -1,0 +1,362 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Trash & Archive Center — {{ site_settings.site_name|default:"Beacons of Hope" }}{% endblock %}
+{% block page_title %}Trash &amp; Archive Center{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Trash &amp; Archive Center
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                People and financial records are moved here safely when deleted. You can restore any item at any time, or a Super Admin can permanently remove it by typing <code class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300 font-bold">DELETE</code>.
+            </p>
+        </div>
+    </div>
+
+    <!-- 1. Archived Volunteers -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="heart-handshake" class="w-5 h-5 text-brand-500"></i>
+                Archived Volunteer Applications ({{ deleted_volunteers|length }})
+            </h2>
+        </div>
+
+        {% if deleted_volunteers %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                        <th class="py-2.5 px-3">Ref</th>
+                        <th class="py-2.5 px-3">Name &amp; Email</th>
+                        <th class="py-2.5 px-3">Type</th>
+                        <th class="py-2.5 px-3">Deleted At</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for v in deleted_volunteers %}
+                    <tr>
+                        <td class="py-3 px-3 font-mono font-bold">{{ v.reference_no }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ v.full_name }}</div>
+                            <div class="text-slate-500">{{ v.email }} &bull; {{ v.phone }}</div>
+                        </td>
+                        <td class="py-3 px-3">{{ v.get_applicant_type_display }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ v.deleted_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="item_type" value="volunteer">
+                                    <input type="hidden" name="item_id" value="{{ v.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold">
+                                        Restore
+                                    </button>
+                                </form>
+                                {% if is_super_admin %}
+                                <form method="post" onsubmit="return confirmPermanentDelete(this, '{{ v.full_name|escapejs }}');" class="inline-flex items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="permanent_delete">
+                                    <input type="hidden" name="item_type" value="volunteer">
+                                    <input type="hidden" name="item_id" value="{{ v.id }}">
+                                    <input type="text" name="confirm_word" placeholder="Type DELETE" required class="w-24 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-rose-300 dark:border-rose-800 text-[11px] font-mono">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                                        Delete Forever
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 italic py-4 text-center">No volunteer applications in Trash.</p>
+        {% endif %}
+    </div>
+
+    <!-- 2. Archived Students / Trainees -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="user-check" class="w-5 h-5 text-emerald-500"></i>
+                Archived Student / Trainee Applications ({{ deleted_trainees|length }})
+            </h2>
+        </div>
+
+        {% if deleted_trainees %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                        <th class="py-2.5 px-3">Ref</th>
+                        <th class="py-2.5 px-3">Student &amp; Contact</th>
+                        <th class="py-2.5 px-3">Program</th>
+                        <th class="py-2.5 px-3">Deleted At</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for t in deleted_trainees %}
+                    <tr>
+                        <td class="py-3 px-3 font-mono font-bold">{{ t.reference_no }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ t.full_name }}</div>
+                            <div class="text-slate-500">{{ t.email }} &bull; {{ t.phone_whatsapp }}</div>
+                        </td>
+                        <td class="py-3 px-3">{{ t.program.title }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ t.deleted_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="item_type" value="trainee">
+                                    <input type="hidden" name="item_id" value="{{ t.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold">
+                                        Restore
+                                    </button>
+                                </form>
+                                {% if is_super_admin %}
+                                <form method="post" onsubmit="return confirmPermanentDelete(this, '{{ t.full_name|escapejs }}');" class="inline-flex items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="permanent_delete">
+                                    <input type="hidden" name="item_type" value="trainee">
+                                    <input type="hidden" name="item_id" value="{{ t.id }}">
+                                    <input type="text" name="confirm_word" placeholder="Type DELETE" required class="w-24 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-rose-300 dark:border-rose-800 text-[11px] font-mono">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                                        Delete Forever
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 italic py-4 text-center">No student/trainee applications in Trash.</p>
+        {% endif %}
+    </div>
+
+    <!-- 3. Archived Donations -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="receipt" class="w-5 h-5 text-amber-500"></i>
+                Archived Donations ({{ deleted_donations|length }})
+            </h2>
+        </div>
+
+        {% if deleted_donations %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                        <th class="py-2.5 px-3">Ref</th>
+                        <th class="py-2.5 px-3">Donor</th>
+                        <th class="py-2.5 px-3">Amount</th>
+                        <th class="py-2.5 px-3">Deleted At</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for d in deleted_donations %}
+                    <tr>
+                        <td class="py-3 px-3 font-mono font-bold">{{ d.transaction_reference }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ d.donor_name }}</div>
+                            <div class="text-slate-500">{{ d.donor_email }}</div>
+                        </td>
+                        <td class="py-3 px-3 font-bold">{{ d.currency }} {{ d.amount }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ d.deleted_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="item_type" value="donation">
+                                    <input type="hidden" name="item_id" value="{{ d.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold">
+                                        Restore
+                                    </button>
+                                </form>
+                                {% if is_super_admin %}
+                                <form method="post" onsubmit="return confirmPermanentDelete(this, '{{ d.transaction_reference|escapejs }}');" class="inline-flex items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="permanent_delete">
+                                    <input type="hidden" name="item_type" value="donation">
+                                    <input type="hidden" name="item_id" value="{{ d.id }}">
+                                    <input type="text" name="confirm_word" placeholder="Type DELETE" required class="w-24 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-rose-300 dark:border-rose-800 text-[11px] font-mono">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                                        Delete Forever
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 italic py-4 text-center">No archived donations in Trash.</p>
+        {% endif %}
+    </div>
+
+    <!-- 4. Archived Institutional Partnership & Equipment Proposals -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="building-2" class="w-5 h-5 text-brand-500"></i>
+                Archived Partnership &amp; Equipment Proposals ({{ deleted_proposals|length }})
+            </h2>
+        </div>
+
+        {% if deleted_proposals %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                        <th class="py-2.5 px-3">Ref</th>
+                        <th class="py-2.5 px-3">Organization &amp; Contact</th>
+                        <th class="py-2.5 px-3">Support Type</th>
+                        <th class="py-2.5 px-3">Deleted At</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for p in deleted_proposals %}
+                    <tr>
+                        <td class="py-3 px-3 font-mono font-bold">{{ p.reference_no }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ p.organization_name }}</div>
+                            <div class="text-slate-500">{{ p.contact_person }} &bull; {{ p.email }}</div>
+                        </td>
+                        <td class="py-3 px-3">{{ p.get_support_type_display }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ p.deleted_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="item_type" value="proposal">
+                                    <input type="hidden" name="item_id" value="{{ p.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold">
+                                        Restore
+                                    </button>
+                                </form>
+                                {% if is_super_admin %}
+                                <form method="post" onsubmit="return confirmPermanentDelete(this, '{{ p.organization_name|escapejs }} ({{ p.reference_no|escapejs }})');" class="inline-flex items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="permanent_delete">
+                                    <input type="hidden" name="item_type" value="proposal">
+                                    <input type="hidden" name="item_id" value="{{ p.id }}">
+                                    <input type="text" name="confirm_word" placeholder="Type DELETE" required class="w-24 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-rose-300 dark:border-rose-800 text-[11px] font-mono">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                                        Delete Forever
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 italic py-4 text-center">No archived partnership proposals in Trash.</p>
+        {% endif %}
+    </div>
+
+    <!-- 5. Archived Categories & Types -->
+    <div id="archived-categories" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="tags" class="w-5 h-5 text-brand-500"></i>
+                Archived Categories &amp; Types ({{ deleted_typed_options|length }})
+            </h2>
+        </div>
+
+        {% if deleted_typed_options %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                        <th class="py-2.5 px-3">Group</th>
+                        <th class="py-2.5 px-3">Name &amp; Slug</th>
+                        <th class="py-2.5 px-3">Deleted By</th>
+                        <th class="py-2.5 px-3">Deleted At</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for cat in deleted_typed_options %}
+                    <tr>
+                        <td class="py-3 px-3 font-semibold text-slate-700 dark:text-slate-200">{{ cat.get_scope_display }}</td>
+                        <td class="py-3 px-3">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ cat.name }}</div>
+                            <div class="text-[11px] font-mono text-slate-500">{{ cat.slug }}</div>
+                        </td>
+                        <td class="py-3 px-3 text-slate-500">{{ cat.deleted_by.username|default:"—" }}</td>
+                        <td class="py-3 px-3 text-slate-500">{{ cat.deleted_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="item_type" value="typed_option">
+                                    <input type="hidden" name="item_id" value="{{ cat.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold">
+                                        Restore
+                                    </button>
+                                </form>
+                                {% if is_super_admin %}
+                                <form method="post" onsubmit="return confirmPermanentDelete(this, '{{ cat.name|escapejs }}');" class="inline-flex items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="permanent_delete">
+                                    <input type="hidden" name="item_type" value="typed_option">
+                                    <input type="hidden" name="item_id" value="{{ cat.id }}">
+                                    <input type="text" name="confirm_word" placeholder="Type DELETE" required class="w-24 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-rose-300 dark:border-rose-800 text-[11px] font-mono">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                                        Delete Forever
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 italic py-4 text-center">No deleted categories or types in Trash.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function confirmPermanentDelete(form, itemName) {
+    var word = form.querySelector('input[name="confirm_word"]').value.trim();
+    if (word !== 'DELETE') {
+        alert('Please type the exact word DELETE in the box to permanently remove "' + itemName + '".');
+        return false;
+    }
+    return confirm('Permanently delete "' + itemName + '"? This cannot be undone.');
+}
+</script>
+{% endblock %}
+

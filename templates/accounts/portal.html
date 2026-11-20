@@ -1,0 +1,1280 @@
+{% extends 'base.html' %}
+{% load bohn_tags %}
+
+{% block title %}Member Portal — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-10 sm:py-14 bg-slate-50 dark:bg-slate-950 transition-colors min-h-[85vh]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+        <!-- Top Profile & Header Bar -->
+        <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="flex items-center gap-5">
+                {% if profile.photo %}
+                    <img src="{{ profile.photo.url }}" alt="{{ user.get_full_name|default:user.username }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-brand-400 shadow-md">
+                {% else %}
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-brand-500 to-hope-500 text-white font-heading font-black text-2xl sm:text-3xl flex items-center justify-center shadow-glow">
+                        {{ user.username|make_list|first|upper }}
+                    </div>
+                {% endif %}
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                            {{ user.get_full_name|default:user.username }}
+                        </h1>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-300 dark:border-emerald-800 flex items-center gap-1">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                            {{ profile.get_status_display }}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 text-xs font-bold border border-brand-200 dark:border-brand-800">
+                            {{ profile.get_role_display }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-2">
+                        <span>@{{ user.username }}</span>
+                        <span>&bull;</span>
+                        <span>{{ user.email }}</span>
+                        {% if profile.phone %}
+                            <span>&bull;</span>
+                            <span class="font-mono">{{ profile.phone }}</span>
+                        {% endif %}
+                        {% if profile.interest %}
+                            <span>&bull;</span>
+                            <span class="italic text-brand-600 dark:text-brand-400">{{ profile.interest }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-start lg:justify-end">
+                <a href="{% url 'accounts:my_donations' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="receipt" class="w-4 h-4 text-hope-500"></i>
+                    <span>My Donations</span>
+                </a>
+
+                {% if profile.is_admin_role %}
+                <a href="{% url 'dashboard:overview' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition-colors">
+                    <i data-lucide="shield" class="w-4 h-4"></i>
+                    <span>Command Center</span>
+                </a>
+                {% endif %}
+
+                <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900/60 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs Bar -->
+        <div class="border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <nav class="flex space-x-2 sm:space-x-4 min-w-max pb-px" aria-label="Portal Tabs">
+                <a href="?tab=overview" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'overview' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Overview</span>
+                </a>
+
+                <a href="?tab=announcements" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'announcements' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="megaphone" class="w-4 h-4"></i>
+                    <span>Announcements</span>
+                    {% if unread_announcements_count > 0 %}
+                        <span class="px-2 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-black">
+                            {{ unread_announcements_count }}
+                        </span>
+                    {% endif %}
+                </a>
+
+                <a href="?tab=events" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'events' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Events & Programs</span>
+                </a>
+
+                <a href="?tab=resources" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'resources' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="folder-down" class="w-4 h-4"></i>
+                    <span>Resources & Docs</span>
+                </a>
+
+                <a href="?tab=activity" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'activity' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>My Activity</span>
+                </a>
+
+                <a href="?tab=donations" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'donations' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                    <span>My Donations</span>
+                </a>
+
+                <a href="?tab=notifications" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'notifications' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span>Notifications</span>
+                </a>
+
+                <a href="?tab=contact" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'contact' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    <span>Contact & FAQs</span>
+                </a>
+
+                <a href="?tab=profile" class="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all {% if active_tab == 'profile' %}border-brand-500 text-brand-600 dark:text-brand-400{% else %}border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300{% endif %}">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Profile & Privacy</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- TAB 1: OVERVIEW -->
+        {% if active_tab == 'overview' %}
+        <div class="space-y-8">
+            <!-- Welcome Hero Banner -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-600 via-brand-500 to-hope-500 text-white shadow-lg relative overflow-hidden">
+                <div class="relative z-10 space-y-2 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold uppercase tracking-wider">
+                        Welcome to Beacons of Hope Member Network
+                    </span>
+                    <h2 class="font-heading text-2xl sm:text-3xl font-black">
+                        Jambo, {{ user.first_name|default:user.username }}!
+                    </h2>
+                    <p class="text-xs sm:text-sm text-white/90 leading-relaxed">
+                        Stay connected with training cohorts, volunteer outreach programs, community updates, and your giving statements all in one secure portal.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Overview Stat Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Unread Announcements -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span>Announcements</span>
+                        <i data-lucide="megaphone" class="w-4 h-4 text-brand-500"></i>
+                    </div>
+                    <div class="text-2xl font-black text-slate-900 dark:text-white">
+                        {{ unread_announcements_count }} <span class="text-xs text-rose-500 font-bold">unread</span>
+                    </div>
+                    <a href="?tab=announcements" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
+                        View bulletin &rarr;
+                    </a>
+                </div>
+
+                <!-- Upcoming Events -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span>Upcoming Sessions</span>
+                        <i data-lucide="calendar" class="w-4 h-4 text-hope-500"></i>
+                    </div>
+                    <div class="text-2xl font-black text-slate-900 dark:text-white">
+                        {{ events_list|length }}
+                    </div>
+                    <a href="?tab=events" class="text-xs font-semibold text-hope-600 dark:text-hope-400 hover:underline inline-flex items-center gap-1">
+                        Explore sessions & RSVP &rarr;
+                    </a>
+                </div>
+
+                <!-- Giving Summary -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span>Giving Summary</span>
+                        <i data-lucide="receipt" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        KES {{ donations_summary.lifetime_kes|default:0|floatformat:2 }}
+                    </div>
+                    {% if donations_summary.lifetime_usd > 0 or donations_summary.lifetime_eur > 0 %}
+                    <div class="text-[11px] text-slate-500 font-mono">
+                        {% if donations_summary.lifetime_usd > 0 %}USD {{ donations_summary.lifetime_usd|floatformat:2 }}{% endif %}
+                        {% if donations_summary.lifetime_usd > 0 and donations_summary.lifetime_eur > 0 %} &bull; {% endif %}
+                        {% if donations_summary.lifetime_eur > 0 %}EUR {{ donations_summary.lifetime_eur|floatformat:2 }}{% endif %}
+                    </div>
+                    {% endif %}
+                    {% safe_url 'accounts:my_donations' as my_donations_url %}
+                    {% if my_donations_url %}
+                    <a href="{{ my_donations_url }}" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1">
+                        {{ donations_summary.paid_count|default:0 }} gift{{ donations_summary.paid_count|default:0|pluralize }} &bull; Tax PDF &rarr;
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Resources & Docs -->
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span>Members Docs</span>
+                        <i data-lucide="folder-down" class="w-4 h-4 text-purple-500"></i>
+                    </div>
+                    <div class="text-2xl font-black text-slate-900 dark:text-white">
+                        {{ resources_list|length }}
+                    </div>
+                    <a href="?tab=resources" class="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline inline-flex items-center gap-1">
+                        Download guides &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <!-- Two Column Overview Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Latest Announcements Section -->
+                <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="megaphone" class="w-4 h-4 text-brand-500"></i>
+                            Latest Announcements
+                        </h3>
+                        <a href="?tab=announcements" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            View All
+                        </a>
+                    </div>
+
+                    {% if latest_announcements %}
+                    <div class="space-y-3">
+                        {% for ann in latest_announcements %}
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {% if ann.importance == 'urgent' %}bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300{% elif ann.importance == 'important' %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% else %}bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300{% endif %}">
+                                    {{ ann.get_importance_display }}
+                                </span>
+                                <span class="text-[11px] text-slate-400">{{ ann.publish_at|date:"M d, Y" }}</span>
+                            </div>
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                                {{ ann.title }}
+                            </h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                                {{ ann.summary|default:ann.content|striptags }}
+                            </p>
+                            <div class="pt-1 flex items-center justify-between text-xs">
+                                <a href="?tab=announcements#ann-{{ ann.id }}" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                                    Read full notice &rarr;
+                                </a>
+                                {% if not ann.is_read_by_me %}
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Unread
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400 py-6 text-center">No active announcements right now.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Upcoming Sessions & Deadlines -->
+                <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-4 h-4 text-hope-500"></i>
+                            Upcoming Sessions & Events
+                        </h3>
+                        <a href="?tab=events" class="text-xs font-bold text-hope-600 dark:text-hope-400 hover:underline">
+                            View All
+                        </a>
+                    </div>
+
+                    {% if upcoming_events %}
+                    <div class="space-y-3">
+                        {% for ev in upcoming_events %}
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-full bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300 text-[10px] font-bold uppercase tracking-wider">
+                                    {{ ev.get_category_display }}
+                                </span>
+                                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {{ ev.event_date|date:"D, M d &bull; H:i" }} EAT
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                                {{ ev.title }}
+                            </h4>
+                            <div class="text-[11px] text-slate-500 flex items-center gap-2">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                <span>{{ ev.location }}</span>
+                            </div>
+                            <div class="pt-2 flex items-center justify-between">
+                                {% if ev.my_rsvp_status == 'attending' %}
+                                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Attending
+                                    </span>
+                                {% elif ev.my_rsvp_status == 'interested' %}
+                                    <span class="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                                        <i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Interested
+                                    </span>
+                                {% else %}
+                                    <a href="?tab=events#ev-{{ ev.id }}" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                                        RSVP / Register &rarr;
+                                    </a>
+                                {% endif %}
+                                <span class="text-[11px] text-slate-400">{{ ev.active_rsvp_count }} member{{ ev.active_rsvp_count|pluralize }} attending</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400 py-6 text-center">No upcoming events scheduled right now.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Access Hub Grid -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">
+                    Member Quick Actions
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <a href="{% url 'donations:donate' %}" class="p-4 rounded-2xl bg-slate-50 hover:bg-brand-50 dark:bg-slate-800/50 dark:hover:bg-brand-950/40 border border-slate-100 dark:border-slate-800 transition-all text-center space-y-2 group">
+                        <div class="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="heart" class="w-5 h-5"></i>
+                        </div>
+                        <div class="font-bold text-xs text-slate-800 dark:text-slate-200">Give Support</div>
+                    </a>
+
+                    <a href="?tab=events" class="p-4 rounded-2xl bg-slate-50 hover:bg-hope-50 dark:bg-slate-800/50 dark:hover:bg-hope-950/40 border border-slate-100 dark:border-slate-800 transition-all text-center space-y-2 group">
+                        <div class="w-10 h-10 rounded-xl bg-hope-500/10 text-hope-600 dark:text-hope-400 mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="calendar" class="w-5 h-5"></i>
+                        </div>
+                        <div class="font-bold text-xs text-slate-800 dark:text-slate-200">RSVP to Session</div>
+                    </a>
+
+                    <a href="?tab=resources" class="p-4 rounded-2xl bg-slate-50 hover:bg-purple-50 dark:bg-slate-800/50 dark:hover:bg-purple-950/40 border border-slate-100 dark:border-slate-800 transition-all text-center space-y-2 group">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                        </div>
+                        <div class="font-bold text-xs text-slate-800 dark:text-slate-200">Download Forms</div>
+                    </a>
+
+                    <a href="?tab=contact" class="p-4 rounded-2xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-800/50 dark:hover:bg-emerald-950/40 border border-slate-100 dark:border-slate-800 transition-all text-center space-y-2 group">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="message-square" class="w-5 h-5"></i>
+                        </div>
+                        <div class="font-bold text-xs text-slate-800 dark:text-slate-200">Message Team</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 2: ANNOUNCEMENTS -->
+        {% if active_tab == 'announcements' %}
+        <div class="space-y-6">
+            <!-- Filter & Mark-all-read bar -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <form method="get" class="flex flex-wrap items-center gap-3 flex-1">
+                    <input type="hidden" name="tab" value="announcements">
+                    <input type="text" name="ann_q" value="{{ ann_search }}" placeholder="Search notices..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white w-48 sm:w-64">
+                    <select name="ann_category" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">All Categories</option>
+                        {% for cat_val, cat_lbl in ann_categories %}
+                            <option value="{{ cat_val }}" {% if ann_category == cat_val %}selected{% endif %}>{{ cat_lbl }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="ann_importance" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">All Priorities</option>
+                        {% for imp_val, imp_lbl in ann_importances %}
+                            <option value="{{ imp_val }}" {% if ann_importance == imp_val %}selected{% endif %}>{{ imp_lbl }}</option>
+                        {% endfor %}
+                    </select>
+                    <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-semibold cursor-pointer">
+                        <input type="checkbox" name="unread_only" value="1" {% if ann_unread_only %}checked{% endif %} class="rounded border-slate-300 text-brand-600">
+                        <span>Unread only</span>
+                    </label>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-500 text-white font-bold text-xs transition-colors">
+                        Filter
+                    </button>
+                    {% if ann_search or ann_category or ann_importance or ann_unread_only %}
+                        <a href="?tab=announcements" class="text-xs text-slate-500 hover:underline">Reset</a>
+                    {% endif %}
+                </form>
+
+                {% if unread_announcements_count > 0 %}
+                <form method="post" action="{% url 'accounts:mark_all_announcements_read' %}" class="shrink-0">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <i data-lucide="check-check" class="w-4 h-4 text-brand-500"></i>
+                        <span>Mark All as Read</span>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- Announcements List -->
+            {% if announcements_list %}
+            <div class="space-y-4">
+                {% for ann in announcements_list %}
+                <div id="ann-{{ ann.id }}" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border {% if not ann.is_read_by_me %}border-brand-300 dark:border-brand-800/80 shadow-md ring-1 ring-brand-500/10{% else %}border-slate-200 dark:border-slate-800 shadow-sm{% endif %} space-y-4 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if ann.is_pinned %}
+                                <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                                    <i data-lucide="pin" class="w-3 h-3"></i> Pinned
+                                </span>
+                            {% endif %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {% if ann.importance == 'urgent' %}bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300{% elif ann.importance == 'important' %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% else %}bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300{% endif %}">
+                                {{ ann.get_importance_display }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                                {{ ann.get_category_display }}
+                            </span>
+                            <span class="text-xs text-slate-400">
+                                Audience: <strong>{{ ann.get_audience_display }}</strong>
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-400">
+                            {{ ann.publish_at|date:"M d, Y H:i" }} EAT
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">
+                            {{ ann.title }}
+                        </h3>
+                        {% if ann.summary %}
+                            <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 italic">
+                                {{ ann.summary }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-relaxed border-t border-slate-100 dark:border-slate-800/60 pt-3">
+                        {{ ann.content|safe }}
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            {% if ann.attachment %}
+                                <a href="{{ ann.attachment.url }}" download class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors">
+                                    <i data-lucide="paperclip" class="w-3.5 h-3.5 text-brand-500"></i>
+                                    <span>Download Attachment</span>
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            {% if not ann.is_read_by_me %}
+                                <form method="post" action="{% url 'accounts:mark_announcement_read' ann.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <span>Mark as Read</span>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i> Read
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                <i data-lucide="inbox" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                <p class="text-xs text-slate-500">No announcements match your filter.</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- TAB 3: EVENTS & PROGRAM UPDATES -->
+        {% if active_tab == 'events' %}
+        <div class="space-y-8">
+            <!-- Member Events & Training Sessions -->
+            <div class="space-y-4">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">
+                        Upcoming Sessions & Community Workshops
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Reserve your seat or express interest in upcoming mentorship workshops, orientations, and practical vocational clinics.
+                    </p>
+                </div>
+
+                {% if events_list %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {% for ev in events_list %}
+                    <div id="ev-{{ ev.id }}" class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300 text-[10px] font-bold uppercase tracking-wider">
+                                    {{ ev.get_category_display }}
+                                </span>
+                                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {{ ev.event_date|date:"M d, Y &bull; H:i" }} EAT
+                                </span>
+                            </div>
+
+                            <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">
+                                {{ ev.title }}
+                            </h4>
+
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                {{ ev.description }}
+                            </p>
+
+                            <div class="text-[11px] text-slate-500 space-y-1">
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-hope-500"></i>
+                                    <span>{{ ev.location }}</span>
+                                </div>
+                                {% if ev.program %}
+                                    <div class="flex items-center gap-1.5">
+                                        <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-500"></i>
+                                        <span>Program: <strong>{{ ev.program.title }}</strong></span>
+                                    </div>
+                                {% endif %}
+                                {% if ev.registration_deadline %}
+                                    <div class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                        <span>Registration Closes: {{ ev.registration_deadline|date:"M d, Y" }}</span>
+                                    </div>
+                                {% endif %}
+                                {% if ev.max_attendees > 0 %}
+                                    <div class="flex items-center gap-1.5 text-slate-500">
+                                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                        <span>Capacity: {{ ev.active_rsvp_count }} / {{ ev.max_attendees }} confirmed</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- RSVP Form -->
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                            <form method="post" action="{% url 'accounts:member_event_rsvp' ev.id %}" class="flex items-center gap-2">
+                                {% csrf_token %}
+                                <select name="status" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                    <option value="attending" {% if ev.my_rsvp_status == 'attending' %}selected{% endif %}>Attending</option>
+                                    <option value="interested" {% if ev.my_rsvp_status == 'interested' %}selected{% endif %}>Interested</option>
+                                    <option value="cancelled" {% if ev.my_rsvp_status == 'cancelled' %}selected{% endif %}>Can't Attend</option>
+                                </select>
+                                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors">
+                                    Save RSVP
+                                </button>
+                            </form>
+
+                            {% if ev.my_registration and ev.my_registration.certificate_issued %}
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                    <i data-lucide="award" class="w-3.5 h-3.5"></i> Certificate Earned
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                    <p class="text-xs text-slate-400">No member sessions are open for registration at this time.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Active Cohorts & Volunteer Opportunities -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4">
+                <!-- Open Cohorts -->
+                <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-500"></i>
+                        Open Trainee Cohorts
+                    </h3>
+                    {% if upcoming_cohorts %}
+                    <div class="space-y-3">
+                        {% for c in upcoming_cohorts %}
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-900 dark:text-white">{{ c.name }}</h4>
+                                <p class="text-[11px] text-slate-500">{{ c.program.title }} &bull; Starts: {{ c.start_date|date:"M d, Y" }}</p>
+                            </div>
+                            <a href="{% url 'admissions:apply' %}" class="px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors shrink-0">
+                                Apply
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400">No active cohorts open for enrollment.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Volunteer Opportunities -->
+                <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="heart-handshake" class="w-4 h-4 text-hope-500"></i>
+                        Volunteer & Mentor Roles
+                    </h3>
+                    {% if active_opportunities %}
+                    <div class="space-y-3">
+                        {% for opp in active_opportunities %}
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-xs text-slate-900 dark:text-white">{{ opp.title }}</h4>
+                                <p class="text-[11px] text-slate-500">{{ opp.commitment }} &bull; {{ opp.location }}</p>
+                            </div>
+                            <a href="{% url 'volunteers:apply' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-hope-500 hover:text-white font-bold text-xs transition-colors shrink-0">
+                                Volunteer
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400">No active volunteer openings posted.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 4: RESOURCES & DOCUMENTS -->
+        {% if active_tab == 'resources' %}
+        <div class="space-y-8">
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="?tab=resources" class="px-4 py-2 rounded-xl text-xs font-bold transition-all {% if not res_category %}bg-slate-900 text-white dark:bg-white dark:text-slate-900{% else %}border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    All Categories
+                </a>
+                {% for c_code, c_name in res_categories %}
+                <a href="?tab=resources&res_category={{ c_code }}" class="px-4 py-2 rounded-xl text-xs font-bold transition-all {% if res_category == c_code %}bg-brand-500 text-white{% else %}border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                    {{ c_name }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <!-- Members Downloads Grid -->
+            <div>
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white mb-4">
+                    Member Documents & Training Kits
+                </h3>
+                {% if resources_list %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {% for res in resources_list %}
+                    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                                    {{ res.get_category_display }}
+                                </span>
+                                <span class="text-[11px] text-slate-400">
+                                    {{ res.created_at|date:"M d, Y" }}
+                                </span>
+                            </div>
+                            <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white">
+                                {{ res.title }}
+                            </h4>
+                            {% if res.description %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                {{ res.description }}
+                            </p>
+                            {% endif %}
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                            <span class="text-[11px] text-slate-400 uppercase font-mono font-bold">
+                                For: {{ res.get_audience_display }}
+                            </span>
+                            <a href="{% url 'accounts:member_resource_download' res.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Download</span>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                    <p class="text-xs text-slate-400">No member documents found in this category.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Transparency Documents -->
+            {% if public_docs %}
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="file-check" class="w-4 h-4 text-emerald-500"></i>
+                    Official Audits & Financial Reports
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for doc in public_docs %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div>
+                            <h4 class="font-bold text-xs text-slate-900 dark:text-white">{{ doc.title }}</h4>
+                            <p class="text-[11px] text-slate-500">{% if doc.fiscal_year %}FY {{ doc.fiscal_year }} &bull; {% endif %}{{ doc.published_date|date:"M Y" }}</p>
+                        </div>
+                        {% if doc.file %}
+                        {% safe_url 'donations:transparency_download' doc.id as doc_download_url %}
+                        <a href="{{ doc_download_url|default:doc.file.url }}" class="p-2 rounded-xl bg-slate-200 hover:bg-brand-500 hover:text-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Download report">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- TAB 5: MY ACTIVITY -->
+        {% if active_tab == 'activity' %}
+        <div class="space-y-8">
+            <!-- Trainee & Admissions Applications -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-500"></i>
+                        Vocational Training Applications
+                    </h3>
+                    {% safe_url 'admissions:apply' as admissions_apply_url %}
+                    {% if admissions_apply_url %}
+                    <a href="{{ admissions_apply_url }}" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">New Application</a>
+                    {% endif %}
+                </div>
+                {% if my_trainee_apps %}
+                <div class="space-y-3">
+                    {% for app in my_trainee_apps %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ app.program.title|default:"Vocational Program" }}</div>
+                            <div class="text-[11px] text-slate-500">Cohort: {{ app.cohort.name|default:"Open Enrollment" }} &bull; Applied: {{ app.applied_at|date:"M d, Y" }}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider self-start sm:self-center {% if app.status == 'enrolled' or app.status == 'admitted' or app.status == 'accepted' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif app.status == 'rejected' or app.status == 'declined' %}bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300{% else %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                            {{ app.get_status_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">You haven't submitted any vocational training applications yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- Volunteer Applications -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="heart-handshake" class="w-4 h-4 text-hope-500"></i>
+                        Volunteer Applications
+                    </h3>
+                    {% safe_url 'volunteers:apply' as volunteers_apply_url %}
+                    {% if volunteers_apply_url %}
+                    <a href="{{ volunteers_apply_url }}" class="text-xs font-bold text-hope-600 dark:text-hope-400 hover:underline">Apply to Volunteer</a>
+                    {% endif %}
+                </div>
+                {% if my_volunteer_apps %}
+                <div class="space-y-3">
+                    {% for v_app in my_volunteer_apps %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ v_app.opportunity.title|default:"General Community Volunteer" }}</div>
+                            <div class="text-[11px] text-slate-500">Submitted: {{ v_app.created_at|date:"M d, Y" }}{% if v_app.skills %} &bull; Skills: {{ v_app.skills|truncatechars:50 }}{% endif %}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider self-start sm:self-center {% if v_app.status == 'approved' or v_app.status == 'accepted' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif v_app.status == 'rejected' or v_app.status == 'declined' %}bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300{% else %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                            {{ v_app.get_status_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">No volunteer applications recorded.</p>
+                {% endif %}
+            </div>
+
+            <!-- Partnership Proposals -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="briefcase" class="w-4 h-4 text-purple-500"></i>
+                        Partnership Proposals
+                    </h3>
+                    {% safe_url 'partnerships:list' as partnerships_proposal_url %}
+                    {% if partnerships_proposal_url %}
+                    <a href="{{ partnerships_proposal_url }}#proposal-form" class="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline">Submit Proposal</a>
+                    {% endif %}
+                </div>
+                {% if my_partner_proposals %}
+                <div class="space-y-3">
+                    {% for p_prop in my_partner_proposals %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ p_prop.organization_name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ p_prop.get_support_type_display|default:p_prop.get_proposal_category_display }}{% if p_prop.reference_no %} &bull; <span class="font-mono">{{ p_prop.reference_no }}</span>{% endif %} &bull; Submitted: {{ p_prop.submitted_at|date:"M d, Y" }}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider self-start sm:self-center {% if p_prop.status == 'accepted' or p_prop.status == 'partner_onboarded' or p_prop.status == 'completed' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif p_prop.status == 'declined' or p_prop.status == 'withdrawn' %}bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300{% else %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                            {{ p_prop.get_status_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">No partnership proposals submitted from this account.</p>
+                {% endif %}
+            </div>
+
+            <!-- Inquiries & Contact Messages -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="message-square" class="w-4 h-4 text-emerald-500"></i>
+                        Messages to the Organization
+                    </h3>
+                    <a href="?tab=contact" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Send New Inquiry</a>
+                </div>
+                {% if my_org_messages %}
+                <div class="space-y-3">
+                    {% for msg in my_org_messages %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-xs text-slate-900 dark:text-white">{{ msg.subject }}</span>
+                            <span class="text-[11px] text-slate-400">{{ msg.created_at|date:"M d, Y" }}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">{{ msg.message|truncatechars:180 }}</p>
+                        {% if msg.replied_message %}
+                        <div class="p-3 rounded-xl bg-brand-50/80 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 text-xs space-y-1">
+                            <div class="font-bold text-brand-700 dark:text-brand-300">Staff Reply:</div>
+                            <p class="text-slate-700 dark:text-slate-300">{{ msg.replied_message }}</p>
+                        </div>
+                        {% else %}
+                        <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">Awaiting response from team</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">No support inquiries sent yet.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 5B: MY DONATIONS -->
+        {% if active_tab == 'donations' %}
+        <div class="space-y-6">
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-5 h-5 text-emerald-500"></i>
+                            My Donations & Receipts
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Your recent gifts, lifetime giving totals, and downloadable official PDF receipts.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        {% safe_url 'accounts:my_donations' as full_my_donations_url %}
+                        {% if full_my_donations_url %}
+                        <a href="{{ full_my_donations_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Full History &amp; Statements</span>
+                        </a>
+                        {% endif %}
+                        {% safe_url 'donations:donate' as donate_now_url %}
+                        {% if donate_now_url %}
+                        <a href="{{ donate_now_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+                            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                            <span>Make a Gift</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500">Lifetime Giving</p>
+                        <p class="font-mono font-black text-lg text-slate-900 dark:text-white mt-1">KES {{ donations_summary.lifetime_kes|default:0|floatformat:2 }}</p>
+                        {% if donations_summary.lifetime_usd > 0 %}<p class="text-xs font-mono text-slate-500">USD {{ donations_summary.lifetime_usd|floatformat:2 }}</p>{% endif %}
+                        {% if donations_summary.lifetime_eur > 0 %}<p class="text-xs font-mono text-slate-500">EUR {{ donations_summary.lifetime_eur|floatformat:2 }}</p>{% endif %}
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                        <p class="text-[11px] font-bold text-slate-500">Cleared Contributions</p>
+                        <p class="font-mono font-black text-lg text-emerald-600 dark:text-emerald-400 mt-1">{{ donations_summary.paid_count|default:0 }}</p>
+                        <p class="text-[11px] text-slate-400">{{ donations_summary.pending_count|default:0 }} pending</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+                        <p class="text-[11px] font-bold text-slate-500">Annual Tax Statement</p>
+                        {% safe_url 'accounts:my_annual_statement_pdf' as stmt_pdf_url %}
+                        {% if stmt_pdf_url %}
+                        <a href="{{ stmt_pdf_url }}" class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Download {{ donations_summary.current_year }} PDF</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if recent_my_donations %}
+                <div class="space-y-3">
+                    {% for row in recent_my_donations %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                                {{ row.currency }} {{ row.amount|floatformat:2 }} &bull; {{ row.program_title }}
+                            </div>
+                            <div class="text-[11px] text-slate-500">
+                                {{ row.created_at|date:"M d, Y" }} &bull; {{ row.method_display }}
+                                {% if row.receipt_number %} &bull; <span class="font-mono">{{ row.receipt_number }}</span>{% endif %}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ row.badge_class }}">{{ row.ui_status }}</span>
+                            {% if row.is_paid %}
+                                {% safe_url 'accounts:my_donation_receipt_pdf' row.id as row_pdf_url %}
+                                {% if row_pdf_url %}
+                                <a href="{{ row_pdf_url }}" class="px-3 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold hover:bg-brand-500 transition-colors">PDF</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">You have not made a donation linked to this account yet.</p>
+                    {% safe_url 'donations:donate' as empty_donate_url %}
+                    {% if empty_donate_url %}
+                    <a href="{{ empty_donate_url }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                        <span>Support youth &amp; community programs</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 6: NOTIFICATIONS -->
+        {% if active_tab == 'notifications' %}
+        <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="bell" class="w-5 h-5 text-brand-500"></i>
+                        Notification Center
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Alerts regarding your application approvals, receipts, and platform announcements.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="?tab=notifications{% if not notif_unread_only %}&notif_unread=1{% endif %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold transition-colors {% if notif_unread_only %}bg-brand-500 text-white{% else %}hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300{% endif %}">
+                        {% if notif_unread_only %}Show All{% else %}Unread Only{% endif %}
+                    </a>
+                </div>
+            </div>
+
+            {% if my_notifications %}
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for n in my_notifications %}
+                <div class="py-4 flex items-start justify-between gap-4 {% if not n.is_read %}bg-brand-50/40 dark:bg-brand-950/20 -mx-4 px-4 rounded-xl{% endif %}">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ n.title }}</h4>
+                            {% if not n.is_read %}
+                                <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+                            {% endif %}
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">{{ n.message }}</p>
+                        <div class="text-[10px] text-slate-400">{{ n.created_at|timesince }} ago</div>
+                    </div>
+                    {% if n.link_url %}
+                    <a href="{{ n.link_url }}" class="p-2 rounded-xl bg-slate-100 hover:bg-brand-500 hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-12 text-center text-slate-400 text-xs">
+                No notifications to display.
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- TAB 7: CONTACT & FAQS -->
+        {% if active_tab == 'contact' %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Contact In-App Form -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="mail" class="w-5 h-5 text-brand-500"></i>
+                        Contact Our Organization Team
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Have a question about a cohort, workshop, or your donations? Send a note directly to leadership.
+                    </p>
+                </div>
+
+                <form method="post" action="{% url 'accounts:portal_contact_submit' %}" class="space-y-4">
+                    {% csrf_token %}
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Subject</label>
+                        <input type="text" name="subject" required placeholder="e.g., Question about upcoming Tailoring Cohort" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Message Content</label>
+                        <textarea name="message" rows="5" required placeholder="Type your message here..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white leading-relaxed"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                        Send Message to Staff
+                    </button>
+                </form>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs text-slate-500 space-y-1">
+                    <div class="font-bold text-slate-700 dark:text-slate-300">Beacons of Hope Network Center</div>
+                    <div>Location: Kisii Town, Kenya</div>
+                    <div>Direct Helpline: +254 700 000 000</div>
+                    <div>Email: support@beaconsofhope.org</div>
+                </div>
+            </div>
+
+            <!-- FAQs Section -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="help-circle" class="w-5 h-5 text-hope-500"></i>
+                        Frequently Asked Questions
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Common inquiries from members, donors, and trainees.
+                    </p>
+                </div>
+
+                {% if faqs %}
+                <div class="space-y-3">
+                    {% for faq in faqs %}
+                    <details class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs group">
+                        <summary class="font-bold text-slate-900 dark:text-white cursor-pointer list-none flex items-center justify-between">
+                            <span>{{ faq.question }}</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="pt-3 text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-slate-700/60 mt-3">
+                            {{ faq.answer|safe }}
+                        </div>
+                    </details>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs text-slate-400">No FAQs currently published.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB 8: PROFILE & PRIVACY -->
+        {% if active_tab == 'profile' %}
+        <div class="space-y-8">
+            <!-- Edit Profile Form -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Profile Details</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Keep your contact information and profile avatar up to date.</p>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="space-y-5">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label for="{{ form.first_name.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="{{ form.last_name.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label for="{{ form.email.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Email Address</label>
+                            {{ form.email }}
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="{{ form.phone.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Phone / WhatsApp</label>
+                            {{ form.phone }}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label for="{{ form.interest.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Interest / Track</label>
+                            {{ form.interest }}
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="{{ form.photo.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Profile Photo</label>
+                            {{ form.photo }}
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end">
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-all">
+                            Save Profile Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Password Change Card -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="key" class="w-4 h-4 text-brand-500"></i>
+                        Update Password
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ensure your account is protected with a strong, secure passphrase.</p>
+                </div>
+
+                <form method="post" action="{% url 'accounts:portal_change_password' %}" class="space-y-4 max-w-xl">
+                    {% csrf_token %}
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Current Password</label>
+                        <input type="password" name="old_password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">New Password</label>
+                            <input type="password" name="new_password1" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Confirm New Password</label>
+                            <input type="password" name="new_password2" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-500 text-white font-bold text-xs transition-colors">
+                        Change Password
+                    </button>
+                </form>
+            </div>
+
+            <!-- Communication & Notification Preferences -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-hope-500"></i>
+                        Communication & Notification Preferences
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Control which email announcements and alerts you receive.</p>
+                </div>
+
+                <form method="post" action="{% url 'accounts:portal_update_preferences' %}" class="space-y-4">
+                    {% csrf_token %}
+                    <div class="space-y-3">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" name="email_on_announcements" {% if notif_prefs.email_on_announcements %}checked{% endif %} class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-200">Email Broadcasts for Announcements</div>
+                                <div class="text-[11px] text-slate-500">Receive an email copy when urgent community notices are posted.</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" name="email_on_role_change" {% if notif_prefs.email_on_role_change %}checked{% endif %} class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-200">Account & Role Status Updates</div>
+                                <div class="text-[11px] text-slate-500">Get notified when your role or application status changes.</div>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" name="in_app_notifications" {% if notif_prefs.in_app_notifications %}checked{% endif %} class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-200">In-App Notification Badges</div>
+                                <div class="text-[11px] text-slate-500">Display unread notification badges inside the portal.</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors">
+                        Save Preferences
+                    </button>
+                </form>
+            </div>
+
+            <!-- GDPR Data Governance -->
+            <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-hope-500"></i>
+                        Privacy & Personal Data Governance
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        In compliance with international data privacy principles and GDPR regulations, you hold full rights over your data.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Data Portability -->
+                    <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-3 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 text-brand-600 font-bold text-sm">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Right to Data Portability
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                Obtain an export containing your personal information, profile data, notification preferences, and application history in structured JSON format.
+                            </p>
+                        </div>
+                        <a href="{% url 'accounts:export_data' %}" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-500 text-white font-bold text-xs shadow-sm transition-colors w-full sm:w-auto">
+                            <i data-lucide="file-json" class="w-4 h-4"></i>
+                            <span>Download Personal Archive</span>
+                        </a>
+                    </div>
+
+                    <!-- Right to Erasure -->
+                    <div class="p-6 rounded-2xl bg-red-50/50 dark:bg-red-950/20 border border-red-100 dark:border-red-950 space-y-3 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 text-red-600 font-bold text-sm">
+                                <i data-lucide="user-x" class="w-4 h-4"></i>
+                                Right to Erasure (Delete Account)
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                Permanently purge your account, profile, and credentials from the Beacons of Hope database. This action is irreversible.
+                            </p>
+                        </div>
+                        <button type="button" onclick="document.getElementById('deleteAccountModal').classList.remove('hidden')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm transition-colors w-full sm:w-auto">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Request Account Deletion</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+<!-- DELETE ACCOUNT CONFIRMATION MODAL -->
+<div id="deleteAccountModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6">
+        <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/50 text-red-600 mx-auto flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="text-center space-y-2">
+            <h3 class="font-heading font-bold text-xl text-slate-900 dark:text-white">Confirm Account Deletion</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                This will permanently delete your user login, contact profile, and notification records. Your verified financial donations will remain anonymized in our immutable accounting ledger.
+            </p>
+        </div>
+        <form method="post" action="{% url 'accounts:delete_account' %}" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">Enter your password to confirm</label>
+                <input type="password" name="password" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" placeholder="Current password">
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="document.getElementById('deleteAccountModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Cancel
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md">
+                    Permanently Delete
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

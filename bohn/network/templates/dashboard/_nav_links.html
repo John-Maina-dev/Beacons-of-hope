@@ -1,0 +1,31 @@
+{% with current=request.resolver_match.url_name %}
+<a href="{% url 'admin_dashboard' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_dashboard' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <i data-lucide="layout-grid" class="h-4 w-4"></i> Overview &amp; Analytics
+</a>
+
+<a href="{% url 'admin_users_list' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_users_list' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <span class="flex items-center gap-3">
+        <i data-lucide="users" class="h-4 w-4"></i> Users &amp; Approvals
+    </span>
+    {% if pending_users and pending_users > 0 %}
+    <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">{{ pending_users }}</span>
+    {% endif %}
+</a>
+
+<a href="{% url 'admin_homepage_manager' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_homepage_manager' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <i data-lucide="sliders" class="h-4 w-4"></i> Hero Slider &amp; Settings
+</a>
+
+<a href="{% url 'admin_media_manager' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_media_manager' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <i data-lucide="film" class="h-4 w-4"></i> Session Photos &amp; Videos
+</a>
+
+<a href="{% url 'admin_communications_manager' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_communications_manager' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <i data-lucide="mail" class="h-4 w-4"></i> Email Broadcasts &amp; SMTP
+</a>
+
+<a href="{% url 'admin_content_manager' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {% if current == 'admin_content_manager' %}bg-emerald-800 text-white shadow-md shadow-emerald-950/40{% else %}text-slate-400 hover:text-white hover:bg-slate-900{% endif %}">
+    <i data-lucide="layers" class="h-4 w-4"></i> Content &amp; Applications
+</a>
+{% endwith %}
+

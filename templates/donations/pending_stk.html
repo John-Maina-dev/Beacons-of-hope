@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Verification {{ donation.transaction_reference }} — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-14 sm:py-20 bg-slate-50 dark:bg-slate-950 transition-colors min-h-[75vh] flex items-center">
+    <div class="max-w-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="flex items-center justify-between">
+            <a href="{% url 'donations:donate' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Back to Donate</span>
+            </a>
+            <span class="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                Ref: {{ donation.transaction_reference }}
+            </span>
+        </div>
+
+        <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-6">
+            <!-- Dynamic Status Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+                <div class="flex items-center gap-4">
+                    <div id="statusIconBox" class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 {% if donation.status == 'completed' %}bg-emerald-100 dark:bg-emerald-950 text-emerald-600{% elif donation.status == 'failed' %}bg-red-100 dark:bg-red-950 text-red-600{% else %}bg-amber-100 dark:bg-amber-950 text-amber-600{% endif %}">
+                        {% if donation.status == 'completed' %}
+                            <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+                        {% elif donation.status == 'failed' %}
+                            <i data-lucide="x-circle" class="w-7 h-7"></i>
+                        {% else %}
+                            <i data-lucide="smartphone" class="w-7 h-7 animate-pulse"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider {% if donation.status == 'completed' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif donation.status == 'refunded' %}bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300{% elif donation.status == 'failed' %}bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300{% else %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% endif %}">
+                            {% if donation.status == 'completed' %}
+                                Payment Confirmed
+                            {% elif donation.status == 'refunded' %}
+                                Payment Refunded
+                            {% elif donation.status == 'failed' %}
+                                Payment Incomplete
+                            {% elif donation.payment_method == 'bank' %}
+                                Pending Bank Transfer Verification
+                            {% elif donation.payment_method == 'mpesa' %}
+                                Waiting for your phone...
+                            {% elif donation.payment_method == 'paypal' %}
+                                Waiting for PayPal Confirmation...
+                            {% else %}
+                                Waiting for Payment Confirmation
+                            {% endif %}
+                        </span>
+                        <h1 class="font-heading text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
+                            {{ donation.currency }} {{ donation.amount|floatformat:2 }}
+                            <span class="text-sm font-semibold text-slate-500">&bull; {{ donation.get_payment_method_display }}</span>
+                        </h1>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Feedback Message -->
+            <div id="statusMessageBox" class="p-5 rounded-2xl border text-sm leading-relaxed {% if donation.status == 'completed' %}bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200{% elif donation.status == 'refunded' %}bg-purple-50/70 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900 text-purple-900 dark:text-purple-200{% elif donation.status == 'failed' %}bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900 text-red-900 dark:text-red-200{% else %}bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900 text-amber-900 dark:text-amber-200{% endif %}">
+                {% if donation.status == 'completed' %}
+                    <strong>Thank you, {{ donation.donor_name }}!</strong> Your payment has been verified
+                    {% if donation.mpesa_receipt_number %}(M-Pesa Receipt: <span class="font-mono font-bold">{{ donation.mpesa_receipt_number }}</span>){% endif %}{% if donation.paypal_capture_id %}(PayPal Capture: <span class="font-mono font-bold">{{ donation.paypal_capture_id }}</span>){% endif %}.
+                    Your official receipt <span class="font-mono font-bold">{{ donation.receipt_number }}</span> is ready.
+                {% elif donation.status == 'refunded' %}
+                    <strong>Refund Processed:</strong> This PayPal donation has been refunded. Your statement reflects the updated status.
+                {% elif donation.status == 'failed' %}
+                    <span id="failureText" class="font-medium">{{ donor_failure_text|default:donation.failure_reason|default:"We could not complete your payment, please try again." }}</span>
+                    {% if is_admin_viewer and donation.failure_reason and donation.failure_reason != donor_failure_text %}
+                        <p class="mt-2 text-xs font-mono opacity-80">Admin technical detail: {{ donation.failure_reason }}</p>
+                    {% endif %}
+                {% elif donation.payment_method == 'bank' %}
+                    <p class="font-bold mb-1">Next Step: Complete Bank Transfer & Reference {{ donation.transaction_reference }}</p>
+                    <p class="text-xs">Bank transfers remain <strong>Pending</strong> until our Finance Directorate verifies cleared funds in our account, after which your official PDF receipt will be emailed to <strong>{{ donation.donor_email }}</strong>.</p>
+                {% elif donation.payment_method == 'mpesa' %}
+                    <p class="font-bold mb-1">Check your phone ({{ donation.mpesa_phone }}) now</p>
+                    <p class="text-xs" id="liveInstructionText">
+                        Enter your Safaricom M-Pesa PIN on the prompt sent to your screen. This page automatically checks Safaricom every 3 seconds and opens your official PDF receipt the instant confirmation arrives.
+                    </p>
+                {% elif donation.payment_method == 'paypal' %}
+                    <p class="font-bold mb-1">Verifying your PayPal payment...</p>
+                    <p class="text-xs" id="liveInstructionText">
+                        {% if paypal_notice %}
+                            {{ paypal_notice }}
+                        {% elif cancelled %}
+                            PayPal checkout was cancelled before payment completion. No funds were captured.
+                        {% else %}
+                            We are verifying your PayPal order with PayPal's servers and waiting for verified capture confirmation. Your official PDF receipt will open automatically once cleared.
+                        {% endif %}
+                    </p>
+                {% else %}
+                    <p class="font-bold mb-1">Verifying gateway confirmation...</p>
+                    <p class="text-xs" id="liveInstructionText">
+                        {% if cancelled %}
+                            Checkout was cancelled before payment completion. No funds were captured.
+                        {% else %}
+                            We are waiting for cryptographic webhook confirmation from {{ donation.get_payment_method_display }}. This usually settles within seconds.
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+
+            {% if donation.payment_method == 'bank' and payment_config.has_bank_details %}
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                    <p class="font-heading font-bold text-sm text-slate-900 dark:text-white mb-2">Verified Bank Account Details</p>
+                    <p><strong>Bank:</strong> {{ payment_config.bank_name }}{% if payment_config.bank_branch %} ({{ payment_config.bank_branch }}){% endif %}</p>
+                    <p><strong>Account Name:</strong> {{ payment_config.bank_account_name }}</p>
+                    <p><strong>Account Number:</strong> <span class="font-mono font-bold">{{ payment_config.bank_account_number }}</span></p>
+                    {% if payment_config.bank_swift_code %}
+                        <p><strong>SWIFT / BIC Code:</strong> <span class="font-mono font-bold">{{ payment_config.bank_swift_code }}</span></p>
+                    {% endif %}
+                    <p><strong>Payment Reference:</strong> <span class="font-mono font-bold text-brand-600 dark:text-brand-400">{{ donation.transaction_reference }}</span></p>
+                </div>
+            {% endif %}
+
+            <!-- Polling Indicator + Manual Controls -->
+            {% if donation.status == 'pending' and donation.payment_method != 'bank' %}
+                <div id="pollingBar" class="flex items-center justify-between text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                        <span>Checking payment confirmation... (<span id="pollSeconds">0</span>s)</span>
+                    </div>
+                    {% if donation.payment_method == 'mpesa' %}
+                        <button type="button" id="manualQueryBtn" onclick="pollStatus(true)" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Query Safaricom Now
+                        </button>
+                    {% elif donation.payment_method == 'paypal' %}
+                        <button type="button" id="manualQueryBtn" onclick="pollStatus(true)" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                            Check PayPal Status Now
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Retry / Receipt Actions -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="{% url 'donations:receipt' reference=donation.transaction_reference %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs transition-colors">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>{% if donation.status == 'completed' %}Open Official Receipt{% else %}View Statement{% endif %}</span>
+                    </a>
+                    {% if donation.status == 'completed' %}
+                        <a href="{% url 'donations:receipt_pdf' reference=donation.transaction_reference %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Download PDF Receipt</span>
+                        </a>
+                    {% endif %}
+                </div>
+
+                {% if donation.payment_method == 'mpesa' and donation.status != 'completed' %}
+                    <form id="retryForm" method="POST" action="{% url 'donations:retry_mpesa' reference=donation.transaction_reference %}" class="flex items-center gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="mpesa_phone" value="{{ donation.mpesa_phone }}" placeholder="2547XXXXXXXX" class="w-36 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white">
+                        <button type="submit" id="retryBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Retry STK Prompt</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if donation.status != 'completed' and donation.payment_method != 'bank' %}
+<script>
+(function () {
+    let elapsed = 0;
+    let timerId = null;
+    const pollUrl = "{% url 'donations:poll_status' reference=donation.transaction_reference %}";
+    const receiptUrl = "{% url 'donations:receipt' reference=donation.transaction_reference %}";
+
+    function updateFailureUI(serverMessage) {
+        const badge = document.getElementById('statusBadge');
+        const msgBox = document.getElementById('statusMessageBox');
+        const pollBar = document.getElementById('pollingBar');
+        if (badge) {
+            badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300";
+            badge.textContent = "Payment Incomplete";
+        }
+        if (msgBox) {
+            msgBox.className = "p-5 rounded-2xl border text-sm leading-relaxed bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900 text-red-900 dark:text-red-200";
+            msgBox.innerHTML = '<span id="failureText" class="font-medium"></span>';
+            const ft = document.getElementById('failureText');
+            if (ft) {
+                ft.textContent = serverMessage;
+            }
+        }
+        if (pollBar) {
+            pollBar.classList.add('hidden');
+        }
+    }
+
+    function updateTimeoutUI() {
+        const badge = document.getElementById('statusBadge');
+        const liveText = document.getElementById('liveInstructionText');
+        const pollBar = document.getElementById('pollingBar');
+        const isPayPal = "{{ donation.payment_method }}" === "paypal";
+        if (badge) {
+            badge.textContent = isPayPal ? "Awaiting PayPal confirmation" : "Awaiting M-Pesa confirmation";
+        }
+        if (liveText) {
+            liveText.textContent = isPayPal
+                ? "Click 'Check PayPal Status Now' above to re-verify your order with PayPal, or start a fresh donation if you closed the PayPal window."
+                : "Check your M-Pesa messages or try again using Query Safaricom Now or Retry STK Prompt below.";
+        }
+        if (pollBar) {
+            const indicator = pollBar.querySelector('span.animate-ping');
+            if (indicator) {
+                indicator.classList.remove('animate-ping');
+            }
+            const statusText = pollBar.querySelector('span:nth-child(2)');
+            if (statusText) {
+                statusText.textContent = isPayPal
+                    ? "Automatic check paused (90s). Click Check PayPal Status Now to re-check."
+                    : "Check your M-Pesa messages or try again (90s check completed).";
+            }
+        }
+    }
+
+    window.pollStatus = async function (forceQuery) {
+        const url = forceQuery ? (pollUrl + "?query=1") : pollUrl;
+        let resp;
+        let rawBody = '';
+        try {
+            resp = await fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Passive-Request': '1' },
+                credentials: 'same-origin',
+            });
+            rawBody = await resp.text();
+        } catch (err) {
+            return;
+        }
+        let data = null;
+        try {
+            data = JSON.parse(rawBody);
+        } catch (parseErr) {
+            console.error('Status poll returned non-JSON response:', resp.status, rawBody);
+            return;
+        }
+        if (data.status === 'completed') {
+            if (timerId) clearInterval(timerId);
+            window.location.href = receiptUrl;
+        } else if (data.status === 'failed') {
+            if (timerId) clearInterval(timerId);
+            const serverMsg = (data.message || data.failure_reason || '').trim();
+            if (serverMsg) updateFailureUI(serverMsg);
+        }
+    };
+
+    if ("{{ donation.status }}" === "pending") {
+        timerId = setInterval(function () {
+            elapsed += 3;
+            const secEl = document.getElementById('pollSeconds');
+            if (secEl) secEl.textContent = elapsed;
+            pollStatus(elapsed >= 60 && elapsed % 15 === 0);
+            if (elapsed >= 90) {
+                clearInterval(timerId);
+                updateTimeoutUI();
+            }
+        }, 3000);
+    }
+
+    const retryForm = document.getElementById('retryForm');
+    if (retryForm && window.fetch && window.FormData) {
+        retryForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const retryBtn = document.getElementById('retryBtn');
+            if (retryBtn && retryBtn.disabled) return;
+            if (retryBtn) {
+                retryBtn.disabled = true;
+                retryBtn.classList.add('opacity-70', 'cursor-wait');
+            }
+            const csrfInput = retryForm.querySelector('input[name="csrfmiddlewaretoken"]');
+            let resp;
+            let rawBody = '';
+            try {
+                resp = await fetch(retryForm.getAttribute('action'), {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...(csrfInput ? { 'X-CSRFToken': csrfInput.value } : {}),
+                    },
+                    credentials: 'same-origin',
+                    body: new FormData(retryForm),
+                });
+                rawBody = await resp.text();
+            } catch (netErr) {
+                console.error('Retry STK network error:', netErr);
+                updateFailureUI('We could not start the payment, please try again.');
+                if (retryBtn) {
+                    retryBtn.disabled = false;
+                    retryBtn.classList.remove('opacity-70', 'cursor-wait');
+                }
+                return;
+            }
+
+            let data = null;
+            try {
+                data = JSON.parse(rawBody);
+            } catch (parseErr) {
+                console.error('Retry STK returned non-JSON response:', resp.status, rawBody);
+                updateFailureUI('We could not start the payment, please try again.');
+                if (retryBtn) {
+                    retryBtn.disabled = false;
+                    retryBtn.classList.remove('opacity-70', 'cursor-wait');
+                }
+                return;
+            }
+
+            if (data && data.ok) {
+                window.location.reload();
+                return;
+            }
+            const serverMsg = data && data.message ? String(data.message) : 'We could not start the payment, please try again.';
+            updateFailureUI(serverMsg);
+            if (retryBtn) {
+                retryBtn.disabled = false;
+                retryBtn.classList.remove('opacity-70', 'cursor-wait');
+            }
+        });
+    }
+})();
+</script>
+{% endif %}
+{% endblock %}
+

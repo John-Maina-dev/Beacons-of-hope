@@ -1,0 +1,613 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Volunteer Coordination — Beacons of Hope Admin{% endblock %}
+{% block page_title %}Volunteers & Mentors Coordination{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <h2 class="font-heading text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="heart-handshake" class="w-6 h-6 text-hope-500"></i>
+                <span>Volunteer & Mentorship Coordination Hub</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Review global and local volunteer submissions, assess CVs, and publish open fellowship roles.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="document.getElementById('newOpportunityModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Post Opportunity</span>
+            </button>
+            <a href="{% url 'dashboard:volunteers_export_csv' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+            </a>
+            <a href="{% url 'volunteers:list' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 font-semibold text-xs transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Public Portal</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Total Applicants</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ total_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-amber-600 dark:text-amber-400">Pending Review</p>
+            <p class="font-heading text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{{ pending_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Approved Fellows</p>
+            <p class="font-heading text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{{ approved_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-brand-600 dark:text-brand-400">International</p>
+            <p class="font-heading text-2xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">{{ international_count }}</p>
+        </div>
+    </div>
+
+    <!-- Role Scope Tabs + Filter Bar -->
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{% url 'dashboard:volunteers' %}?role_filter=all&status={{ status_filter }}&q={{ search_q }}"
+                   class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors {% if role_filter == 'all' or not role_filter %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    All ({{ total_count }})
+                </a>
+                <a href="{% url 'dashboard:volunteers' %}?role_filter=volunteer&status={{ status_filter }}&q={{ search_q }}"
+                   class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors {% if role_filter == 'volunteer' %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    Volunteers ({{ volunteers_role_count }})
+                </a>
+                <a href="{% url 'dashboard:mentors' %}?status={{ status_filter }}&q={{ search_q }}"
+                   class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors {% if role_filter == 'mentor' %}bg-hope-600 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    Mentors ({{ mentors_role_count }})
+                </a>
+            </div>
+            {% if failed_invites_count > 0 %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[11px] font-bold">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                    {{ failed_invites_count }} invitation email(s) failed — click Resend below
+                </span>
+            {% endif %}
+        </div>
+
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="hidden" name="role_filter" value="{{ role_filter }}">
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, country, email, area, ref..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+
+            <select name="status" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="all">All Application Statuses</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending Review</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved / Onboarded</option>
+                <option value="declined" {% if status_filter == 'declined' %}selected{% endif %}>Declined</option>
+            </select>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm">
+                    Filter
+                </button>
+                <a href="{% if is_mentors_page %}{% url 'dashboard:mentors' %}{% else %}{% url 'dashboard:volunteers' %}{% endif %}" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Applications Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+                Volunteer Submissions ({{ page_obj.paginator.count }})
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        <th class="px-5 py-3.5">Ref / Date</th>
+                        <th class="px-5 py-3.5">Volunteer Details</th>
+                        <th class="px-5 py-3.5">Type & Country</th>
+                        <th class="px-5 py-3.5">Area & Availability</th>
+                        <th class="px-5 py-3.5">Resume / CV</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for app in page_obj %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                            <td class="px-5 py-4">
+                                <span class="font-mono font-bold text-brand-600 dark:text-brand-400 block">{{ app.reference_no }}</span>
+                                <span class="text-[11px] text-slate-400">{{ app.created_at|date:"M d, Y" }}</span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-bold text-sm text-slate-900 dark:text-white">{{ app.full_name }}</p>
+                                <p class="text-[11px] text-slate-500">{{ app.email }} &bull; {{ app.phone }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    {% if app.is_mentor_application %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                                            Mentor
+                                        </span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-hope-100 dark:bg-hope-950 text-hope-700 dark:text-hope-300">
+                                            Volunteer
+                                        </span>
+                                    {% endif %}
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                        {{ app.get_applicant_type_display }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">{{ app.country_of_origin }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-semibold text-slate-900 dark:text-white">{{ app.get_area_of_interest_display }}</p>
+                                <p class="text-[11px] text-slate-400">{{ app.available_start_date|date:"M d" }} &rarr; {{ app.available_end_date|date:"M d, Y" }}</p>
+                                <div class="mt-1 text-[10px]">
+                                    {% if app.user %}
+                                        <span class="text-emerald-600 dark:text-emerald-400 font-bold">Account: @{{ app.user.username }} ({{ app.user.profile.get_status_display }})</span>
+                                    {% elif app.invitation_email_status == 'failed' %}
+                                        <span class="text-rose-600 dark:text-rose-400 font-bold" title="{{ app.invitation_last_error }}">Invite Failed — Resend needed</span>
+                                    {% elif app.invitation_sent_at %}
+                                        <span class="text-slate-400">Invite sent {{ app.invitation_sent_at|date:"M d, H:i" }}</span>
+                                    {% else %}
+                                        <span class="text-slate-400">No account linked yet</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="px-5 py-4">
+                                {% if app.cv_file %}
+                                    <a href="{{ app.cv_file.url }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 font-bold hover:underline">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                        <span>Download CV</span>
+                                    </a>
+                                {% else %}
+                                    <span class="text-slate-400 italic">No CV attached</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4">
+                                {% if app.status == 'approved' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                                        Approved
+                                    </span>
+                                {% elif app.status == 'declined' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                        Declined
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                                        Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                    <a href="{% url 'dashboard:application_center_detail' source_type=app.application_type_key record_id=app.id %}"
+                                       title="View Application Dossier &amp; Timeline"
+                                       class="px-2.5 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 hover:bg-brand-100 text-brand-700 dark:text-brand-300 font-bold text-[11px]">
+                                        Dossier &amp; History
+                                    </a>
+                                    {% if not app.user %}
+                                    <form method="POST" action="{% url 'dashboard:volunteer_resend_invite' app.id %}" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" title="Send or Resend Account Invitation Email" class="px-2.5 py-1.5 rounded-lg {% if app.invitation_email_status == 'failed' %}bg-rose-600 text-white{% else %}bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 hover:bg-amber-100{% endif %} font-bold text-[11px]">
+                                            {% if app.invitation_sent_at %}Resend Invite{% else %}Send Invite{% endif %}
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{% url 'dashboard:volunteer_status_update' app.id %}" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="approved">
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" title="Approve Application" class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 hover:bg-emerald-100">
+                                            <i data-lucide="check" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{% url 'dashboard:volunteer_status_update' app.id %}" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="declined">
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" title="Decline Application" class="p-1.5 rounded-lg bg-red-50 dark:bg-red-950 text-red-600 hover:bg-red-100">
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
+                                    {% if can_edit_people %}
+                                    <button type="button"
+                                            onclick="openEditVolModal('{{ app.id }}', '{{ app.full_name|escapejs }}', '{{ app.email|escapejs }}', '{{ app.phone|escapejs }}', '{{ app.country_of_origin|escapejs }}', '{{ app.applicant_type }}', '{{ app.get_area_of_interest_display|escapejs }}', '{{ app.available_start_date|date:'Y-m-d' }}', '{{ app.available_end_date|date:'Y-m-d' }}', '{{ app.status }}', '{{ app.skills_summary|escapejs }}', '{{ app.admin_notes|escapejs }}')"
+                                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
+                                        Edit
+                                    </button>
+                                    {% endif %}
+                                    {% if can_delete_people %}
+                                    <form method="POST" action="{% url 'dashboard:volunteer_delete' app.id %}" onsubmit="return confirm('Move volunteer {{ app.full_name|escapejs }} ({{ app.reference_no }}) to Trash? You can restore them from Trash at any time.');" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" title="Delete to Trash" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 font-bold text-[11px]">
+                                            Delete
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+                                No volunteer applications match the selected criteria.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Active Opportunities Manager -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
+        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+            Public Volunteer Postings ({{ opportunities.count }})
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for opp in opportunities %}
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                            {{ opp.get_category_display }}
+                        </span>
+                        <form method="POST" action="{% url 'dashboard:volunteer_opp_toggle' opp.id %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-[11px] font-bold {% if opp.is_active %}text-emerald-600{% else %}text-slate-400{% endif %} hover:underline">
+                                {% if opp.is_active %}Active{% else %}Disabled{% endif %}
+                            </button>
+                        </form>
+                    </div>
+                    <p class="font-bold text-xs text-slate-900 dark:text-white">{{ opp.title }}</p>
+                    <p class="text-[11px] text-slate-500">{{ opp.time_commitment }} &bull; {{ opp.location }}</p>
+                    <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                        {% if can_edit_people %}
+                        <button type="button"
+                                onclick="openEditOppModal('{{ opp.id }}', '{{ opp.title|escapejs }}', '{{ opp.get_category_display|escapejs }}', '{{ opp.location|escapejs }}', '{{ opp.time_commitment|escapejs }}', '{{ opp.description|escapejs }}', '{{ opp.responsibilities|escapejs }}', '{{ opp.requirements|escapejs }}', {{ opp.order|default:0 }}, {{ opp.is_active|yesno:'true,false' }})"
+                                class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
+                            Edit
+                        </button>
+                        {% endif %}
+                        {% if can_delete_people %}
+                        <form method="POST" action="{% url 'dashboard:volunteer_opp_delete' opp.id %}" onsubmit="return confirm('Delete volunteer opportunity &quot;{{ opp.title|escapejs }}&quot;?');" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold text-[11px]">
+                                Delete
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- New Opportunity Modal (Scrollable Shell + Sticky Footer + Responsive 2-Col Desktop / 1-Col Mobile) -->
+<div id="newOpportunityModal" class="{% if not open_opp_modal and not opp_form.errors %}hidden {% endif %}fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <!-- Fixed Header -->
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/50">
+            <div>
+                <h3 class="font-heading font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-brand-500"></i>
+                    Post Volunteer Opportunity
+                </h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Scroll freely through every field below. Active opportunities appear immediately on the public Volunteer &amp; Mentor page.
+                </p>
+            </div>
+            <button type="button" onclick="document.getElementById('newOpportunityModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="POST" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_opportunity">
+            <input type="hidden" name="_publishing_controls_present" value="1">
+
+            <!-- Scrollable Form Body -->
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+                {% if opp_form.errors %}
+                <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-200 space-y-1">
+                    <div class="font-bold flex items-center gap-1.5">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        Please fix the highlighted fields below before saving:
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        {% for field in opp_form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in opp_form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Section 1: Role Overview -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                        <i data-lucide="briefcase" class="w-4 h-4 text-brand-500"></i>
+                        <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">1. Role Basics</h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.title.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Role Title *</label>
+                            {{ opp_form.title }}
+                            <span class="text-[11px] text-slate-400 block">Clear name of the volunteer or mentorship role.</span>
+                            {% if opp_form.title.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ opp_form.title.errors|join:", " }}</p>{% endif %}
+                        </div>
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.category.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Opportunity Category / Type *</label>
+                            {{ opp_form.category }}
+                            <span class="text-[11px] text-slate-400 block">Pick a suggestion or type a new category (max 100 chars).</span>
+                            {% if opp_form.category.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ opp_form.category.errors|join:", " }}</p>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Description & Responsibilities -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                        <i data-lucide="file-text" class="w-4 h-4 text-brand-500"></i>
+                        <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">2. Role Description &amp; Scope</h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2 space-y-1">
+                            <label for="{{ opp_form.description.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Role Description (Plain English) *</label>
+                            {{ opp_form.description }}
+                            <span class="text-[11px] text-slate-400 block">Describe what the volunteer will do and how they will help the community.</span>
+                            {% if opp_form.description.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ opp_form.description.errors|join:", " }}</p>{% endif %}
+                        </div>
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.responsibilities.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Key Responsibilities</label>
+                            {{ opp_form.responsibilities }}
+                            <span class="text-[11px] text-slate-400 block">One responsibility per line.</span>
+                            {% if opp_form.responsibilities.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ opp_form.responsibilities.errors|join:", " }}</p>{% endif %}
+                        </div>
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.requirements.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Helpful Skills &amp; Requirements</label>
+                            {{ opp_form.requirements }}
+                            <span class="text-[11px] text-slate-400 block">One requirement per line.</span>
+                            {% if opp_form.requirements.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ opp_form.requirements.errors|join:", " }}</p>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Location, Schedule & Visibility -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-900/60 space-y-4">
+                    <div class="flex items-center gap-2 border-b border-emerald-200/70 dark:border-emerald-800/60 pb-2">
+                        <i data-lucide="globe" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                        <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-emerald-900 dark:text-emerald-300">3. Schedule &amp; Website Visibility</h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.location.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Location / Remote Mode</label>
+                            {{ opp_form.location }}
+                            <span class="text-[11px] text-slate-400 block">e.g. Kisii County, Kenya or Hybrid / Remote.</span>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.time_commitment.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Weekly Time Commitment</label>
+                            {{ opp_form.time_commitment }}
+                            <span class="text-[11px] text-slate-400 block">e.g. 5–10 hours / week.</span>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                                {{ opp_form.is_active }}
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-900 dark:text-white">Published (visible on website)</span>
+                                    <span class="block text-[11px] text-slate-500">Appears immediately on `/volunteers/`</span>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="{{ opp_form.order.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Display Order</label>
+                            {{ opp_form.order }}
+                            <span class="text-[11px] text-slate-400 block">Lower numbers appear first (0, 1, 2...).</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Action Bar -->
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+                    Fields marked with * are required.
+                </span>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="document.getElementById('newOpportunityModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        Cancel
+                    </button>
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-500/25 transition-all">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>Save &amp; Post Opportunity</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Volunteer Application Modal (Scrollable + Sticky Action Bar + Typed Focus Area) -->
+<div id="editVolModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Volunteer Record</h3>
+            <button type="button" onclick="document.getElementById('editVolModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="POST" id="editVolForm" class="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+            {% csrf_token %}
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
+                        <input type="text" name="full_name" id="evFullName" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email *</label>
+                        <input type="email" name="email" id="evEmail" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone *</label>
+                        <input type="text" name="phone" id="evPhone" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Country of Origin</label>
+                        <input type="text" name="country_of_origin" id="evCountry" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Applicant Type</label>
+                        <select name="applicant_type" id="evType" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                            <option value="local">Local Volunteer (Kisii / Kenya)</option>
+                            <option value="international">International Volunteer / Fellow</option>
+                            <option value="intern">University / College Intern</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="evArea" class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Focus Area / Category *</label>
+                        {% include 'partials/_typed_combobox_widget.html' with field_name='area_of_interest' input_id='evArea' datalist_id='dl_evArea' value='' input_class='w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white' placeholder='Pick suggestion or type focus area...' maxlength='100' required=True suggestions=opp_category_suggestions scope='opportunity_category' %}
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Available Start Date</label>
+                        <input type="date" name="available_start_date" id="evStart" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Available End Date</label>
+                        <input type="date" name="available_end_date" id="evEnd" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                        <select name="status" id="evStatus" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                            <option value="pending">Pending Review</option>
+                            <option value="approved">Approved / Onboarded</option>
+                            <option value="declined">Declined</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Skills &amp; Experience Summary</label>
+                    <textarea name="skills_summary" id="evSkills" rows="2" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Coordinator Notes</label>
+                    <textarea name="admin_notes" id="evNotes" rows="2" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+                </div>
+            </div>
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editVolModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300">Cancel</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Volunteer Opportunity Modal (Scrollable + Sticky Action Bar + Typed Category + Responsive 2-Col) -->
+<div id="editOppModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Volunteer Opportunity</h3>
+            <button type="button" onclick="document.getElementById('editOppModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="POST" id="editOppForm" class="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+            {% csrf_token %}
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Role Title *</label>
+                        <input type="text" name="title" id="eoTitle" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label for="eoCategory" class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Opportunity Category / Type *</label>
+                        {% include 'partials/_typed_combobox_widget.html' with field_name='category' input_id='eoCategory' datalist_id='dl_eoCategory' value='' input_class='w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white' placeholder='Pick suggestion or type category...' maxlength='100' required=True suggestions=opp_category_suggestions scope='opportunity_category' %}
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Location</label>
+                        <input type="text" name="location" id="eoLocation" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Time Commitment</label>
+                        <input type="text" name="time_commitment" id="eoTime" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Description *</label>
+                        <textarea name="description" id="eoDesc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Responsibilities (one per line)</label>
+                        <textarea name="responsibilities" id="eoResp" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Requirements (one per line)</label>
+                        <textarea name="requirements" id="eoReq" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono"></textarea>
+                    </div>
+                    <div>
+                        <label class="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300 cursor-pointer pt-2">
+                            <input type="checkbox" name="is_active" id="eoActive" class="w-4 h-4 rounded text-emerald-600">
+                            <span>Published (visible on public website)</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Display Order</label>
+                        <input type="number" name="order" id="eoOrder" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                </div>
+            </div>
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editOppModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300">Cancel</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">Save Opportunity</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditVolModal(id, name, email, phone, country, type, area, start, end, status, skills, notes) {
+    document.getElementById('editVolForm').action = '/dashboard/volunteers/' + id + '/edit/';
+    document.getElementById('evFullName').value = name;
+    document.getElementById('evEmail').value = email;
+    document.getElementById('evPhone').value = phone;
+    document.getElementById('evCountry').value = country;
+    document.getElementById('evType').value = type;
+    if (document.getElementById('evArea')) document.getElementById('evArea').value = area;
+    document.getElementById('evStart').value = start;
+    document.getElementById('evEnd').value = end;
+    document.getElementById('evStatus').value = status;
+    document.getElementById('evSkills').value = skills;
+    document.getElementById('evNotes').value = notes;
+    document.getElementById('editVolModal').classList.remove('hidden');
+}
+function openEditOppModal(id, title, cat, loc, time, desc, resp, req, order, active) {
+    document.getElementById('editOppForm').action = '/dashboard/volunteers/opportunities/' + id + '/edit/';
+    document.getElementById('eoTitle').value = title;
+    if (document.getElementById('eoCategory')) document.getElementById('eoCategory').value = cat;
+    document.getElementById('eoLocation').value = loc;
+    document.getElementById('eoTime').value = time;
+    document.getElementById('eoDesc').value = desc;
+    document.getElementById('eoResp').value = resp;
+    document.getElementById('eoReq').value = req;
+    if (document.getElementById('eoOrder')) document.getElementById('eoOrder').value = order;
+    document.getElementById('eoActive').checked = !!active;
+    document.getElementById('editOppModal').classList.remove('hidden');
+}
+</script>
+{% endblock %}
+

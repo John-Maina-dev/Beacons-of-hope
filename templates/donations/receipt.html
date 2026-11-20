@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Donation Receipt {{ donation.transaction_reference }} — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-16 sm:py-20 bg-slate-100 dark:bg-slate-950 transition-colors">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <!-- Top Toolbar -->
+        <div class="flex items-center justify-between print:hidden">
+            <a href="{% url 'donations:donate' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Back to Donate</span>
+            </a>
+            <div class="flex items-center gap-2">
+                {% if donation.status != 'completed' %}
+                    <a href="{% url 'donations:pending_status' reference=donation.transaction_reference %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md transition-all">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Check Status / Retry</span>
+                    </a>
+                {% endif %}
+                <a href="{% url 'donations:receipt_pdf' reference=donation.transaction_reference %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download PDF</span>
+                </a>
+                <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-all">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Official Receipt Card -->
+        <div class="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-8 print:shadow-none print:border-none print:p-0">
+            <!-- Receipt Header -->
+            <div class="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-6">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-400 flex items-center justify-center text-white">
+                            <i data-lucide="sun-medium" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="font-heading font-extrabold text-lg text-slate-900 dark:text-white">{{ payment_config.organization_legal_name|default:site_settings.site_name }}</h2>
+                    </div>
+                    {% if payment_config.organization_physical_address or site_settings.contact_address %}
+                        <p class="text-[11px] text-slate-500">{{ payment_config.organization_physical_address|default:site_settings.contact_address }}</p>
+                    {% endif %}
+                    {% if payment_config.organization_registration_number %}
+                        <p class="text-[11px] text-slate-500">Registration No: {{ payment_config.organization_registration_number }}</p>
+                    {% endif %}
+                    {% if payment_config.receipt_contact_email or site_settings.contact_email %}
+                        <p class="text-[11px] text-slate-500">Email: {{ payment_config.receipt_contact_email|default:site_settings.contact_email }}</p>
+                    {% endif %}
+                </div>
+                <div class="text-right space-y-1">
+                    {% if donation.status == 'completed' %}
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                            Official Receipt
+                        </span>
+                    {% elif donation.status == 'refunded' %}
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                            Refunded
+                        </span>
+                    {% elif donation.status == 'failed' %}
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300">
+                            Incomplete / Failed
+                        </span>
+                    {% else %}
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                            Pending Verification
+                        </span>
+                    {% endif %}
+                    {% if donation.receipt_number %}
+                        <p class="font-mono text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{{ donation.receipt_number }}</p>
+                    {% endif %}
+                    <p class="font-mono text-xs font-bold text-slate-900 dark:text-white mt-1">{{ donation.transaction_reference }}</p>
+                    <p class="text-[11px] text-slate-400">{{ donation.confirmed_at|default:donation.created_at|date:"F d, Y \a\t H:i" }}</p>
+                </div>
+            </div>
+
+            <!-- Receipt Body -->
+            <div class="space-y-6">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Received With Thanks From:</span>
+                    <h3 class="font-heading font-bold text-xl text-slate-900 dark:text-white mt-0.5">{{ donation.donor_name }}</h3>
+                    <p class="text-xs text-slate-500">{{ donation.donor_email }} &bull; {{ donation.donor_country }}</p>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">Contribution Purpose:</span>
+                        <span class="font-bold text-slate-900 dark:text-white">
+                            {% if donation.dedicated_program %}{{ donation.dedicated_program.title }}{% else %}General Youth & Farming Subsidies{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">Payment Channel:</span>
+                        <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1">
+                            {% if donation.status == 'completed' %}
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            {% else %}
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i>
+                            {% endif %}
+                            {{ donation.get_payment_method_display }}
+                            {% if donation.mpesa_phone %}({{ donation.mpesa_phone }}){% endif %}
+                        </span>
+                    </div>
+
+                    {% if donation.mpesa_receipt_number %}
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">Safaricom M-Pesa Receipt:</span>
+                        <span class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400">{{ donation.mpesa_receipt_number }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if donation.paypal_capture_id %}
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">PayPal Capture ID:</span>
+                        <span class="font-mono font-extrabold text-blue-600 dark:text-blue-400">{{ donation.paypal_capture_id }}</span>
+                    </div>
+                    {% elif donation.paypal_order_id %}
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">PayPal Order ID:</span>
+                        <span class="font-mono font-bold text-slate-700 dark:text-slate-300">{{ donation.paypal_order_id }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium">Contribution Type:</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ donation.get_frequency_display }}</span>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+                        <span class="font-heading font-bold text-sm text-slate-900 dark:text-white">
+                            {% if donation.status == 'completed' %}Total Verified Amount:{% else %}Contribution Amount ({{ donation.get_status_display }}):{% endif %}
+                        </span>
+                        <span class="font-heading font-extrabold text-2xl {% if donation.status == 'completed' %}text-emerald-600 dark:text-emerald-400{% else %}text-amber-600 dark:text-amber-400{% endif %}">
+                            {{ donation.currency }} {{ donation.amount|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+
+                {% if donation.donor_message %}
+                    <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-200">
+                        <p class="font-bold mb-0.5">Donor Dedication:</p>
+                        <p class="italic">"{{ donation.donor_message }}"</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Receipt Footer -->
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-4 text-xs text-slate-500">
+                <p class="leading-relaxed">
+                    {% if donation.status == 'completed' %}
+                        This document serves as an official verified charitable donation receipt issued by {{ payment_config.organization_legal_name|default:site_settings.site_name }}.
+                    {% else %}
+                        This statement reflects a pending or incomplete pledge and is <strong>not</strong> proof of cleared payment until confirmed by our payment gateway or Finance Directorate.
+                    {% endif %}
+                </p>
+                <div class="flex items-center justify-between pt-2">
+                    <div class="space-y-0.5">
+                        <p class="font-bold text-slate-900 dark:text-white">{{ payment_config.receipt_signatory_name|default:"Finance Directorate" }}</p>
+                        <p class="text-[11px] text-slate-400">{{ payment_config.receipt_signatory_title|default:"Authorised Officer" }}</p>
+                    </div>
+                    <div class="w-24 h-20 rounded-2xl border-2 border-dashed {% if donation.status == 'completed' %}border-emerald-400 text-emerald-600 dark:text-emerald-400{% else %}border-amber-400 text-amber-600 dark:text-amber-400{% endif %} flex items-center justify-center text-center p-1">
+                        <span class="text-[9px] font-bold uppercase tracking-tighter">
+                            {% if donation.status == 'completed' %}VERIFIED RECEIPT{% else %}UNCONFIRMED{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

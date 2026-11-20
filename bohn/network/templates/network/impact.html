@@ -1,0 +1,56 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Impact &amp; Stories | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white">
+    <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Impact &amp; stories</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">The proof is in people's lives</h1>
+        <p class="mx-auto mt-5 max-w-2xl text-lg text-emerald-50">Every story below is a before-and-after: where a young person or family started, and where they are now.</p>
+    </div>
+</section>
+
+{% if metrics %}
+<section class="border-b border-slate-200 bg-emerald-50">
+    <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-3 lg:px-8">
+        {% for metric in metrics %}
+        <div class="rounded-2xl bg-white p-5 ring-1 ring-emerald-100">
+            <p class="font-display text-3xl font-bold text-emerald-800">{{ metric.current_value }}{{ metric.unit_suffix }}</p>
+            <p class="mt-1 text-sm font-semibold text-slate-700">{{ metric.title }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="mx-auto max-w-5xl px-4 py-14 sm:px-6">
+    <div class="flex flex-wrap justify-center gap-2" role="navigation" aria-label="Filter stories by programme">
+        <a href="{% url 'impact' %}" class="rounded-full px-5 py-2 text-sm font-bold transition {% if not active_program %}bg-emerald-800 text-white shadow{% else %}bg-white text-slate-600 ring-1 ring-slate-300 hover:bg-emerald-50 hover:text-emerald-800{% endif %}">All stories</a>
+        {% for program in programs %}
+        <a href="{% url 'impact' %}?program={{ program.slug }}" class="rounded-full px-5 py-2 text-sm font-bold transition {% if active_program == program.slug %}bg-emerald-800 text-white shadow{% else %}bg-white text-slate-600 ring-1 ring-slate-300 hover:bg-emerald-50 hover:text-emerald-800{% endif %}">{{ program.title }}</a>
+        {% endfor %}
+    </div>
+
+    {% if stories %}
+    <div class="mt-10 space-y-10">
+        {% with full=True %}
+        {% for story in stories %}{% include 'network/_story_card.html' %}{% endfor %}
+        {% endwith %}
+    </div>
+    {% else %}
+    <p class="mt-10 rounded-2xl bg-slate-50 p-10 text-center text-slate-500">No stories in this programme yet.</p>
+    {% endif %}
+</section>
+
+<section class="bg-amber-50 py-14">
+    <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <h2 class="font-display text-3xl font-bold text-slate-900">Help write the next success story</h2>
+        <div class="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a href="{% url 'donate' %}" class="w-full rounded-full bg-amber-500 px-8 py-3.5 font-extrabold text-slate-900 hover:bg-amber-400 sm:w-auto">Donate</a>
+            <a href="{% url 'get_involved' %}" class="w-full rounded-full bg-emerald-800 px-8 py-3.5 font-bold text-white hover:bg-emerald-900 sm:w-auto">Volunteer or Partner</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

@@ -1,0 +1,557 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Partnerships & Proposals — Beacons of Hope Admin{% endblock %}
+{% block page_title %}Institutional Partnerships & Proposals{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <h2 class="font-heading text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="building-2" class="w-6 h-6 text-brand-500"></i>
+                <span>Institutional Partnerships &amp; Equipment Proposals</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                View, edit, update workflow status, or archive grant, hardware, and cohort sponsorship proposals.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if can_edit_partnerships %}
+            <button type="button" onclick="document.getElementById('newPartnerModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Register Partner Org</span>
+            </button>
+            {% endif %}
+            <a href="{% url 'dashboard:partnerships_export_csv' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+            </a>
+            {% if deleted_proposals_count %}
+            <a href="{% url 'dashboard:trash' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 font-semibold text-xs transition-colors">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Trash ({{ deleted_proposals_count }})</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'partnerships:list' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 font-semibold text-xs transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Public Showcase</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Total Active Proposals</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ total_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-amber-600 dark:text-amber-400">New Submissions</p>
+            <p class="font-heading text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{{ new_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Accepted &amp; Onboarded</p>
+            <p class="font-heading text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{{ onboarded_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-brand-600 dark:text-brand-400">Hardware &amp; Equipment</p>
+            <p class="font-heading text-2xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">{{ equipment_count }}</p>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search org name, person, email, ref..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+
+            <select name="status" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="all">All Proposal Statuses</option>
+                <option value="new" {% if status_filter == 'new' %}selected{% endif %}>New Submission</option>
+                <option value="under_review" {% if status_filter == 'under_review' %}selected{% endif %}>In Review</option>
+                <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+                <option value="partner_onboarded" {% if status_filter == 'partner_onboarded' %}selected{% endif %}>Partner Onboarded</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="declined" {% if status_filter == 'declined' %}selected{% endif %}>Declined</option>
+            </select>
+
+            <select name="support" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="">All Support / Proposal Types</option>
+                {% for val, label in support_type_choices %}
+                    <option value="{{ val }}" {% if support_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm">
+                    Filter
+                </button>
+                <a href="{% url 'dashboard:partnerships' %}" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Proposals Table with Bulk Actions -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+                Partnership &amp; Equipment Submissions ({{ page_obj.paginator.count }})
+            </h3>
+
+            {% if can_edit_partnerships or can_delete_partnerships %}
+            <form id="bulkProposalsForm" method="POST" action="{% url 'dashboard:partnership_bulk_action' %}" onsubmit="return confirmBulkProposalsAction(this);" class="flex flex-wrap items-center gap-2">
+                {% csrf_token %}
+                <select name="bulk_action" id="bulkProposalActionSelect" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {% if can_edit_partnerships %}
+                        <option value="under_review">Mark Selected: In Review</option>
+                        <option value="accepted">Mark Selected: Accepted</option>
+                        <option value="partner_onboarded">Mark Selected: Partner Onboarded</option>
+                        <option value="completed">Mark Selected: Completed</option>
+                        <option value="declined">Mark Selected: Declined</option>
+                    {% endif %}
+                    {% if can_delete_partnerships %}
+                        <option value="bulk_delete">Move Selected to Trash</option>
+                    {% endif %}
+                </select>
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-bold text-xs">
+                    Apply to Selected
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        {% if can_edit_partnerships or can_delete_partnerships %}
+                        <th class="px-4 py-3.5 w-8">
+                            <input type="checkbox" onclick="document.querySelectorAll('.proposal-cb').forEach(cb => cb.checked = this.checked);" class="rounded">
+                        </th>
+                        {% endif %}
+                        <th class="px-5 py-3.5">Ref / Date</th>
+                        <th class="px-5 py-3.5">Organization &amp; Contact</th>
+                        <th class="px-5 py-3.5">Org Type</th>
+                        <th class="px-5 py-3.5">Support Proposed</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for prop in page_obj %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                            {% if can_edit_partnerships or can_delete_partnerships %}
+                            <td class="px-4 py-4">
+                                <input type="checkbox" name="selected_proposals" value="{{ prop.id }}" form="bulkProposalsForm" data-label="{{ prop.reference_no }} ({{ prop.organization_name }})" class="proposal-cb rounded">
+                            </td>
+                            {% endif %}
+                            <td class="px-5 py-4">
+                                <a href="{% url 'dashboard:partnership_detail' prop.id %}" class="font-mono font-bold text-brand-600 dark:text-brand-400 hover:underline block">{{ prop.reference_no }}</a>
+                                <span class="text-[11px] text-slate-400">{{ prop.submitted_at|date:"M d, Y" }}</span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <a href="{% url 'dashboard:partnership_detail' prop.id %}" class="font-bold text-sm text-slate-900 dark:text-white hover:text-brand-600 block">{{ prop.organization_name }}</a>
+                                <p class="text-[11px] text-slate-500">{{ prop.contact_person }} &bull; {{ prop.email }}{% if prop.phone %} &bull; {{ prop.phone }}{% endif %}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {{ prop.get_org_type_display }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="font-semibold text-slate-900 dark:text-white block">{{ prop.get_support_type_display }}</span>
+                                <p class="text-[11px] text-slate-400 truncate max-w-xs">{{ prop.proposal_details }}</p>
+                                {% if prop.admin_notes %}
+                                    <p class="text-[10px] text-amber-600 dark:text-amber-400 truncate max-w-xs mt-0.5">Note: {{ prop.admin_notes }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4">
+                                {% if prop.status == 'partner_onboarded' or prop.status == 'accepted' or prop.status == 'completed' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                                        {{ prop.get_status_display }}
+                                    </span>
+                                {% elif prop.status == 'under_review' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                                        {{ prop.get_status_display }}
+                                    </span>
+                                {% elif prop.status == 'declined' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                        Declined
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                                        New
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <!-- Unified Applications Center Dossier & Timeline -->
+                                    <a href="{% url 'dashboard:application_center_detail' source_type=prop.application_type_key record_id=prop.id %}" title="Open Application Dossier &amp; Timeline" class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300 hover:bg-brand-100">
+                                        <i data-lucide="inbox" class="w-4 h-4"></i>
+                                    </a>
+                                    <!-- View Full Details (Page + Quick Modal) -->
+                                    <a href="{% url 'dashboard:partnership_detail' prop.id %}" title="View Full Proposal Details" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                    </a>
+
+                                    {% if can_edit_partnerships %}
+                                    <!-- Edit Proposal Modal Trigger -->
+                                    <button type="button"
+                                        title="Edit Proposal & Status"
+                                        onclick="openEditProposalModal({{ prop.id }}, '{{ prop.reference_no|escapejs }}', '{{ prop.organization_name|escapejs }}', '{{ prop.contact_person|escapejs }}', '{{ prop.email|escapejs }}', '{{ prop.phone|escapejs }}', '{{ prop.website|escapejs }}', '{{ prop.org_type|escapejs }}', '{{ prop.get_support_type_display|escapejs }}', `{{ prop.proposal_details|escapejs }}`, '{{ prop.status|escapejs }}', `{{ prop.admin_notes|escapejs }}`)"
+                                        class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 hover:bg-brand-100">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+
+                                    <!-- Quick Onboard Action -->
+                                    <form method="POST" action="{% url 'dashboard:proposal_status_update' prop.id %}" class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="partner_onboarded">
+                                        <button type="submit" title="Mark Partner Onboarded" class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 hover:bg-emerald-100">
+                                            <i data-lucide="check-check" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if can_delete_partnerships %}
+                                    <!-- Soft Delete to Trash -->
+                                    <form method="POST" action="{% url 'dashboard:partnership_delete' prop.id %}" onsubmit="return confirm('Move proposal {{ prop.reference_no }} from \'{{ prop.organization_name|escapejs }}\' to Trash & Archive?');" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" title="Move Proposal to Trash" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 hover:bg-rose-100">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+                                No proposals match the selected filters.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Registered Partner Organizations Manager -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
+        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+            Showcased Partner Organizations ({{ partners.count }})
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {% for partner in partners %}
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 space-y-2 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                {{ partner.get_tier_display }}
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                {% if can_edit_partnerships %}
+                                <form method="POST" action="{% url 'dashboard:partner_toggle' partner.id %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="text-[11px] font-bold {% if partner.is_active %}text-emerald-600{% else %}text-slate-400{% endif %} hover:underline">
+                                        {% if partner.is_active %}Active{% else %}Hidden{% endif %}
+                                    </button>
+                                </form>
+                                <button type="button"
+                                    title="Edit Partner Organization"
+                                    onclick="openEditPartnerOrgModal({{ partner.id }}, '{{ partner.name|escapejs }}', '{{ partner.tier|escapejs }}', '{{ partner.website_url|escapejs }}', `{{ partner.description|escapejs }}`, {{ partner.order }}, {{ partner.is_active|yesno:'true,false' }})"
+                                    class="p-1 rounded-lg text-slate-500 hover:text-brand-600">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                </button>
+                                {% endif %}
+                                {% if can_delete_partnerships %}
+                                <form method="POST" action="{% url 'dashboard:partner_delete' partner.id %}" onsubmit="return confirm('Delete partner organization \'{{ partner.name|escapejs }}\'?');" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" title="Delete Partner" class="p-1 rounded-lg text-slate-400 hover:text-red-500">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">{{ partner.name }}</p>
+                        <p class="text-[11px] text-slate-500 line-clamp-2">{{ partner.description }}</p>
+                    </div>
+                    {% if partner.website_url %}
+                        <a href="{{ partner.website_url }}" target="_blank" rel="noopener" class="text-[10px] font-semibold text-brand-600 dark:text-brand-400 hover:underline truncate block pt-1">
+                            {{ partner.website_url }}
+                        </a>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 italic col-span-full">No partner organizations added yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Proposal Modal -->
+<div id="editProposalModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-3xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-brand-500"></i>
+                    <span>Edit Proposal <span id="editPropRefBadge" class="font-mono text-brand-600"></span></span>
+                </h3>
+                <p class="text-[11px] text-slate-500">Update status, internal notes, or contact and proposal details.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('editProposalModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="editProposalForm" method="POST" action="{% url 'dashboard:partnership_manage' %}" class="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="item_type" value="proposal">
+            <input type="hidden" name="op" value="edit">
+            <input type="hidden" name="item_id" id="editPropId">
+
+            <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Organization Name *</label>
+                        <input type="text" name="organization_name" id="editPropOrg" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Contact Person *</label>
+                        <input type="text" name="contact_person" id="editPropContact" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email *</label>
+                        <input type="email" name="email" id="editPropEmail" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone / WhatsApp</label>
+                        <input type="text" name="phone" id="editPropPhone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Organization Type</label>
+                        <select name="org_type" id="editPropOrgType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                            {% for val, label in org_type_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="editPropSupportType" class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Support / Collaboration Type *</label>
+                        {% include 'partials/_typed_combobox_widget.html' with field_name='support_type' input_id='editPropSupportType' datalist_id='dl_editPropSupportType' value='' input_class='w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white' placeholder='Type a support type or pick a suggestion...' maxlength='100' required=True suggestions=support_suggestions scope='partnership_support' %}
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Website URL</label>
+                        <input type="url" name="website" id="editPropWebsite" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Workflow Status *</label>
+                        <select name="status" id="editPropStatus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
+                            {% for val, label in status_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Proposal Scope &amp; Details *</label>
+                        <textarea name="proposal_details" id="editPropDetails" rows="4" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Internal Admin Notes</label>
+                        <textarea name="admin_notes" id="editPropNotes" rows="3" placeholder="Committee notes, follow-up actions..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editProposalModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">
+                    Save Proposal Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Partner Organization Modal -->
+<div id="editPartnerOrgModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="building-2" class="w-5 h-5 text-brand-500"></i>
+                Edit Partner Organization
+            </h3>
+            <button type="button" onclick="document.getElementById('editPartnerOrgModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{% url 'dashboard:partnership_manage' %}" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="item_type" value="org">
+            <input type="hidden" name="op" value="edit">
+            <input type="hidden" name="_org_form_present" value="1">
+            <input type="hidden" name="item_id" id="editOrgId">
+
+            <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Partner Organization Name *</label>
+                    <input type="text" name="name" id="editOrgName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Partnership Tier</label>
+                        <select name="tier" id="editOrgTier" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                            {% for val, label in tier_choices %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Display Order</label>
+                        <input type="number" name="order" id="editOrgOrder" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Website URL</label>
+                    <input type="url" name="website_url" id="editOrgWebsite" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Scope of Impact / Description *</label>
+                    <textarea name="description" id="editOrgDesc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Replace Logo (Optional)</label>
+                    <input type="file" name="logo" accept="image/*" class="w-full text-xs">
+                </div>
+                <label class="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input type="checkbox" name="is_active" id="editOrgActive" class="rounded">
+                    <span>Visible on Public Partnerships Page</span>
+                </label>
+            </div>
+
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editPartnerOrgModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">
+                    Save Partner
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Register Partner Modal -->
+<div id="newPartnerModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        <div class="shrink-0 p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="building-2" class="w-5 h-5 text-brand-500"></i>
+                Register Institutional Partner
+            </h3>
+            <button type="button" onclick="document.getElementById('newPartnerModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_partner">
+
+            <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Partner Organization Name *</label>
+                    {{ partner_form.name }}
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Partnership Tier *</label>
+                        {{ partner_form.tier }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Display Order</label>
+                        {{ partner_form.order }}
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Website URL</label>
+                    {{ partner_form.website_url }}
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Partner Logo (Optional)</label>
+                    {{ partner_form.logo }}
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Scope of Impact / Description *</label>
+                    {{ partner_form.description }}
+                </div>
+            </div>
+
+            <div class="sticky bottom-0 z-10 shrink-0 px-6 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('newPartnerModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md">
+                    Register Partner
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditProposalModal(id, refNo, org, contact, email, phone, website, orgType, supportType, details, status, notes) {
+    document.getElementById('editPropId').value = id;
+    document.getElementById('editPropRefBadge').textContent = refNo;
+    document.getElementById('editPropOrg').value = org;
+    document.getElementById('editPropContact').value = contact;
+    document.getElementById('editPropEmail').value = email;
+    document.getElementById('editPropPhone').value = phone;
+    document.getElementById('editPropWebsite').value = website;
+    document.getElementById('editPropOrgType').value = orgType;
+    document.getElementById('editPropSupportType').value = supportType;
+    document.getElementById('editPropDetails').value = details;
+    document.getElementById('editPropStatus').value = status;
+    document.getElementById('editPropNotes').value = notes;
+    document.getElementById('editProposalModal').classList.remove('hidden');
+}
+
+function openEditPartnerOrgModal(id, name, tier, website, desc, order, isActive) {
+    document.getElementById('editOrgId').value = id;
+    document.getElementById('editOrgName').value = name;
+    document.getElementById('editOrgTier').value = tier;
+    document.getElementById('editOrgWebsite').value = website;
+    document.getElementById('editOrgDesc').value = desc;
+    document.getElementById('editOrgOrder').value = order;
+    document.getElementById('editOrgActive').checked = Boolean(isActive);
+    document.getElementById('editPartnerOrgModal').classList.remove('hidden');
+}
+
+function confirmBulkProposalsAction(form) {
+    var checked = Array.from(document.querySelectorAll('.proposal-cb:checked'));
+    if (!checked.length) {
+        alert('Please select at least one proposal first.');
+        return false;
+    }
+    var action = document.getElementById('bulkProposalActionSelect').value;
+    var labels = checked.map(cb => cb.getAttribute('data-label')).slice(0, 5).join(', ');
+    if (action === 'bulk_delete') {
+        return confirm('Move ' + checked.length + ' selected proposal(s) (' + labels + ') to Trash & Archive?');
+    }
+    return confirm('Update status of ' + checked.length + ' selected proposal(s) (' + labels + ')?');
+}
+</script>
+{% endblock %}

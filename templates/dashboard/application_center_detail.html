@@ -1,0 +1,300 @@
+{% extends "dashboard/admin_base.html" %}
+
+{% block title %}Application {{ item.reference_no }} — Applications Center{% endblock %}
+
+{% block page_title %}Application Dossier {{ item.reference_no }}{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <!-- Breadcrumb & Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'dashboard:applications_center' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 mb-2">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Back to Applications Center</span>
+            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                    {{ item.reference_no }} &mdash; {{ item.name }}
+                </h1>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                    {{ item.type_label }}
+                </span>
+                {% if item.needs_review %}
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                    Needs Review: {{ item.review_reason }}
+                </span>
+                {% endif %}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Submitted {{ item.submitted_at|date:"M d, Y H:i" }} &bull; Current Status: <strong>{{ item.status_display }}</strong>
+            </p>
+        </div>
+
+        <!-- Quick Resend & Delete Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+            {% if item.email %}
+            <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resend_email">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50">
+                    Resend Confirmation Email
+                </button>
+            </form>
+            <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resend_invite">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-700 dark:text-brand-300 hover:bg-brand-100">
+                    Resend Account Invitation
+                </button>
+            </form>
+            {% endif %}
+            <form method="post" class="inline" onsubmit="return confirm('Move application {{ item.reference_no }} to Trash & Archive?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="soft_delete">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100">
+                    Move to Trash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left 2 Columns: Submitted Data, Timeline & Internal Notes -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Submitted Dossier Card -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    Submitted Application Details
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Applicant / Contact Person</span>
+                        <span class="font-bold text-slate-900 dark:text-white text-sm">{{ item.name }}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Email &amp; Phone</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ item.email|default:"—" }}</span>
+                        <span class="block text-slate-500">{{ item.phone|default:"—" }}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Context / Pathway / Organization</span>
+                        <span class="font-bold text-slate-900 dark:text-white">{{ item.context_title }}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Cohort / Role / Support Type</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ item.context_subtitle }}</span>
+                    </div>
+
+                    {% if record.sub_county_ward %}
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Sub-County &amp; Ward</span>
+                        <span class="text-slate-800 dark:text-slate-200">{{ record.sub_county_ward }}</span>
+                    </div>
+                    {% endif %}
+                    {% if record.guardian_name_contact %}
+                    <div>
+                        <span class="text-slate-400 font-bold uppercase block">Guardian / Next of Kin</span>
+                        <span class="text-slate-800 dark:text-slate-200">{{ record.guardian_name_contact }}</span>
+                    </div>
+                    {% endif %}
+                    {% if record.education_background %}
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 font-bold uppercase block">Education Background</span>
+                        <p class="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ record.education_background }}</p>
+                    </div>
+                    {% endif %}
+                    {% if record.motivation_statement %}
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 font-bold uppercase block">Motivation Statement</span>
+                        <p class="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ record.motivation_statement }}</p>
+                    </div>
+                    {% endif %}
+                    {% if record.skills_summary %}
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 font-bold uppercase block">Skills &amp; Experience Summary</span>
+                        <p class="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ record.skills_summary }}</p>
+                    </div>
+                    {% endif %}
+                    {% if record.proposal_details %}
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 font-bold uppercase block">Proposal Scope &amp; Details</span>
+                        <p class="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ record.proposal_details }}</p>
+                    </div>
+                    {% endif %}
+                    {% if record.message %}
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 font-bold uppercase block">Enquiry Message</span>
+                        <p class="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ record.message }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Internal Notes Log -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    Internal Coordinator Notes
+                </h2>
+                <div class="space-y-3">
+                    {% for n in record.internal_notes_log %}
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 font-bold mb-1">
+                            <span>@{{ n.actor }}</span>
+                            <span>{{ n.timestamp }}</span>
+                        </div>
+                        <p class="text-slate-800 dark:text-slate-200 whitespace-pre-line">{{ n.note }}</p>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400">No internal notes recorded yet.</p>
+                    {% endfor %}
+                </div>
+                <form method="post" class="space-y-2 pt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_note">
+                    <textarea name="internal_note" rows="2" required
+                              placeholder="Add an internal note visible to staff coordinators..."
+                              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"></textarea>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
+                        Save Internal Note
+                    </button>
+                </form>
+            </div>
+
+            <!-- Status Timeline -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    Lifecycle &amp; Status Timeline
+                </h2>
+                <div class="space-y-3">
+                    {% for step in record.status_timeline %}
+                    <div class="flex items-start gap-3 text-xs border-l-2 border-brand-500 pl-3 py-1">
+                        <div>
+                            <span class="font-bold uppercase text-brand-600 dark:text-brand-400">{{ step.status }}</span>
+                            <span class="text-slate-400 ml-2">by {{ step.actor }} &bull; {{ step.timestamp }}</span>
+                            {% if step.note %}<p class="text-slate-700 dark:text-slate-300 mt-0.5">{{ step.note }}</p>{% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400">Initial submission logged at {{ item.submitted_at|date:"M d, Y H:i" }}.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: One-Click Lifecycle Decision, Reclassify & Person History -->
+        <div class="space-y-6">
+            <!-- One-Click Decision Panel -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    One-Click Decision &amp; Placement
+                </h2>
+                {% if config %}
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    <strong>What Approval Does:</strong> {{ config.acceptance_action_description }}
+                </p>
+                {% endif %}
+                <form method="post" class="space-y-3">
+                    {% csrf_token %}
+                    {% if item.source_type == 'student' %}
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Assign / Confirm Cohort</label>
+                        <select name="cohort_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                            <option value="">Auto-select Open Cohort</option>
+                            {% for c in cohorts %}
+                            <option value="{{ c.id }}" {% if record.cohort_id == c.id %}selected{% endif %}>
+                                {{ c.name }} ({{ c.enrolled_count }}/{{ c.capacity }} seats)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Feedback / Decision Note (Included in Email)</label>
+                        <textarea name="feedback" rows="2"
+                                  placeholder="Optional note or instructions for the applicant..."
+                                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="submit" name="action" value="approve"
+                                class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                            Approve &amp; Place
+                        </button>
+                        <button type="submit" name="action" value="waitlist"
+                                class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+                            Waitlist
+                        </button>
+                        <button type="submit" name="action" value="more_info"
+                                class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm">
+                            Request More Info
+                        </button>
+                        <button type="submit" name="action" value="reject"
+                                class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
+                            Reject / Decline
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- One-Click Reclassify Panel -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    One-Click Reclassify
+                </h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Move this submission to a different application type and destination list while preserving all history and audit logs.
+                </p>
+                <form method="post" class="space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reclassify">
+                    <select name="new_type" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                        {% for k, lbl in reclassify_choices %}
+                        <option value="{{ k }}" {% if item.detected_type == k %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="reclassify_note" placeholder="Reason for reclassification..."
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 text-white text-xs font-bold">
+                        Reclassify &amp; Move Now
+                    </button>
+                </form>
+            </div>
+
+            <!-- Linked Account & Cross-Application History -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                    Person Account &amp; History
+                </h2>
+                {% if linked_user %}
+                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs space-y-1">
+                    <div class="font-bold text-emerald-900 dark:text-emerald-200">
+                        Linked Account: @{{ linked_user.username }} ({{ linked_user.email }})
+                    </div>
+                    <div class="text-emerald-700 dark:text-emerald-300">
+                        Account Status: <strong>{{ linked_user.profile.get_status_display }}</strong> &bull;
+                        Placement: <strong>{{ linked_user.profile.placement_badge_label }}</strong>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                    No user account created yet. Invitation status: <strong>{{ item.invitation_email_status|default:"Not sent" }}</strong>
+                </div>
+                {% endif %}
+
+                <div class="space-y-2">
+                    <span class="block text-[11px] font-bold uppercase text-slate-400">All Submissions by This Person ({{ person_history|length }})</span>
+                    {% for h in person_history %}
+                    <a href="{{ h.detail_url }}" class="block p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 text-xs">
+                        <div class="flex items-center justify-between font-bold text-slate-800 dark:text-slate-200">
+                            <span>{{ h.reference_no }} ({{ h.type_label }})</span>
+                            <span>{{ h.status_display }}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400">{{ h.context_title }} &bull; {{ h.submitted_at|date:"M d, Y" }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

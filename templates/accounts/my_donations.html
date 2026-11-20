@@ -1,0 +1,514 @@
+{% extends 'base.html' %}
+
+{% block title %}My Donations & Giving History — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-12 bg-slate-50 dark:bg-slate-950 transition-colors min-h-[80vh]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+        <!-- Top Breadcrumbs & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                    <a href="{% url 'accounts:portal' %}" class="hover:text-brand-500 transition-colors">Member Portal</a>
+                    <span>/</span>
+                    <span class="text-slate-800 dark:text-slate-200">My Donations</span>
+                </div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                    My Giving & Contributions
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Review your complete contribution history, download verified PDF tax statements, and manage recurring gifts.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{% url 'accounts:portal' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Member Portal</span>
+                </a>
+                <a href="{% url 'donations:donate' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-500 to-hope-500 hover:from-brand-600 hover:to-hope-600 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all">
+                    <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    <span>Make a New Gift</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Unlinked Donations Claim Banner (if any) -->
+        {% if summary.claimable_count > 0 %}
+        <div class="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-emerald-500/10 border-2 border-amber-400/40 dark:border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">
+                        We found {{ summary.claimable_count }} earlier donation{{ summary.claimable_count|pluralize }} matching your details!
+                    </h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                        These gifts were completed using your registered email (<strong>{{ user.email }}</strong>){% if user.profile.phone %} or phone (<strong>{{ user.profile.phone }}</strong>){% endif %}. Click below to claim and link them directly to your account.
+                    </p>
+                </div>
+            </div>
+            <form method="post" action="{% url 'accounts:claim_my_donations' %}" class="shrink-0">
+                {% csrf_token %}
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-colors w-full sm:w-auto justify-center">
+                    <i data-lucide="link" class="w-4 h-4"></i>
+                    <span>Claim My Past Gifts</span>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- KPI Summary Cards Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Lifetime Giving -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span>Lifetime Giving</span>
+                    <i data-lucide="gem" class="w-4 h-4 text-brand-500"></i>
+                </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono">
+                        KES {{ summary.lifetime_kes|floatformat:2 }}
+                    </div>
+                    {% if summary.lifetime_usd > 0 %}
+                    <div class="text-xs text-slate-500 font-mono mt-0.5">
+                        USD {{ summary.lifetime_usd|floatformat:2 }}
+                    </div>
+                    {% endif %}
+                    {% if summary.lifetime_eur > 0 %}
+                    <div class="text-xs text-slate-500 font-mono mt-0.5">
+                        EUR {{ summary.lifetime_eur|floatformat:2 }}
+                    </div>
+                    {% endif %}
+                </div>
+                <p class="text-[11px] text-slate-400">Total verified contributions</p>
+            </div>
+
+            <!-- This Year Giving -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span>Year {{ summary.current_year }} Giving</span>
+                    <i data-lucide="calendar" class="w-4 h-4 text-hope-500"></i>
+                </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono">
+                        KES {{ summary.this_year_kes|floatformat:2 }}
+                    </div>
+                    {% if summary.this_year_usd > 0 %}
+                    <div class="text-xs text-slate-500 font-mono mt-0.5">
+                        USD {{ summary.this_year_usd|floatformat:2 }}
+                    </div>
+                    {% endif %}
+                    {% if summary.this_year_eur > 0 %}
+                    <div class="text-xs text-slate-500 font-mono mt-0.5">
+                        EUR {{ summary.this_year_eur|floatformat:2 }}
+                    </div>
+                    {% endif %}
+                </div>
+                <p class="text-[11px] text-slate-400">Tax year {{ summary.current_year }} totals</p>
+            </div>
+
+            <!-- Total Transactions -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span>Transactions</span>
+                    <i data-lucide="receipt" class="w-4 h-4 text-emerald-500"></i>
+                </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono">
+                        {{ summary.paid_count }} <span class="text-xs text-slate-400 font-normal">cleared</span>
+                    </div>
+                    {% if summary.pending_count > 0 %}
+                    <div class="text-xs text-amber-600 dark:text-amber-400 font-medium mt-0.5">
+                        {{ summary.pending_count }} pending
+                    </div>
+                    {% else %}
+                    <div class="text-xs text-slate-400 mt-0.5">
+                        {{ summary.total_count }} total recorded
+                    </div>
+                    {% endif %}
+                </div>
+                <p class="text-[11px] text-slate-400">All payment attempts</p>
+            </div>
+
+            <!-- Tax Statement Download -->
+            <div class="p-5 rounded-2xl bg-gradient-to-br from-brand-50 to-purple-50 dark:from-slate-900 dark:to-brand-950/30 border border-brand-200 dark:border-brand-900/50 shadow-sm flex flex-col justify-between space-y-3">
+                <div>
+                    <div class="flex items-center justify-between text-xs font-bold text-brand-700 dark:text-brand-300">
+                        <span>Annual Statement</span>
+                        <i data-lucide="file-text" class="w-4 h-4 text-brand-600"></i>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Download your official tax summary PDF for year {{ statement_year }}.
+                    </p>
+                </div>
+                <form method="get" action="{% url 'accounts:my_annual_statement_pdf' %}" class="flex items-center gap-2">
+                    <select name="year" class="w-24 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        {% for y in available_years %}
+                            <option value="{{ y }}" {% if y == statement_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>PDF</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <form method="get" class="flex flex-wrap items-center gap-3">
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Year</label>
+                    <select name="year" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">All Years</option>
+                        {% for y in available_years %}
+                            <option value="{{ y }}" {% if year_filter == y|stringformat:"i" %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</label>
+                    <select name="status" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">All Statuses</option>
+                        <option value="paid" {% if status_filter == 'paid' or status_filter == 'completed' %}selected{% endif %}>Paid / Cleared</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled by Donor</option>
+                        <option value="refunded" {% if status_filter == 'refunded' %}selected{% endif %}>Refunded</option>
+                        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1 flex-1 min-w-[180px]">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Program / Cause</label>
+                    <select name="program" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                        <option value="">All Programs & General Fund</option>
+                        {% for p in programs %}
+                            <option value="{{ p.id }}" {% if program_filter == p.id|stringformat:"i" %}selected{% endif %}>{{ p.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="pt-4 flex items-center gap-2">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-500 text-white font-bold text-xs transition-colors">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                        <span>Filter</span>
+                    </button>
+                    {% if year_filter or status_filter or program_filter %}
+                    <a href="{% url 'accounts:my_donations' %}" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        Reset
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Donations Table Card -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white">
+                        Donation Records
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} &bull; {{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}
+                    </p>
+                </div>
+            </div>
+
+            {% if donation_rows %}
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 uppercase tracking-wider text-[11px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                            <th class="px-6 py-3.5">Date & Time</th>
+                            <th class="px-6 py-3.5">Amount</th>
+                            <th class="px-6 py-3.5">Program / Fund</th>
+                            <th class="px-6 py-3.5">Method</th>
+                            <th class="px-6 py-3.5">Status</th>
+                            <th class="px-6 py-3.5">M-Pesa / Receipt</th>
+                            <th class="px-6 py-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for row in donation_rows %}
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="font-bold text-slate-900 dark:text-white">{{ row.created_at|date:"M d, Y" }}</div>
+                                <div class="text-[11px] text-slate-400">{{ row.created_at|time:"H:i" }} EAT</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="font-bold font-mono text-sm text-slate-900 dark:text-white">
+                                    {{ row.currency }} {{ row.amount|floatformat:2 }}
+                                </div>
+                                <div class="text-[10px] text-slate-400">{{ row.frequency_display }}</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-xs">
+                                    {{ row.program_title }}
+                                </div>
+                                <div class="text-[10px] text-slate-400 font-mono">{{ row.reference }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="font-semibold text-slate-700 dark:text-slate-300">{{ row.method_display }}</div>
+                                {% if row.masked_phone %}
+                                    <div class="text-[10px] text-slate-400 font-mono">{{ row.masked_phone }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ row.badge_class }}">
+                                    {{ row.ui_status }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap font-mono text-xs">
+                                {% if row.mpesa_receipt_number %}
+                                    <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ row.mpesa_receipt_number }}</span>
+                                {% elif row.paypal_capture_id %}
+                                    <span class="font-bold text-blue-600 dark:text-blue-400" title="PayPal Capture ID">{{ row.paypal_capture_id }}</span>
+                                    {% if row.receipt_number %}<div class="text-[10px] text-slate-400">{{ row.receipt_number }}</div>{% endif %}
+                                {% elif row.receipt_number %}
+                                    <span class="text-slate-700 dark:text-slate-300">{{ row.receipt_number }}</span>
+                                {% else %}
+                                    <span class="text-slate-400">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right">
+                                <div class="inline-flex items-center gap-2 justify-end">
+                                    {% if row.is_paid %}
+                                        <a href="{% url 'accounts:my_donation_receipt_pdf' row.id %}" title="Download Official PDF Receipt" class="p-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:text-slate-300 dark:hover:text-brand-400 border border-slate-200 dark:border-slate-700 transition-colors">
+                                            <i data-lucide="download" class="w-4 h-4"></i>
+                                        </a>
+                                        <form method="post" action="{% url 'accounts:my_donation_resend_receipt' row.id %}" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" title="Resend receipt to my email" class="p-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 dark:bg-slate-800 dark:hover:bg-brand-950/50 dark:text-slate-300 dark:hover:text-brand-400 border border-slate-200 dark:border-slate-700 transition-colors">
+                                                <i data-lucide="mail" class="w-4 h-4"></i>
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'donations:receipt' row.reference %}" target="_blank" title="View Printable Web Receipt" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors">
+                                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                                        </a>
+                                    {% elif row.status_code == 'pending' %}
+                                        <a href="{% url 'donations:pending_status' row.reference %}" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition-colors">
+                                            Check Status
+                                        </a>
+                                    {% else %}
+                                        <span class="text-xs text-slate-400">&mdash;</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Card View -->
+            <div class="md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-4 space-y-4">
+                {% for row in donation_rows %}
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ row.badge_class }}">
+                            {{ row.ui_status }}
+                        </span>
+                        <div class="font-mono font-black text-sm text-slate-900 dark:text-white">
+                            {{ row.currency }} {{ row.amount|floatformat:2 }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold text-slate-900 dark:text-white text-xs">{{ row.program_title }}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">{{ row.created_at|date:"M d, Y H:i" }} &bull; {{ row.method_display }}</div>
+                        {% if row.mpesa_receipt_number %}
+                            <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">Receipt: {{ row.mpesa_receipt_number }}</div>
+                        {% elif row.paypal_capture_id %}
+                            <div class="text-[11px] font-mono text-blue-600 dark:text-blue-400 mt-0.5">PayPal Capture: {{ row.paypal_capture_id }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
+                        {% if row.is_paid %}
+                            <a href="{% url 'accounts:my_donation_receipt_pdf' row.id %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>PDF</span>
+                            </a>
+                            <form method="post" action="{% url 'accounts:my_donation_resend_receipt' row.id %}" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                    <span>Email</span>
+                                </button>
+                            </form>
+                            <a href="{% url 'donations:receipt' row.reference %}" target="_blank" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                            </a>
+                        {% elif row.status_code == 'pending' %}
+                            <a href="{% url 'donations:pending_status' row.reference %}" class="px-4 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">
+                                Check Status
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination Controls -->
+            {% if page_obj.has_other_pages %}
+            <div class="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <div>
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}{% if year_filter %}&year={{ year_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if program_filter %}&program={{ program_filter }}{% endif %}" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            &larr; Previous
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="text-slate-500 font-medium">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </div>
+                <div>
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if year_filter %}&year={{ year_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if program_filter %}&program={{ program_filter }}{% endif %}" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            Next &rarr;
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <!-- Friendly Empty State -->
+            <div class="p-12 text-center space-y-4">
+                <div class="w-16 h-16 rounded-full bg-brand-50 dark:bg-brand-950/50 text-brand-500 mx-auto flex items-center justify-center">
+                    <i data-lucide="heart" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">
+                        No donation records found
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">
+                        {% if year_filter or status_filter or program_filter %}
+                            No gifts match your chosen filters. Try clearing the filter options to view all your contributions.
+                        {% else %}
+                            You haven't made a donation with this account yet. Every contribution empowers young mothers with vocational skills and equips youth for sustainable livelihood.
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="pt-2">
+                    {% if year_filter or status_filter or program_filter %}
+                        <a href="{% url 'accounts:my_donations' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            Clear Filters
+                        </a>
+                    {% else %}
+                        <a href="{% url 'donations:donate' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                            <i data-lucide="gift" class="w-4 h-4"></i>
+                            <span>Make Your First Donation</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Monthly Recurring Giving Plans Self-Service -->
+        <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+                <div>
+                    <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="repeat" class="w-5 h-5 text-hope-500"></i>
+                        Monthly Giving Reminders & Pledges
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Self-service controls to pause, resume, or cancel your recurring contribution schedules.
+                    </p>
+                </div>
+            </div>
+
+            {% if recurring_plans %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for plan in recurring_plans %}
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {% if plan.status == 'active' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif plan.status == 'paused' %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% else %}bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">
+                                {{ plan.get_status_display }}
+                            </span>
+                            <span class="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                                {{ plan.currency }} {{ plan.amount|floatformat:2 }} / mo
+                            </span>
+                        </div>
+                        <div>
+                            <div class="font-bold text-xs text-slate-800 dark:text-slate-200">
+                                {{ plan.dedicated_program.title|default:"General Purpose & Operations" }}
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-1 space-y-0.5">
+                                <div>Method: <strong class="text-slate-700 dark:text-slate-300">{{ plan.get_payment_method_display }}</strong></div>
+                                {% if plan.paypal_subscription_id %}
+                                <div>PayPal Subscription: <span class="font-mono font-medium">{{ plan.paypal_subscription_id }}</span></div>
+                                {% else %}
+                                <div>Phone: <span class="font-mono font-medium">{{ plan.masked_phone_tail }}</span></div>
+                                {% endif %}
+                                <div>Next Billing / Reminder: <strong>{{ plan.next_due_date|date:"M d, Y" }}</strong></div>
+                                {% if plan.last_paid_at %}
+                                <div>Last Paid: <strong class="text-emerald-600">{{ plan.last_paid_at|date:"M d, Y" }}</strong></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2">
+                        {% if plan.status == 'active' %}
+                        <form method="post" action="{% url 'accounts:my_recurring_plan_action' plan.id %}" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="pause">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors">
+                                Pause Plan
+                            </button>
+                        </form>
+                        {% elif plan.status == 'paused' %}
+                        <form method="post" action="{% url 'accounts:my_recurring_plan_action' plan.id %}" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="resume">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors">
+                                Resume Plan
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if plan.status != 'cancelled' %}
+                        <form method="post" action="{% url 'accounts:my_recurring_plan_action' plan.id %}" onsubmit="return confirm('Are you sure you want to cancel this monthly giving plan?');" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="cancel">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                                Cancel Plan
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-center space-y-2">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    You currently have no active recurring monthly pledge schedules.
+                </p>
+                <a href="{% url 'donations:donate' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                    <span>Start a monthly partnership pledge</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="p-4 rounded-2xl bg-brand-50/60 dark:bg-brand-950/20 border border-brand-100 dark:border-brand-900/40 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed flex items-start gap-2.5">
+                <i data-lucide="shield-check" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></i>
+                <div>
+                    <strong>Safaricom M-Pesa PIN-Verified Standard:</strong> Beacons of Hope Network never charges your mobile wallet automatically in the background. Each monthly contribution is initiated as a secure STK Push prompt requiring your explicit M-Pesa PIN on your phone.
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}
+

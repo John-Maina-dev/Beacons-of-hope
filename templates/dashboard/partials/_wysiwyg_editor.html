@@ -1,0 +1,387 @@
+{% comment %}
+Plain-English Visual Rich-Text Editor (`templates/dashboard/partials/_wysiwyg_editor.html`)
+Parameters:
+  - field_name: name of the form textarea (required, e.g. 'content', 'body', 'description')
+  - field_id: unique DOM id (default: 'wysiwyg_' + field_name)
+  - field_value: initial HTML/text value
+  - placeholder: plain-English placeholder text
+  - min_height: CSS min-height for the visual writing area (default '220px')
+  - required: 'true' / 'false'
+{% endcomment %}
+{% with ed_id=field_id|default:field_name height=min_height|default:'220px' %}
+<div class="bohn-wysiwyg-wrapper rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-sm"
+     data-editor-id="{{ ed_id }}"
+     data-field-name="{{ field_name }}">
+
+    <!-- Plain-English Formatting Toolbar -->
+    <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-xs">
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'bold')" title="Make selected words bold" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <strong>B</strong> <span class="hidden sm:inline font-medium">Bold</span>
+        </button>
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'italic')" title="Make selected words italic" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 italic text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <em>I</em> <span class="hidden sm:inline not-italic font-medium">Italic</span>
+        </button>
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'underline')" title="Underline selected words" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 underline text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <span>U</span> <span class="hidden md:inline no-underline font-medium">Underline</span>
+        </button>
+
+        <span class="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+
+        <button type="button" onclick="bohnFormatBlock('{{ ed_id }}', 'H2')" title="Large section heading" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-slate-700 dark:text-slate-200">
+            Big Title
+        </button>
+        <button type="button" onclick="bohnFormatBlock('{{ ed_id }}', 'H3')" title="Smaller sub-heading" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200">
+            Medium Title
+        </button>
+        <button type="button" onclick="bohnFormatBlock('{{ ed_id }}', 'P')" title="Normal paragraph text" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+            Normal Text
+        </button>
+
+        <span class="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'insertUnorderedList')" title="Add bullet points" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <span>&bull; Bullet List</span>
+        </button>
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'insertOrderedList')" title="Add numbered steps" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1">
+            <span>1. Numbered List</span>
+        </button>
+        <button type="button" onclick="bohnFormatBlock('{{ ed_id }}', 'BLOCKQUOTE')" title="Highlight a quote or testimony" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+            &ldquo; Quote
+        </button>
+
+        <span class="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+
+        <button type="button" onclick="bohnInsertLink('{{ ed_id }}')" title="Add a clickable website link" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+            🔗 Link
+        </button>
+        <button type="button" onclick="bohnTriggerPhotoUpload('{{ ed_id }}')" title="Upload a photo from your computer" class="px-2.5 py-1.5 rounded-lg bg-brand-500/10 hover:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-semibold">
+            📷 Add Photo
+        </button>
+        <button type="button" onclick="bohnInsertVideo('{{ ed_id }}')" title="Insert a YouTube or Vimeo video link" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+            🎬 Video Link
+        </button>
+        <button type="button" onclick="bohnInsertTable('{{ ed_id }}')" title="Insert a simple table" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+            📊 Table
+        </button>
+
+        <span class="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'undo')" title="Undo last change" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+            ↩ Undo
+        </button>
+        <button type="button" onclick="bohnExec('{{ ed_id }}', 'redo')" title="Redo change" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+            ↪ Redo
+        </button>
+        <button type="button" onclick="bohnClearFormatting('{{ ed_id }}')" title="Remove messy fonts or colors from selected text" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">
+            🧹 Clean Format
+        </button>
+        <button type="button" onclick="bohnPreviewVisitor('{{ ed_id }}')" title="See how this will look to website visitors" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold">
+            👁 Preview
+        </button>
+        <button type="button" onclick="bohnToggleHelp('{{ ed_id }}')" title="Quick tips on writing & formatting" class="px-2 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 font-semibold">
+            ❓ Help
+        </button>
+
+        {% if is_super_admin and site_settings.allow_html_source_for_superadmin %}
+        <button type="button" onclick="bohnToggleSource('{{ ed_id }}')" title="Super Admin only: toggle HTML source code" class="ml-auto px-2.5 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-300 font-mono text-[11px] font-bold">
+            &lt;/&gt; HTML Source (Super Admin)
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Collapsible Plain-English Help Guide -->
+    <div id="help_{{ ed_id }}" class="hidden px-4 py-3 bg-amber-50/90 dark:bg-slate-800/80 border-b border-amber-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+        <p class="font-bold text-amber-900 dark:text-amber-300">How to write without any code:</p>
+        <ul class="list-disc pl-5 space-y-0.5 text-[11px]">
+            <li><strong>Write naturally:</strong> Type just like in Microsoft Word or Google Docs. Press <kbd class="px-1 py-0.5 rounded bg-white dark:bg-slate-700 border">Enter</kbd> for a new paragraph.</li>
+            <li><strong>Headings &amp; emphasis:</strong> Highlight words and click <strong>Bold</strong>, <strong>Big Title</strong>, or <strong>Bullet List</strong>.</li>
+            <li><strong>Add Photos:</strong> Click <strong>📷 Add Photo</strong> (or drag and drop a photo directly into the box) — we'll ask for a short photo description and resize it automatically.</li>
+            <li><strong>Copy &amp; paste safely:</strong> When you paste from Word, Google Docs, or WhatsApp, messy fonts and colors are cleaned automatically.</li>
+        </ul>
+    </div>
+
+    <!-- Hidden File Input for Drag & Drop / Button Photo Upload -->
+    <input type="file" id="photo_input_{{ ed_id }}" accept="image/*" class="hidden" onchange="bohnUploadPhotoFile('{{ ed_id }}', this.files[0])">
+
+    <!-- Visual Writing Area (contenteditable) -->
+    <div id="visual_{{ ed_id }}"
+         contenteditable="true"
+         class="bohn-visual-editor p-4 text-sm text-slate-800 dark:text-slate-100 leading-relaxed focus:outline-none prose prose-slate dark:prose-invert max-w-none overflow-y-auto"
+         style="min-height: {{ height }};"
+         data-placeholder="{{ placeholder|default:'Write here in plain English... Use the buttons above to add headings, bullet points, or photos.' }}"
+         oninput="bohnSyncEditor('{{ ed_id }}')"
+         onpaste="bohnHandlePaste(event, '{{ ed_id }}')"
+         ondragover="event.preventDefault()"
+         ondrop="bohnHandleDrop(event, '{{ ed_id }}')">{{ field_value|rich_html }}</div>
+
+    <!-- Underlying Form Textarea (hidden unless Super Admin clicks HTML Source) -->
+    <textarea name="{{ field_name }}"
+              id="textarea_{{ ed_id }}"
+              {% if required == 'true' %}required{% endif %}
+              oninput="bohnSyncFromSource('{{ ed_id }}')"
+              class="hidden w-full p-4 font-mono text-xs bg-slate-950 text-emerald-300 border-t border-slate-800 focus:outline-none"
+              rows="8">{{ field_value|default:'' }}</textarea>
+
+    <!-- Footer Status Bar: Autosave Draft & Word Count -->
+    <div class="px-4 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] text-slate-400">
+        <span id="status_{{ ed_id }}">Plain-English visual editor ready &bull; No HTML required</span>
+        <div class="flex items-center gap-3">
+            <button type="button" id="restore_btn_{{ ed_id }}" onclick="bohnRestoreDraft('{{ ed_id }}')" class="hidden text-brand-600 dark:text-brand-400 font-bold hover:underline">
+                Restore unsaved draft
+            </button>
+            <span id="words_{{ ed_id }}">0 words</span>
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+{% if not bohn_wysiwyg_script_loaded %}
+<style>
+    .bohn-visual-editor:empty:before {
+        content: attr(data-placeholder);
+        color: #94a3b8;
+        pointer-events: none;
+    }
+    .bohn-visual-editor h2 { font-size: 1.35rem; font-weight: 800; margin: 0.85rem 0 0.4rem; }
+    .bohn-visual-editor h3 { font-size: 1.12rem; font-weight: 700; margin: 0.7rem 0 0.35rem; }
+    .bohn-visual-editor p { margin: 0 0 0.65rem; }
+    .bohn-visual-editor ul { list-style: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .bohn-visual-editor ol { list-style: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+    .bohn-visual-editor blockquote { border-left: 4px solid #f59e0b; padding-left: 0.9rem; font-style: italic; color: #64748b; margin: 0.65rem 0; }
+    .bohn-visual-editor figure { margin: 0.85rem 0; }
+    .bohn-visual-editor img { max-width: 100%; height: auto; border-radius: 0.75rem; }
+    .bohn-visual-editor table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
+    .bohn-visual-editor th, .bohn-visual-editor td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+</style>
+<script>
+window.bohn_wysiwyg_script_loaded = true;
+
+function bohnDraftKey(edId) {
+    return 'bohn_draft_' + window.location.pathname + '_' + edId;
+}
+
+function bohnSyncEditor(edId) {
+    var visual = document.getElementById('visual_' + edId);
+    var textarea = document.getElementById('textarea_' + edId);
+    if (!visual || !textarea) return;
+    textarea.value = visual.innerHTML.trim();
+    var textOnly = (visual.innerText || visual.textContent || '').trim();
+    var words = textOnly ? textOnly.split(/\s+/).length : 0;
+    var wordsEl = document.getElementById('words_' + edId);
+    if (wordsEl) wordsEl.textContent = words + (words === 1 ? ' word' : ' words');
+    try {
+        if (textOnly.length > 5) {
+            localStorage.setItem(bohnDraftKey(edId), textarea.value);
+            var st = document.getElementById('status_' + edId);
+            if (st) st.textContent = 'Draft saved locally just now';
+        }
+    } catch (e) {}
+}
+
+function bohnSyncFromSource(edId) {
+    var visual = document.getElementById('visual_' + edId);
+    var textarea = document.getElementById('textarea_' + edId);
+    if (!visual || !textarea) return;
+    visual.innerHTML = textarea.value;
+}
+
+function bohnExec(edId, cmd, val) {
+    var visual = document.getElementById('visual_' + edId);
+    if (!visual) return;
+    visual.focus();
+    document.execCommand(cmd, false, val || null);
+    bohnSyncEditor(edId);
+}
+
+function bohnFormatBlock(edId, tag) {
+    bohnExec(edId, 'formatBlock', tag);
+}
+
+function bohnClearFormatting(edId) {
+    bohnExec(edId, 'removeFormat');
+    bohnFormatBlock(edId, 'P');
+}
+
+function bohnInsertLink(edId) {
+    var url = prompt('Enter the website address (for example https://beaconsofhope.org):', 'https://');
+    if (!url || url === 'https://') return;
+    bohnExec(edId, 'createLink', url.trim());
+}
+
+function bohnInsertVideo(edId) {
+    var url = prompt('Paste the YouTube or Vimeo video link:', 'https://');
+    if (!url || url === 'https://') return;
+    var label = prompt('What title should appear for this video link?', 'Watch Video') || 'Watch Video';
+    var html = '<p><a href="' + url.trim().replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer">🎬 ' + label + '</a></p>';
+    bohnExec(edId, 'insertHTML', html);
+}
+
+function bohnInsertTable(edId) {
+    var html = '<table><thead><tr><th>Heading 1</th><th>Heading 2</th></tr></thead><tbody><tr><td>Item 1</td><td>Details</td></tr><tr><td>Item 2</td><td>Details</td></tr></tbody></table><p></p>';
+    bohnExec(edId, 'insertHTML', html);
+}
+
+function bohnToggleHelp(edId) {
+    var el = document.getElementById('help_' + edId);
+    if (el) el.classList.toggle('hidden');
+}
+
+function bohnToggleSource(edId) {
+    var textarea = document.getElementById('textarea_' + edId);
+    if (textarea) textarea.classList.toggle('hidden');
+}
+
+function bohnCleanPastedHtml(rawHtml, plainText) {
+    if (!rawHtml) {
+        var escaped = (plainText || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return '<p>' + escaped.replace(/\r?\n\r?\n/g, '</p><p>').replace(/\r?\n/g, '<br>') + '</p>';
+    }
+    var doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+    var badNodes = doc.querySelectorAll('script, style, meta, link, object, embed, iframe');
+    badNodes.forEach(function(n) { n.remove(); });
+    var all = doc.body.querySelectorAll('*');
+    all.forEach(function(el) {
+        el.removeAttribute('style');
+        el.removeAttribute('class');
+        el.removeAttribute('id');
+        Array.from(el.attributes).forEach(function(attr) {
+            if (attr.name.toLowerCase().startsWith('on')) {
+                el.removeAttribute(attr.name);
+            }
+        });
+    });
+    return doc.body.innerHTML;
+}
+
+function bohnHandlePaste(e, edId) {
+    var cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    e.preventDefault();
+    var html = cd.getData('text/html');
+    var text = cd.getData('text/plain');
+    var clean = bohnCleanPastedHtml(html, text);
+    bohnExec(edId, 'insertHTML', clean);
+}
+
+function bohnTriggerPhotoUpload(edId) {
+    var input = document.getElementById('photo_input_' + edId);
+    if (input) input.click();
+}
+
+function bohnHandleDrop(e, edId) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        bohnUploadPhotoFile(edId, e.dataTransfer.files[0]);
+    }
+}
+
+function bohnUploadPhotoFile(edId, file) {
+    if (!file) return;
+    var altText = prompt('Describe this photo in a few words (for example: "Trainees learning solar irrigation in Kisii"):', '') || 'Community impact photo';
+    var st = document.getElementById('status_' + edId);
+    if (st) st.textContent = 'Uploading & optimizing photo...';
+
+    var formData = new FormData();
+    formData.append('image', file);
+    formData.append('alt_text', altText);
+    var csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    var csrfToken = csrfInput ? csrfInput.value : '';
+
+    fetch('/dashboard/editor/upload-image/', {
+        method: 'POST',
+        headers: {'X-CSRFToken': csrfToken},
+        body: formData
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.ok && data.url) {
+            var safeAlt = (data.alt || altText).replace(/"/g, '&quot;');
+            var fig = '<figure><img src="' + data.url + '" alt="' + safeAlt + '" loading="lazy"><figcaption>' + safeAlt + '</figcaption></figure><p></p>';
+            bohnExec(edId, 'insertHTML', fig);
+            if (st) st.textContent = 'Photo inserted!';
+        } else {
+            alert(data.error || 'Could not upload photo. Please check the file type and size.');
+            if (st) st.textContent = 'Photo upload failed';
+        }
+    })
+    .catch(function() {
+        alert('Network error while uploading photo.');
+    });
+}
+
+function bohnPreviewVisitor(edId) {
+    bohnSyncEditor(edId);
+    var textarea = document.getElementById('textarea_' + edId);
+    var html = textarea ? textarea.value : '';
+    var modal = document.getElementById('bohn_visitor_preview_modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'bohn_visitor_preview_modal';
+        modal.className = 'fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">'
+            + '<div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">'
+            + '<div><span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Visitor View Preview</span><h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">How this looks on the public website</h3></div>'
+            + '<button type="button" onclick="document.getElementById(\'bohn_visitor_preview_modal\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Close Preview</button>'
+            + '</div>'
+            + '<div id="bohn_visitor_preview_body" class="p-6 overflow-y-auto prose prose-slate dark:prose-invert max-w-none text-sm leading-relaxed"></div>'
+            + '</div>';
+        document.body.appendChild(modal);
+    }
+    document.getElementById('bohn_visitor_preview_body').innerHTML = html || '<p class="text-slate-400 italic">Nothing written yet.</p>';
+    modal.classList.remove('hidden');
+}
+
+function bohnRestoreDraft(edId) {
+    try {
+        var saved = localStorage.getItem(bohnDraftKey(edId));
+        if (saved) {
+            var visual = document.getElementById('visual_' + edId);
+            if (visual) {
+                visual.innerHTML = saved;
+                bohnSyncEditor(edId);
+            }
+        }
+    } catch (e) {}
+}
+
+function bohnInitWrapper(wrap) {
+    if (!wrap || wrap.dataset.bohnInitialized === '1') return;
+    wrap.dataset.bohnInitialized = '1';
+    var edId = wrap.getAttribute('data-editor-id');
+    bohnSyncEditor(edId);
+    try {
+        var saved = localStorage.getItem(bohnDraftKey(edId));
+        var textarea = document.getElementById('textarea_' + edId);
+        if (saved && (!textarea.value || textarea.value.trim() === '')) {
+            var btn = document.getElementById('restore_btn_' + edId);
+            if (btn) btn.classList.remove('hidden');
+        }
+    } catch (e) {}
+    var form = wrap.closest('form');
+    if (form && !form.dataset.bohnBound) {
+        form.dataset.bohnBound = '1';
+        form.addEventListener('submit', function() {
+            form.querySelectorAll('.bohn-wysiwyg-wrapper').forEach(function(w) {
+                var id = w.getAttribute('data-editor-id');
+                bohnSyncEditor(id);
+                try { localStorage.removeItem(bohnDraftKey(id)); } catch (e) {}
+            });
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var schedule = window.requestIdleCallback || function(cb) { setTimeout(cb, 16); };
+    document.querySelectorAll('.bohn-wysiwyg-wrapper').forEach(function(wrap) {
+        var hiddenParent = wrap.closest('.hidden');
+        if (hiddenParent) {
+            wrap.addEventListener('focusin', function() { bohnInitWrapper(wrap); }, { once: true });
+            schedule(function() { bohnInitWrapper(wrap); });
+        } else {
+            bohnInitWrapper(wrap);
+        }
+    });
+});
+</script>
+{% endif %}
+

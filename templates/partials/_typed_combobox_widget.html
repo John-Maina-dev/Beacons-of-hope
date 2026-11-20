@@ -1,0 +1,62 @@
+<div class="bohn-combobox relative w-full" data-bohn-combobox data-scope="{{ scope }}">
+    <div class="relative flex items-center">
+        <input
+            type="text"
+            name="{{ field_name }}"
+            id="{{ input_id }}"
+            value="{{ value }}"
+            list="{{ datalist_id }}"
+            maxlength="{{ maxlength|default:'100' }}"
+            placeholder="{{ placeholder }}"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="menu_{{ input_id }}"
+            {% if required %}required{% endif %}
+            class="{{ input_class }} pr-10"
+            data-combobox-input
+        >
+        <button
+            type="button"
+            tabindex="-1"
+            aria-label="Show existing suggestions"
+            data-combobox-toggle
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+        >
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+    </div>
+
+    <datalist id="{{ datalist_id }}">
+        {% for opt in suggestions %}
+            <option value="{{ opt }}">
+        {% endfor %}
+    </datalist>
+
+    <div
+        id="menu_{{ input_id }}"
+        role="listbox"
+        data-combobox-menu
+        class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl max-h-60 overflow-y-auto py-1.5 text-xs sm:text-sm"
+    >
+        {% for opt in suggestions %}
+            <button
+                type="button"
+                role="option"
+                data-combobox-option="{{ opt }}"
+                class="w-full text-left px-3.5 py-2.5 text-slate-800 dark:text-slate-100 hover:bg-brand-50 dark:hover:bg-brand-950/60 hover:text-brand-700 dark:hover:text-brand-300 flex items-center justify-between gap-2 transition-colors min-h-[40px]"
+            >
+                <span class="truncate font-medium">{{ opt }}</span>
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 shrink-0">Existing</span>
+            </button>
+        {% endfor %}
+        <div
+            data-combobox-create-hint
+            class="hidden px-3.5 py-2.5 text-brand-700 dark:text-brand-300 bg-brand-50/70 dark:bg-brand-950/40 border-t border-slate-100 dark:border-slate-700/70 font-semibold flex items-center gap-2 cursor-pointer"
+        >
+            <span>+ Use new value:</span>
+            <strong data-combobox-create-label class="truncate"></strong>
+        </div>
+    </div>
+</div>

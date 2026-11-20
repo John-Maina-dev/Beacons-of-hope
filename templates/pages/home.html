@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ site_settings.seo_meta_title|default:"Beacons of Hope — Illuminating Paths & Empowering Communities" }}{% endblock %}
+
+{% block content %}
+<!-- 1. DYNAMIC HERO SLIDER SECTION -->
+<section class="relative overflow-hidden bg-slate-950 text-white min-h-[580px] lg:min-h-[640px] flex items-center">
+    <div id="heroCarousel" class="relative w-full h-full min-h-[580px] lg:min-h-[640px] flex items-center">
+        {% for slide in hero_slides %}
+            <div class="hero-slide absolute inset-0 w-full h-full transition-opacity duration-700 ease-in-out {% if forloop.first %}opacity-100 z-10{% else %}opacity-0 pointer-events-none z-0{% endif %}" data-index="{{ forloop.counter0 }}">
+                <!-- Slide Background Image with Configurable Overlay -->
+                {% if slide.image %}
+                    <img src="{{ slide.web_image_url }}"
+                         {% if slide.responsive_srcset %}srcset="{{ slide.responsive_srcset }}" sizes="100vw"{% endif %}
+                         width="{{ slide.image_width|default:1920 }}"
+                         height="{{ slide.image_height|default:1080 }}"
+                         alt="{{ slide.title }}"
+                         {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+                         decoding="async"
+                         class="absolute inset-0 w-full h-full object-cover">
+                {% else %}
+                    <div class="absolute inset-0 bg-gradient-to-r from-brand-900 via-amber-950 to-slate-950"></div>
+                {% endif %}
+                <div class="absolute inset-0 bg-slate-950" style="opacity: {{ slide.overlay_opacity|default:50 }}%;"></div>
+
+                <!-- Slide Content -->
+                <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-center {% if slide.text_position == 'left' %}items-start text-left{% elif slide.text_position == 'right' %}items-end text-right{% else %}items-center text-center{% endif %}">
+                    <div class="max-w-3xl space-y-5">
+                        {% if slide.badge %}
+                            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-amber-200 text-xs font-bold border border-white/20 shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span>{{ slide.badge }}</span>
+                            </div>
+                        {% endif %}
+
+                        <h1 class="font-heading text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] text-white drop-shadow-md">
+                            {{ slide.title }}
+                        </h1>
+
+                        <p class="text-base sm:text-xl text-slate-200 leading-relaxed max-w-2xl drop-shadow">
+                            {{ slide.subtitle }}
+                        </p>
+
+                        <div class="flex flex-wrap items-center gap-4 pt-4 {% if slide.text_position == 'center' %}justify-center{% elif slide.text_position == 'right' %}justify-end{% endif %}">
+                            {% if slide.primary_button_text and slide.primary_button_url %}
+                                <a href="{{ slide.primary_button_url }}" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 text-white font-bold text-sm shadow-xl shadow-brand-500/30 hover:from-brand-600 hover:to-amber-600 transition-all duration-300">
+                                    <span>{{ slide.primary_button_text }}</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </a>
+                            {% endif %}
+                            {% if slide.secondary_button_text and slide.secondary_button_url %}
+                                <a href="{{ slide.secondary_button_url }}" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 font-bold text-sm transition-all duration-300">
+                                    <span>{{ slide.secondary_button_text }}</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <!-- Fallback Static Hero if no slides exist -->
+            <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+                <h1 class="font-heading text-4xl sm:text-6xl font-extrabold text-white">Lighting the Way to Dignity & Self-Reliance</h1>
+                <p class="text-lg text-slate-300 mt-4 max-w-2xl mx-auto">Empowering youth and vulnerable families across Kisii County through vocational training and community mentorship.</p>
+            </div>
+        {% endfor %}
+
+        <!-- Carousel Controls if multiple slides -->
+        {% if hero_slides|length > 1 %}
+            <button type="button" onclick="prevSlide()" class="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-colors">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+            <button type="button" onclick="nextSlide()" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center transition-colors">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Dots -->
+            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+                {% for slide in hero_slides %}
+                    <button type="button" onclick="goToSlide({{ forloop.counter0 }})" class="carousel-dot w-3 h-3 rounded-full transition-all {% if forloop.first %}bg-brand-500 w-8{% else %}bg-white/40{% endif %}" data-index="{{ forloop.counter0 }}"></button>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 2. IMPACT STATS SECTION (Configurable via Dashboard) -->
+{% if sections.stats and impact_stats %}
+<section class="py-12 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {% for stat in impact_stats %}
+                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center shadow-sm hover:border-brand-500 transition-all">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-100 dark:bg-brand-950 text-brand-600 mx-auto flex items-center justify-center mb-3">
+                        <i data-lucide="{{ stat.icon|default:'award' }}" class="w-5 h-5"></i>
+                    </div>
+                    <p class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                        {{ stat.number }}{{ stat.suffix }}
+                    </p>
+                    <p class="mt-1 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        {{ stat.label }}
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 2B. VOCATIONAL & LEARNING PROGRAMS SECTION -->
+{% if sections.programs and home_programs %}
+<section class="py-20 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">Learning Pathways</span>
+                <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    Practical Skills &amp; Smart Agriculture Programs
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+                    Subsidized, hands-on training programs equipping youth and farmers in Kisii County with market-ready skills.
+                </p>
+            </div>
+            <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition-colors">
+                <span>Explore all programs</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for program in home_programs %}
+                <div class="group rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-brand-500 transition-all shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div>
+                        {% if program.cover_image %}
+                            <div class="h-44 overflow-hidden bg-slate-200 dark:bg-slate-800 relative">
+                                <img src="{{ program.display_cover_url }}" width="640" height="360" alt="{{ program.title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold backdrop-blur-sm">
+                                    {{ program.get_track_display }}
+                                </span>
+                            </div>
+                        {% endif %}
+                        <div class="p-6 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                                    <i data-lucide="{{ program.icon_name|default:'graduation-cap' }}" class="w-5 h-5"></i>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-hope-50 dark:bg-hope-950 text-hope-700 dark:text-hope-300 border border-hope-200 dark:border-hope-800">
+                                    {{ program.tuition_status }}
+                                </span>
+                            </div>
+                            <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                <a href="{{ program.get_absolute_url }}">{{ program.title }}</a>
+                            </h3>
+                            {% if program.tagline %}
+                                <p class="text-xs font-semibold text-brand-600 dark:text-brand-400 line-clamp-1">{{ program.tagline }}</p>
+                            {% endif %}
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                                {{ program.summary|striptags|truncatechars:180 }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="px-6 pb-6 pt-3 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-500 font-medium flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                            {{ program.duration }}
+                        </span>
+                        <a href="{{ program.get_absolute_url }}" class="font-bold text-brand-600 dark:text-brand-400 inline-flex items-center gap-1 hover:underline">
+                            <span>View Program</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 3. FEATURED CHRONICLES & STORIES -->
+{% if sections.news %}
+<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">Voices of Transformation</span>
+                <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    Featured Stories of Resilience
+                </h2>
+            </div>
+            <a href="{% url 'news' %}" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition-colors">
+                <span>View all chronicles & news</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for story in featured_stories %}
+                {% include 'partials/_story_card.html' with story=story %}
+            {% empty %}
+                <div class="col-span-3 text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+                    <p class="text-sm font-semibold text-slate-500">No featured stories at the moment.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 4. GALLERY PREVIEW HIGHLIGHTS -->
+{% if sections.gallery and gallery_albums %}
+<section class="py-20 bg-white dark:bg-slate-900 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <span class="text-xs font-bold tracking-widest uppercase text-hope-600 dark:text-hope-400">Visual Moments</span>
+                <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    Session & Training Chronicles
+                </h2>
+            </div>
+            <a href="{% url 'gallery:index' %}" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 transition-colors">
+                <span>Explore all albums</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for album in gallery_albums %}
+                <a href="{% url 'gallery:album_detail' album.slug %}" class="group rounded-3xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 overflow-hidden hover:border-brand-500 transition-all flex flex-col shadow-sm">
+                    <div class="h-44 relative overflow-hidden bg-slate-200 dark:bg-slate-800">
+                        <img src="{{ album.cover_url }}" width="480" height="320" alt="{{ album.title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/70 text-white text-[10px] font-bold backdrop-blur-sm">
+                            {{ album.media_count }} items
+                        </span>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold text-brand-600 dark:text-brand-400">{{ album.date|date:"M Y" }}</p>
+                            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors line-clamp-1 mt-0.5">
+                                {{ album.title }}
+                            </h3>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 5. VOICES OF IMPACT (TESTIMONIALS) -->
+{% if sections.testimonials and testimonials %}
+<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+            <span class="text-xs font-bold tracking-widest uppercase text-brand-600 dark:text-brand-400">Community Voices</span>
+            <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                Stories of Tangible Impact
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Hear directly from graduates and apprentices who have transformed their lives.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {% for test in testimonials %}
+                <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+                    <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 italic leading-relaxed">
+                        “{{ test.quote }}”
+                    </p>
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white">{{ test.author_name }}</h4>
+                            <p class="text-xs text-brand-600 dark:text-brand-400 font-medium">{{ test.author_role }}</p>
+                        </div>
+                        <span class="text-amber-500 text-xs font-bold">★ {{ test.rating }}.0</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 6. CALL TO ACTION BANNER -->
+{% if sections.cta %}
+<section class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="rounded-3xl bg-gradient-to-r from-brand-600 via-amber-600 to-hope-700 text-white p-8 sm:p-14 shadow-2xl relative overflow-hidden text-center space-y-6">
+        <div class="relative z-10 max-w-2xl mx-auto space-y-4">
+            <h2 class="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight">
+                Be Part of the Hope Movement in Kisii
+            </h2>
+            <p class="text-sm sm:text-base text-amber-100 leading-relaxed">
+                Whether you want to learn market-ready vocational crafts, mentor upcoming youth, or partner as an employer, there is a place for you here.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+                <a href="{% url 'accounts:register' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm shadow-lg hover:bg-amber-50 transition-all">
+                    Register as a Member
+                </a>
+                <a href="{% url 'contact' %}" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-sm border border-white/25 transition-all">
+                    Contact Us
+                </a>
+            </div>
+        </div>
+        <div class="absolute -right-8 -bottom-8 opacity-15 pointer-events-none">
+            <i data-lucide="sun-medium" class="w-64 h-64 text-white"></i>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<script>
+    // Hero Slider Carousel logic
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.hero-slide');
+    const dots = document.querySelectorAll('.carousel-dot');
+    let autoTimer = null;
+
+    function showSlide(index) {
+        if (!slides.length) return;
+        slides.forEach((s, idx) => {
+            if (idx === index) {
+                s.classList.remove('opacity-0', 'pointer-events-none', 'z-0');
+                s.classList.add('opacity-100', 'z-10');
+            } else {
+                s.classList.remove('opacity-100', 'z-10');
+                s.classList.add('opacity-0', 'pointer-events-none', 'z-0');
+            }
+        });
+        dots.forEach((d, idx) => {
+            if (idx === index) {
+                d.className = 'carousel-dot w-8 h-3 rounded-full bg-brand-500 transition-all';
+            } else {
+                d.className = 'carousel-dot w-3 h-3 rounded-full bg-white/40 transition-all';
+            }
+        });
+        currentSlide = index;
+    }
+
+    function nextSlide() {
+        let n = (currentSlide + 1) % slides.length;
+        showSlide(n);
+    }
+    function prevSlide() {
+        let n = (currentSlide - 1 + slides.length) % slides.length;
+        showSlide(n);
+    }
+    function goToSlide(idx) {
+        showSlide(idx);
+        restartAutoplay();
+    }
+    function restartAutoplay() {
+        clearInterval(autoTimer);
+        if (slides.length > 1) {
+            autoTimer = setInterval(nextSlide, 7000);
+        }
+    }
+    if (slides.length > 1) {
+        restartAutoplay();
+    }
+</script>
+{% endblock %}

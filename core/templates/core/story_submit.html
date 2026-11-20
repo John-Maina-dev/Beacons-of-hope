@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Share Your Story — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="text-center space-y-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 fill-current"></i>
+            Be a Beacon
+        </span>
+        <h1 class="font-heading text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Share Your Story
+        </h1>
+        <p class="mx-auto max-w-xl text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Your journey could provide hope to someone struggling today. Every submission is reviewed by our team before publishing. Your email address remains private.
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="mt-12 space-y-6 rounded-3xl bg-white dark:bg-slate-900 p-8 sm:p-10 shadow-xl border border-slate-200 dark:border-slate-800" novalidate>
+        {% csrf_token %}
+
+        {# Honeypot field #}
+        <div class="hidden" aria-hidden="true">
+            <label for="{{ form.website.id_for_label }}">Leave this field empty</label>
+            {{ form.website }}
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="rounded-2xl bg-red-50 dark:bg-red-950/60 p-4 text-xs font-semibold text-red-800 dark:text-red-300 border border-red-200 dark:border-red-900">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="grid gap-6 sm:grid-cols-2">
+            <div class="space-y-1.5">
+                <label for="{{ form.name.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{{ form.name.label }}</label>
+                {{ form.name }}
+                {% for error in form.name.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="space-y-1.5">
+                <label for="{{ form.email.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% for error in form.email.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2">
+            <div class="space-y-1.5">
+                <label for="{{ form.title.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{{ form.title.label }}</label>
+                {{ form.title }}
+                {% for error in form.title.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="space-y-1.5">
+                <label for="{{ form.category.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Category</label>
+                {{ form.category }}
+                {% for error in form.category.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="{{ form.summary.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{{ form.summary.label }} <span class="font-normal text-slate-400">(up to 300 characters)</span></label>
+            {{ form.summary }}
+            {% for error in form.summary.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="{{ form.content.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{{ form.content.label }}</label>
+            {{ form.content }}
+            {% for error in form.content.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="{{ form.cover_image.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Cover image <span class="font-normal text-slate-400">(optional)</span></label>
+            {{ form.cover_image }}
+            {% for error in form.cover_image.errors %}<p class="mt-1 text-xs text-red-500 font-medium">{{ error }}</p>{% endfor %}
+        </div>
+
+        <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all">
+            Submit My Story for Review
+        </button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Partnerships & Institutional Support — Beacons of Hope{% endblock %}
+
+{% block content %}
+<!-- Header Hero -->
+<section class="py-16 sm:py-20 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold ring-1 ring-brand-300 dark:ring-brand-800">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            Strategic Collaborations in Western Kenya
+        </span>
+        <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Partnerships & Equipment Proposals
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            We partner with foundations, tech companies, universities, and county agencies to equip Kisii youth with high-performance laptops, renewable energy, and climate-resilient farm kits.
+        </p>
+    </div>
+</section>
+
+<!-- Current Partners Showcase -->
+<section class="py-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="text-center space-y-2">
+            <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white">
+                Our Institutional Partners
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
+                Organizations co-creating sustainable youth livelihoods across Kisii County.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for partner in all_partners %}
+                <div class="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+                    <div class="space-y-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                            {{ partner.get_tier_display }}
+                        </span>
+                        <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ partner.name }}</h4>
+                        <p class="text-xs text-slate-500 leading-relaxed">{{ partner.description }}</p>
+                    </div>
+                    {% if partner.website_url %}
+                        <div class="pt-2">
+                            <a href="{{ partner.website_url }}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                                <span>Visit Website</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 italic col-span-full text-center">Institutional partners being onboarded.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Proposal Form Section -->
+<section id="proposal-form" class="py-16 bg-slate-50 dark:bg-slate-950 transition-colors scroll-mt-24">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
+            <div class="space-y-2 text-center">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-hope-600 dark:text-hope-400">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    Partner With Us
+                </span>
+                <h3 class="font-heading font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white">
+                    Submit a Partnership or Equipment Proposal
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
+                    Propose cohort sponsorships, donate refurbished laptops or solar farm hardware, or explore joint research initiatives.
+                </p>
+            </div>
+
+            <form method="POST" class="space-y-6">
+                {% csrf_token %}
+                {{ form.org_trap }}
+
+                {% if form.errors %}
+                    <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-1">
+                        <p class="font-bold">Please check form errors:</p>
+                        <ul class="list-disc list-inside">
+                            {% for field, errors in form.errors.items %}
+                                <li>{{ field|title }}: {{ errors|join:", " }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Organization / Corporate Name *</label>
+                        {{ form.organization_name }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Lead Contact Person *</label>
+                        {{ form.contact_person }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Official Email *</label>
+                        {{ form.email }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number</label>
+                        {{ form.phone }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Website URL</label>
+                        {{ form.website }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Organization Type *</label>
+                        {{ form.org_type }}
+                    </div>
+
+                    <div class="space-y-1">
+                        <label for="{{ form.support_type.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Support / Collaboration Type *</label>
+                        {{ form.support_type }}
+                        <span class="text-[11px] text-slate-400 block">Pick a suggestion or type how your organization wishes to partner with us.</span>
+                        {% if form.support_type.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.support_type.errors|join:", " }}</p>{% endif %}
+                    </div>
+
+                    <div class="sm:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Proposal Details & Scope of Partnership *</label>
+                        {{ form.proposal_details }}
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                    <p class="text-xs text-slate-500">
+                        Our partnerships directorate will review and respond within 3 business days.
+                    </p>
+                    <button type="submit" class="px-8 py-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2">
+                        <span>Submit Proposal</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

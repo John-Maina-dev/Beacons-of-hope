@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BoHN Admin Command Center{% endblock %}</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Alpine.js & Lucide Icons -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full font-sans antialiased text-slate-700" x-data="{ sidebarOpen: false }">
+
+<div class="min-h-full flex">
+    <!-- Sidebar for Mobile -->
+    <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" @click="sidebarOpen = false"></div>
+        <div class="relative flex-1 flex flex-col max-w-xs w-full bg-slate-950 text-white">
+            <div class="absolute top-0 right-0 -mr-12 pt-4">
+                <button type="button" @click="sidebarOpen = false" class="ml-1 flex items-center justify-center h-10 w-10 rounded-full text-white hover:bg-white/10">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <!-- Mobile nav contents -->
+            <div class="p-6">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-amber-300">
+                        <i data-lucide="sprout" class="h-5 w-5"></i>
+                    </span>
+                    <span class="text-base font-extrabold text-white">BoHN Admin Center</span>
+                </div>
+                <nav class="mt-8 space-y-1.5">
+                    {% include 'dashboard/_nav_links.html' %}
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Static Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-slate-950 text-white border-r border-slate-900 z-30">
+        <div class="flex items-center gap-3 h-16 px-6 border-b border-slate-900 bg-slate-950">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-800 to-emerald-600 text-amber-300 shadow">
+                <i data-lucide="sprout" class="h-6 w-6"></i>
+            </span>
+            <div class="leading-tight">
+                <span class="block text-sm font-extrabold tracking-tight text-white">BoHN Command Center</span>
+                <span class="text-[10px] uppercase font-bold text-emerald-400">Kisii Operations Hub</span>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col overflow-y-auto px-4 py-6">
+            <nav class="space-y-1.5 flex-1">
+                {% include 'dashboard/_nav_links.html' %}
+            </nav>
+
+            <!-- Bottom User & Site Switch -->
+            <div class="border-t border-slate-900 pt-4 space-y-2">
+                <a href="{% url 'home' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-900 transition">
+                    <i data-lucide="globe" class="h-4 w-4"></i> View Public Website
+                </a>
+                <a href="{% url 'logout' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-red-400 hover:text-red-300 hover:bg-slate-900 transition">
+                    <i data-lucide="log-out" class="h-4 w-4"></i> Sign Out
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="lg:pl-72 flex flex-col flex-1 min-w-0">
+        <!-- Top App Bar -->
+        <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center gap-3">
+                <button type="button" @click="sidebarOpen = true" class="lg:hidden rounded-xl p-2 text-slate-700 hover:bg-slate-100" aria-label="Open sidebar">
+                    <i data-lucide="menu" class="h-6 w-6"></i>
+                </button>
+                <h1 class="text-base sm:text-lg font-extrabold text-slate-900">
+                    {% block page_title %}Dashboard Overview{% endblock %}
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+                    <span class="h-2 w-2 rounded-full bg-emerald-600 animate-ping"></span> Live System
+                </span>
+                <div class="flex items-center gap-2 pl-3 border-l border-slate-200">
+                    <div class="h-8 w-8 rounded-full bg-emerald-800 text-amber-300 flex items-center justify-center text-xs font-extrabold">
+                        {{ request.user.username|slice:":2"|upper }}
+                    </div>
+                    <span class="hidden md:block text-xs font-bold text-slate-800">{{ request.user.get_full_name|default:request.user.username }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Message Alerts -->
+        {% if messages %}
+        <div class="px-4 sm:px-6 lg:px-8 pt-4">
+            {% for message in messages %}
+            <div class="mb-3 flex items-start gap-3 rounded-2xl px-5 py-3 text-xs sm:text-sm font-medium shadow-sm ring-1 {% if message.level_tag == 'error' %}bg-red-50 text-red-900 ring-red-200{% elif message.level_tag == 'warning' %}bg-amber-50 text-amber-900 ring-amber-200{% elif message.level_tag == 'info' %}bg-sky-50 text-sky-900 ring-sky-200{% else %}bg-emerald-50 text-emerald-950 ring-emerald-200{% endif %}" role="status">
+                <span class="flex-1">{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Main Body -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8">
+            {% block admin_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        lucide.createIcons();
+    });
+    document.addEventListener('alpine:initialized', function () {
+        lucide.createIcons();
+    });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
+

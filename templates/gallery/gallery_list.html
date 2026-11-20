@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Visual Chronicles & Media Gallery — Beacons of Hope{% endblock %}
+
+{% block content %}
+<!-- GLightbox Powered High-Definition Media Gallery Showcase -->
+<div class="space-y-12 py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Hero Banner -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-600 via-amber-600 to-hope-700 text-white p-8 sm:p-12 shadow-2xl">
+        <div class="relative z-10 max-w-3xl space-y-4">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-amber-100">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                Community Visual Chronicles
+            </span>
+            <h1 class="font-heading text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                Moments of Hope, Skill & Resilience
+            </h1>
+            <p class="text-sm sm:text-base text-amber-100 leading-relaxed max-w-2xl">
+                Explore high-definition photo and video albums documenting vocational graduations, workshop masterclasses, and grassroots empowerment projects across Kisii County.
+            </p>
+        </div>
+        <div class="absolute -right-12 -bottom-12 opacity-15 pointer-events-none">
+            <i data-lucide="images" class="w-80 h-80 text-white"></i>
+        </div>
+    </div>
+
+    <!-- Filter Pills by Year -->
+    {% if available_years %}
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-500 mr-2">Filter by Year:</span>
+            <a href="{% url 'gallery:index' %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if not selected_year %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                All Sessions
+            </a>
+            {% for y in available_years %}
+                <a href="?year={{ y }}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if selected_year == y|stringformat:'s' %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    {{ y }}
+                </a>
+            {% endfor %}
+        </div>
+        <span class="text-xs text-slate-400 font-semibold">{{ paginator.count }} album(s) archived</span>
+    </div>
+    {% endif %}
+
+    <!-- Albums Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {% for album in albums %}
+            <article class="group rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-brand-500 transition-all duration-300 flex flex-col overflow-hidden">
+                <!-- Album Cover Media -->
+                <a href="{% url 'gallery:album_detail' album.slug %}" class="block h-56 relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img src="{{ album.cover_url }}" width="640" height="420" alt="{{ album.title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    <!-- Access Gate Pill -->
+                    <div class="absolute top-3 left-3">
+                        {% if album.visibility == 'public' %}
+                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600/90 backdrop-blur-md text-white text-[11px] font-bold shadow-sm">
+                                <i data-lucide="globe" class="w-3 h-3"></i> Public
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-600/90 backdrop-blur-md text-white text-[11px] font-bold shadow-sm">
+                                <i data-lucide="lock" class="w-3 h-3"></i> Members Only
+                            </span>
+                        {% endif %}
+                    </div>
+                    <!-- Counter Overlay -->
+                    <div class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>{{ album.media_count }} items</span>
+                    </div>
+                </a>
+
+                <!-- Details -->
+                <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                            <span>{{ album.date|date:"F Y" }}</span>
+                            <span>•</span>
+                            <span class="text-slate-400">{{ album.location }}</span>
+                        </div>
+                        <h2 class="font-heading font-bold text-xl text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors leading-snug">
+                            <a href="{% url 'gallery:album_detail' album.slug %}">
+                                {{ album.title }}
+                            </a>
+                        </h2>
+                        {% if album.description %}
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                {{ album.description }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400">Explore Collection</span>
+                        <a href="{% url 'gallery:album_detail' album.slug %}" class="inline-flex items-center gap-1 text-xs font-extrabold text-brand-600 hover:text-brand-500 transition-colors">
+                            <span>Open Album</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div class="col-span-full py-16 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <i data-lucide="camera-off" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+                <h3 class="font-heading font-bold text-lg text-slate-800 dark:text-slate-100">No Albums Published Yet</h3>
+                <p class="text-xs text-slate-400 mt-1">Our visual media chronicle will be updated with our next cohort session.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% include 'partials/_pagination.html' %}
+</div>
+{% endblock %}

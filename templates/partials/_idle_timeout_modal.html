@@ -1,0 +1,326 @@
+{% if request.user.is_authenticated %}
+<!-- 15-Minute Inactivity Warning Modal & Multi-Tab Session Sync -->
+<div id="bohnIdleTimeoutModal"
+     class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="bohnIdleModalTitle"
+     aria-describedby="bohnIdleModalDesc"
+     data-timeout-seconds="{{ session_idle_timeout_seconds|default:900 }}"
+     data-timeout-minutes="{{ session_idle_timeout_minutes|default:15 }}"
+     data-warning-seconds="60"
+     data-keep-alive-url="{% url 'accounts:keep_alive' %}"
+     data-logout-url="{% url 'accounts:logout' %}?reason=inactivity"
+     data-login-url="{% url 'accounts:login' %}">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-5">
+        <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="clock-alert" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    Session Security
+                </span>
+                <h2 id="bohnIdleModalTitle" class="font-heading text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                    Inactivity Sign-Out Warning
+                </h2>
+            </div>
+        </div>
+
+        <p id="bohnIdleModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            You will be signed out in <strong id="bohnIdleCountdown" class="font-mono text-base font-extrabold text-amber-600 dark:text-amber-400">60</strong> seconds due to inactivity.
+        </p>
+
+        <!-- Unsaved Form Changes Warning Banner -->
+        <div id="bohnUnsavedWorkNotice" class="hidden p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 leading-relaxed">
+            <p class="font-bold mb-0.5">Unsaved form changes detected on this page</p>
+            <p>Click <strong>Stay signed in</strong> to continue editing, or we will save a local draft in your browser before signing you out so your work is not lost.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button type="button"
+                    id="bohnSignOutNowBtn"
+                    class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors">
+                Sign out now
+            </button>
+            <button type="button"
+                    id="bohnStaySignedInBtn"
+                    class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm transition-colors">
+                Stay signed in
+            </button>
+        </div>
+        <form id="bohnIdleLogoutForm" method="post" action="{% url 'accounts:logout' %}" class="hidden">
+            {% csrf_token %}
+            <input type="hidden" name="reason" value="inactivity">
+        </form>
+    </div>
+</div>
+
+<!-- Local Draft Recovery Banner (shown when returning after an inactivity sign-out with unsaved form work) -->
+<div id="bohnDraftRecoveryBanner" class="hidden fixed bottom-4 right-4 z-[110] max-w-sm rounded-2xl bg-slate-900 dark:bg-slate-800 text-white border border-amber-500/40 shadow-xl p-4 text-xs space-y-2.5">
+    <div class="flex items-start justify-between gap-3">
+        <div>
+            <p class="font-bold text-amber-400">Unsaved Draft Available</p>
+            <p class="text-slate-300 mt-0.5">We saved your form changes before your previous session timed out.</p>
+        </div>
+        <button type="button" id="bohnDismissDraftBtn" class="text-slate-400 hover:text-white font-bold">&times;</button>
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="button" id="bohnRestoreDraftBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">
+            Restore Draft
+        </button>
+        <button type="button" id="bohnDiscardDraftBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">
+            Discard
+        </button>
+    </div>
+</div>
+
+<script>
+(function () {
+    const modal = document.getElementById('bohnIdleTimeoutModal');
+    if (!modal) return;
+
+    const timeoutSeconds = Math.max(60, parseInt(modal.dataset.timeoutSeconds || '900', 10));
+    const warningSeconds = Math.min(60, Math.max(10, parseInt(modal.dataset.warningSeconds || '60', 10)));
+    const keepAliveUrl = modal.dataset.keepAliveUrl;
+    const logoutUrl = modal.dataset.logoutUrl;
+    const countdownEl = document.getElementById('bohnIdleCountdown');
+    const stayBtn = document.getElementById('bohnStaySignedInBtn');
+    const signOutBtn = document.getElementById('bohnSignOutNowBtn');
+    const unsavedNotice = document.getElementById('bohnUnsavedWorkNotice');
+
+    const STORAGE_ACTIVITY_KEY = 'bohn_last_activity_ts';
+    const STORAGE_LOGOUT_KEY = 'bohn_force_logout_ts';
+    const DRAFT_KEY = 'bohn_unsaved_draft_' + window.location.pathname;
+    const THROTTLE_MS = 3000;
+
+    let lastActivityMs = Date.now();
+    let lastThrottleMs = 0;
+    let isWarningOpen = false;
+    let isLoggingOut = false;
+    let formIsDirty = false;
+    let channel = null;
+
+    try {
+        if ('BroadcastChannel' in window) {
+            channel = new BroadcastChannel('bohn_idle_sync');
+        }
+    } catch (e) {}
+
+    // Track unsaved form edits on the current page
+    document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(function (form) {
+        if (form.action && form.action.indexOf('/logout') !== -1) return;
+        form.addEventListener('input', function () { formIsDirty = true; }, { passive: true });
+        form.addEventListener('change', function () { formIsDirty = true; }, { passive: true });
+        form.addEventListener('submit', function () {
+            formIsDirty = false;
+            try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        });
+    });
+
+    function saveDraftBeforeLogout() {
+        if (!formIsDirty) return;
+        try {
+            const fields = {};
+            document.querySelectorAll('form[method="post"] input, form[method="post"] textarea, form[method="post"] select, form[method="POST"] input, form[method="POST"] textarea, form[method="POST"] select').forEach(function (el) {
+                if (!el.name || el.name === 'csrfmiddlewaretoken' || el.type === 'password' || el.type === 'file' || el.type === 'hidden') return;
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    fields[el.name + '::' + (el.value || '')] = el.checked;
+                } else {
+                    fields[el.name] = el.value;
+                }
+            });
+            if (Object.keys(fields).length > 0) {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), fields: fields }));
+            }
+        } catch (e) {}
+    }
+
+    function checkSavedDraft() {
+        try {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || !parsed.fields) return;
+            const banner = document.getElementById('bohnDraftRecoveryBanner');
+            if (!banner) return;
+            banner.classList.remove('hidden');
+            const restoreBtn = document.getElementById('bohnRestoreDraftBtn');
+            const discardBtn = document.getElementById('bohnDiscardDraftBtn');
+            const dismissBtn = document.getElementById('bohnDismissDraftBtn');
+            if (restoreBtn) {
+                restoreBtn.onclick = function () {
+                    Object.keys(parsed.fields).forEach(function (k) {
+                        if (k.indexOf('::') !== -1) {
+                            const parts = k.split('::');
+                            const el = document.querySelector('[name="' + parts[0] + '"][value="' + parts[1] + '"]');
+                            if (el) el.checked = Boolean(parsed.fields[k]);
+                        } else {
+                            const el = document.querySelector('[name="' + k + '"]');
+                            if (el && el.type !== 'file') {
+                                el.value = parsed.fields[k];
+                                el.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                        }
+                    });
+                    localStorage.removeItem(DRAFT_KEY);
+                    banner.classList.add('hidden');
+                };
+            }
+            const clearDraft = function () {
+                localStorage.removeItem(DRAFT_KEY);
+                banner.classList.add('hidden');
+            };
+            if (discardBtn) discardBtn.onclick = clearDraft;
+            if (dismissBtn) dismissBtn.onclick = function () { banner.classList.add('hidden'); };
+        } catch (e) {}
+    }
+
+    function getCsrfToken() {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input && input.value) return input.value;
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function showWarningModal(remainingSec) {
+        if (countdownEl) countdownEl.textContent = String(Math.max(0, Math.ceil(remainingSec)));
+        if (unsavedNotice) {
+            if (formIsDirty) unsavedNotice.classList.remove('hidden');
+            else unsavedNotice.classList.add('hidden');
+        }
+        if (!isWarningOpen) {
+            isWarningOpen = true;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (stayBtn) stayBtn.focus();
+        }
+    }
+
+    function hideWarningModal() {
+        if (isWarningOpen) {
+            isWarningOpen = false;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    function recordActivity(broadcast) {
+        const now = Date.now();
+        lastActivityMs = now;
+        try { localStorage.setItem(STORAGE_ACTIVITY_KEY, String(now)); } catch (e) {}
+        if (broadcast && channel) {
+            try { channel.postMessage({ type: 'activity', ts: now }); } catch (e) {}
+        }
+    }
+
+    function onUserInteraction() {
+        if (isWarningOpen || isLoggingOut) return;
+        const now = Date.now();
+        if (now - lastThrottleMs < THROTTLE_MS) return;
+        lastThrottleMs = now;
+        recordActivity(true);
+    }
+
+    function triggerInactivityLogout(broadcast) {
+        if (isLoggingOut) return;
+        isLoggingOut = true;
+        saveDraftBeforeLogout();
+        const now = Date.now();
+        if (broadcast) {
+            try { localStorage.setItem(STORAGE_LOGOUT_KEY, String(now)); } catch (e) {}
+            if (channel) {
+                try { channel.postMessage({ type: 'logout', ts: now }); } catch (e) {}
+            }
+        }
+        const idleLogoutForm = document.getElementById('bohnIdleLogoutForm');
+        if (idleLogoutForm) {
+            idleLogoutForm.submit();
+        } else {
+            window.location.href = modal.dataset.loginUrl || '/accounts/login/';
+        }
+    }
+
+    if (stayBtn) {
+        stayBtn.addEventListener('click', function () {
+            hideWarningModal();
+            recordActivity(true);
+            fetch(keepAliveUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            }).then(function (resp) {
+                if (resp.status === 401) {
+                    triggerInactivityLogout(false);
+                }
+            }).catch(function () {});
+        });
+    }
+
+    if (signOutBtn) {
+        signOutBtn.addEventListener('click', function () {
+            triggerInactivityLogout(true);
+        });
+    }
+
+    // Listen to activity or logout from other tabs
+    window.addEventListener('storage', function (ev) {
+        if (ev.key === STORAGE_ACTIVITY_KEY && ev.newValue) {
+            const ts = parseInt(ev.newValue, 10);
+            if (!isNaN(ts) && ts > lastActivityMs) {
+                lastActivityMs = ts;
+                hideWarningModal();
+            }
+        } else if (ev.key === STORAGE_LOGOUT_KEY && ev.newValue) {
+            triggerInactivityLogout(false);
+        }
+    });
+
+    if (channel) {
+        channel.onmessage = function (ev) {
+            const data = ev.data || {};
+            if (data.type === 'activity' && data.ts > lastActivityMs) {
+                lastActivityMs = data.ts;
+                hideWarningModal();
+            } else if (data.type === 'logout') {
+                triggerInactivityLogout(false);
+            }
+        };
+    }
+
+    ['mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(function (evtName) {
+        window.addEventListener(evtName, onUserInteraction, { passive: true });
+    });
+
+    // Initialize activity timestamp for this page load
+    recordActivity(true);
+    checkSavedDraft();
+
+    setInterval(function () {
+        if (isLoggingOut) return;
+        try {
+            const stored = parseInt(localStorage.getItem(STORAGE_ACTIVITY_KEY) || '0', 10);
+            if (stored > lastActivityMs) {
+                lastActivityMs = stored;
+            }
+        } catch (e) {}
+
+        const elapsedSec = (Date.now() - lastActivityMs) / 1000;
+        const remainingSec = timeoutSeconds - elapsedSec;
+
+        if (remainingSec <= 0) {
+            triggerInactivityLogout(true);
+        } else if (remainingSec <= warningSeconds) {
+            showWarningModal(remainingSec);
+        } else if (isWarningOpen) {
+            hideWarningModal();
+        }
+    }, 1000);
+})();
+</script>
+{% endif %}
+

@@ -1,0 +1,209 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Communications, Broadcasts &amp; SMTP Engine{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8" x-data="{ currentTab: '{{ active_tab|default:"broadcast" }}' }">
+
+    <!-- Tab Navigation -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <button type="button" @click="currentTab = 'broadcast'" :class="currentTab === 'broadcast' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-5 py-2 text-xs font-bold transition flex items-center gap-2">
+            <i data-lucide="send" class="h-3.5 w-3.5"></i> Compose &amp; Broadcast Email
+        </button>
+        <button type="button" @click="currentTab = 'logs'" :class="currentTab === 'logs' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-5 py-2 text-xs font-bold transition flex items-center gap-2">
+            <i data-lucide="history" class="h-3.5 w-3.5"></i> Email Delivery Logs &amp; Retry ({{ logs.count }})
+        </button>
+        <button type="button" @click="currentTab = 'smtp'" :class="currentTab === 'smtp' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-5 py-2 text-xs font-bold transition flex items-center gap-2">
+            <i data-lucide="server" class="h-3.5 w-3.5"></i> Live SMTP Credentials
+        </button>
+    </div>
+
+    <!-- TAB A: Compose & Broadcast -->
+    <div x-show="currentTab === 'broadcast'" class="rounded-3xl bg-white p-6 sm:p-10 border border-slate-200/80 shadow-sm max-w-4xl" x-data="{ audience: 'all_users' }">
+        <div class="mb-6">
+            <h3 class="text-base font-extrabold text-slate-900">Broadcast Email Announcement</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Send a branded HTML email notification to specific recipient groups or everyone.</p>
+        </div>
+
+        <form method="post" class="space-y-5" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_broadcast">
+
+            <div>
+                <label for="{{ broadcast_form.audience.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Target Audience Group
+                </label>
+                {{ broadcast_form.audience }}
+            </div>
+
+            <div x-show="audience === 'single'" x-cloak>
+                <label for="{{ broadcast_form.single_email.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Specific Recipient Email Address
+                </label>
+                {{ broadcast_form.single_email }}
+            </div>
+
+            <div>
+                <label for="{{ broadcast_form.subject.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Email Subject
+                </label>
+                {{ broadcast_form.subject }}
+            </div>
+
+            <div>
+                <label for="{{ broadcast_form.message.id_for_label }}" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Message Body (HTML or formatted text)
+                </label>
+                {{ broadcast_form.message }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Call to Action Button Text (Optional)</label>
+                    {{ broadcast_form.cta_text }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Call to Action Link URL (Optional)</label>
+                    {{ broadcast_form.cta_url }}
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
+                    {{ broadcast_form.push_system_notification }}
+                    <span>Also create an in-app system notification for registered users</span>
+                </label>
+            </div>
+
+            <div class="pt-4 text-right">
+                <button type="submit" class="rounded-xl bg-emerald-800 px-8 py-3 text-xs font-bold text-white hover:bg-emerald-700 transition shadow">
+                    Dispatch Email Broadcast &rarr;
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- TAB B: Delivery Logs & Resend -->
+    <div x-show="currentTab === 'logs'" x-cloak class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Email Dispatch Audit Logs</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Every email attempt is recorded. You can immediately re-send failed or delayed emails.</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-extrabold uppercase tracking-wider">
+                        <th class="py-3.5 px-4 sm:px-6">Recipient</th>
+                        <th class="py-3.5 px-4">Subject</th>
+                        <th class="py-3.5 px-4">Status</th>
+                        <th class="py-3.5 px-4">Timestamp</th>
+                        <th class="py-3.5 px-4">Error Details</th>
+                        <th class="py-3.5 px-4 sm:px-6 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for log in logs %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 sm:px-6 font-bold text-slate-900">{{ log.recipient_email }}</td>
+                        <td class="py-3.5 px-4 text-slate-700">{{ log.subject }}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider
+                                {% if log.status == 'sent' %}bg-emerald-100 text-emerald-800 border border-emerald-200
+                                {% else %}bg-red-100 text-red-800 border border-red-200{% endif %}">
+                                {{ log.status }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-400 text-[11px]">{{ log.sent_at|date:"M j, H:i" }}</td>
+                        <td class="py-3.5 px-4 text-red-600 text-[11px] max-w-xs truncate" title="{{ log.error_message }}">
+                            {{ log.error_message|default:"—" }}
+                        </td>
+                        <td class="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
+                            <form action="{% url 'admin_resend_email' log.pk %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="rounded-xl border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition shadow-sm">
+                                    Resend Now
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-xs">No email dispatch logs found yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB C: Live SMTP Configuration & Connection Test -->
+    <div x-show="currentTab === 'smtp'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- SMTP Form -->
+        <div class="lg:col-span-8 rounded-3xl bg-white p-6 sm:p-10 border border-slate-200/80 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900">Database SMTP Email Configuration</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Customise your live SMTP host (e.g. smtp.gmail.com, AWS SES, Mailgun, Brevo) without restarting Django.</p>
+
+            <form method="post" class="mt-6 space-y-4" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_smtp">
+                {% include 'network/_form_extras.html' with form=smtp_form %}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=smtp_form.smtp_host %}
+                    {% include 'network/_field.html' with field=smtp_form.smtp_port %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=smtp_form.smtp_username %}
+                    {% include 'network/_field.html' with field=smtp_form.smtp_password %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=smtp_form.smtp_use_tls %}
+                    {% include 'network/_field.html' with field=smtp_form.smtp_use_ssl %}
+                </div>
+
+                {% include 'network/_field.html' with field=smtp_form.default_from_email %}
+
+                <div class="pt-4 text-right">
+                    <button type="submit" class="rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition">
+                        Save SMTP Credentials
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Live Connection Test Card -->
+        <div class="lg:col-span-4 rounded-3xl bg-emerald-950 p-6 sm:p-8 text-white shadow-xl flex flex-col justify-between">
+            <div>
+                <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-800 text-amber-300 shadow mb-3">
+                    <i data-lucide="radio" class="h-5 w-5"></i>
+                </span>
+                <h4 class="text-sm font-extrabold text-white">Live Connection Diagnostic</h4>
+                <p class="text-xs text-emerald-200 mt-1 leading-relaxed">
+                    Test your configured SMTP server credentials right away. A test verification message will be dispatched.
+                </p>
+
+                <form action="{% url 'admin_test_smtp' %}" method="post" class="mt-6 space-y-3">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-[11px] font-bold text-emerald-200 mb-1">Destination Test Email</label>
+                        <input type="email" name="test_email" value="{{ request.user.email }}" placeholder="your-email@example.com" class="w-full rounded-xl border-0 bg-emerald-900/80 px-3.5 py-2.5 text-xs text-white placeholder-emerald-400 focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <button type="submit" class="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400 transition shadow">
+                        Send Instant Test Email
+                    </button>
+                </form>
+            </div>
+
+            <p class="mt-8 text-[10px] text-emerald-300 border-t border-emerald-900 pt-3">
+                If SMTP credentials are not filled, system automatically falls back to safe console logging for testing.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,199 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Edit {{ program.title }} — Beacons of Hope Admin{% endblock %}
+{% block page_title %}Edit Program: {{ program.title }}{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between">
+        <a href="{% url 'dashboard:programs' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to All Programs</span>
+        </a>
+        <a href="{{ program.get_absolute_url }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>View Public Page</span>
+        </a>
+    </div>
+
+    <!-- Edit Form Card -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <form method="POST" enctype="multipart/form-data" class="space-y-6 p-6 sm:p-8">
+            {% csrf_token %}
+            <input type="hidden" name="_publishing_controls_present" value="1">
+
+            {% if form.errors %}
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-200 space-y-1">
+                <div class="font-bold flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    Please fix the highlighted fields below before saving:
+                </div>
+                <ul class="list-disc list-inside space-y-0.5">
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- Section 1: Basic Info -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-brand-500"></i>
+                    <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">1. Basic Info</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2 space-y-1">
+                        <label for="{{ form.title.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Program Title *</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.title.errors|join:", " }}</p>{% endif %}
+                    </div>
+                    <div class="space-y-1">
+                        <label for="{{ form.track.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Program Track / Category *</label>
+                        {{ form.track }}
+                        <span class="text-[11px] text-slate-400 block">Pick an existing track or type a new one.</span>
+                        {% if form.track.errors %}<p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ form.track.errors|join:", " }}</p>{% endif %}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Short Tagline (One-Line Summary)</label>
+                        {{ form.tagline }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Description & Curriculum -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-brand-500"></i>
+                    <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">2. Description &amp; Curriculum</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Program Overview &amp; Description *</label>
+                        {% include 'dashboard/partials/_wysiwyg_editor.html' with editor_id='progEditSummaryEditor' field_name='summary' initial_html=program.summary placeholder='Write the program overview in plain English...' min_height='180px' %}
+                    </div>
+                    <div class="md:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                            Step-by-Step Curriculum Modules (One per line)
+                        </label>
+                        <span class="text-[11px] text-slate-400 block mb-1">Each line is formatted into an interactive numbered step on the public syllabus page.</span>
+                        {{ form.curriculum_pathways }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                            Key Learning Objectives (One per line)
+                        </label>
+                        {{ form.objectives }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                            Graduate Outcomes &amp; Milestones (One per line)
+                        </label>
+                        {{ form.outcomes_achieved }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Image & Visual Theme -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                    <i data-lucide="image" class="w-4 h-4 text-brand-500"></i>
+                    <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">3. Image &amp; Visual Theme</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Program Cover Photo</label>
+                        {% if program.cover_image %}
+                            <div class="mb-2 flex items-center gap-2">
+                                <img src="{{ program.cover_image.url }}" alt="{{ program.title }}" class="w-16 h-12 object-cover rounded-lg border border-slate-200 dark:border-slate-700">
+                                <span class="text-[11px] text-slate-500">Current cover photo</span>
+                            </div>
+                        {% endif %}
+                        {{ form.cover_image }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Display Icon</label>
+                        {{ form.icon_name }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Accent Color Theme</label>
+                        {{ form.badge_color }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Schedule & Location -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                <div class="flex items-center gap-2 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-brand-500"></i>
+                    <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">4. Schedule, Location &amp; Outcomes</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Schedule &amp; Duration</label>
+                        {{ form.duration }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Training Location / Campus</label>
+                        {{ form.location }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Tuition &amp; Scholarship Status</label>
+                        {{ form.tuition_status }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Graduate Placement / Success Metric</label>
+                        {{ form.placement_rate }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 5: Publishing -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 space-y-4">
+                <div class="flex items-center gap-2 border-b border-emerald-200/70 dark:border-emerald-800/60 pb-2">
+                    <i data-lucide="globe" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <h4 class="font-heading font-bold text-xs uppercase tracking-wider text-emerald-900 dark:text-emerald-300">5. Publishing &amp; Website Visibility</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                    <label class="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                        {{ form.is_active }}
+                        <div>
+                            <span class="block text-xs font-bold text-slate-900 dark:text-white">Published (visible on website)</span>
+                            <span class="block text-[11px] text-slate-500">Show immediately on `/programs/`</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                        {{ form.show_on_home }}
+                        <div>
+                            <span class="block text-xs font-bold text-slate-900 dark:text-white">Show on home page</span>
+                            <span class="block text-[11px] text-slate-500">Feature in the Home page Programs section</span>
+                        </div>
+                    </label>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Display Order</label>
+                        {{ form.order }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Action Bar -->
+            <div class="sticky bottom-0 z-10 py-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <a href="{% url 'dashboard:programs' %}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Cancel
+                </a>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-500/25 transition-all">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Proposal Received — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+        <div class="w-20 h-20 rounded-3xl bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 mx-auto flex items-center justify-center shadow-lg ring-8 ring-brand-50 dark:ring-brand-900/30">
+            <i data-lucide="handshake" class="w-10 h-10 stroke-[2.5]"></i>
+        </div>
+
+        <div class="space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+                Proposal Logged
+            </span>
+            <h1 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Partnership Proposal Received
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-lg mx-auto">
+                Thank you for proposing collaboration with Beacons of Hope Network. Our directorate has received your submission.
+            </p>
+        </div>
+
+        {% if proposal %}
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-left space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800 text-xs">
+                    <span class="text-slate-500">Proposal Reference:</span>
+                    <span class="font-mono font-bold text-brand-600 dark:text-brand-400">{{ proposal.reference_no }}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <span class="text-slate-400">Organization:</span>
+                        <p class="font-bold text-slate-900 dark:text-white">{{ proposal.organization_name }}</p>
+                    </div>
+                    <div>
+                        <span class="text-slate-400">Collaboration Type:</span>
+                        <p class="font-bold text-slate-900 dark:text-white">{{ proposal.get_support_type_display }}</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+            <a href="{% url 'partnerships:list' %}" class="px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md">
+                View Partner Showcase
+            </a>
+            <a href="{% url 'home' %}" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs">
+                Back to Home
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

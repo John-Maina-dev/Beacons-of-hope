@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Check Application Status — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-16 sm:py-20 bg-gradient-to-b from-brand-50/60 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            Self-Service Admissions Portal
+        </span>
+        <h1 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Check Your Application Status
+        </h1>
+        <p class="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+            Enter your Application Reference number (e.g. BOHN-XXXXXX) or your registered Phone number.
+        </p>
+
+        <!-- Search Form -->
+        <form method="GET" class="pt-4 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+            <input type="text" name="q" value="{{ query }}" placeholder="BOHN-XXXXXX or 07XXXXXXXX" required class="flex-1 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500">
+            <button type="submit" class="px-6 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all flex items-center justify-center gap-1.5">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Search</span>
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- Results Section -->
+<section class="py-12 bg-slate-50 dark:bg-slate-950 transition-colors min-h-[40vh]">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+        {% if query %}
+            {% if results %}
+                <div class="space-y-4">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Search Results ({{ results.count }})</p>
+                    {% for app in results %}
+                        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-md bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400">
+                                    {{ app.reference_no }}
+                                </span>
+                                {% if app.status == 'accepted' %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                        Accepted
+                                    </span>
+                                {% elif app.status == 'waitlisted' %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                        Waitlisted
+                                    </span>
+                                {% elif app.status == 'rejected' %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                        Declined
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                                        <i data-lucide="hourglass" class="w-3.5 h-3.5"></i>
+                                        Under Review
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="space-y-1">
+                                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">{{ app.full_name }}</h3>
+                                <p class="text-xs text-brand-600 dark:text-brand-400 font-semibold">{{ app.program.title }}</p>
+                                <p class="text-xs text-slate-500">Sub-county: {{ app.sub_county_ward }} &bull; Applied: {{ app.applied_at|date:"M d, Y" }}</p>
+                            </div>
+
+                            {% if app.cohort %}
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                                    <p class="font-semibold text-slate-700 dark:text-slate-300">Allocated Cohort: {{ app.cohort.name }}</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Start Date: {{ app.cohort.start_date|date:"M d, Y" }}</p>
+                                </div>
+                            {% endif %}
+
+                            {% if app.admin_feedback %}
+                                <div class="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/60 dark:border-brand-900/40 text-xs text-slate-700 dark:text-slate-300">
+                                    <p class="font-bold text-brand-700 dark:text-brand-300 mb-1">Admissions Note:</p>
+                                    <p>{{ app.admin_feedback }}</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+                    <i data-lucide="help-circle" class="w-10 h-10 text-slate-400 mx-auto"></i>
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">No Application Found</h3>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                        We could not find an application matching "{{ query }}". Please check the number or contact our admissions desk.
+                    </p>
+                    <a href="{% url 'admissions:apply' %}" class="inline-block px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-bold">
+                        Submit an Application
+                    </a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-12 text-slate-400 text-xs space-y-2">
+                <i data-lucide="file-search" class="w-8 h-8 mx-auto text-slate-300"></i>
+                <p>Enter your details above to view your current admission status.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+

@@ -1,0 +1,123 @@
+<!-- Admin Topbar -->
+<header class="h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 gap-3">
+    <!-- Mobile Menu Toggle + Mobile Logo + Breadcrumb / Page Title -->
+    <div class="flex items-center gap-3 min-w-0">
+        <button type="button"
+                onclick="toggleMobileSidebar()"
+                aria-label="Open navigation menu"
+                class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="lg:hidden flex items-center shrink-0">
+            {% include "partials/_logo.html" with target="dashboard" variant="auto" max_height="38px" %}
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+            <span>Admin Command Center</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="text-slate-900 dark:text-white font-bold truncate">{{ page_title|default:"Overview & Operational KPIs" }}</span>
+        </div>
+    </div>
+
+    <!-- Right Controls: Notification Bell, Light/Dark, Profile -->
+    <div class="flex items-center gap-3">
+        <!-- Notification Bell Dropdown -->
+        <div class="relative group">
+            <button type="button" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none" aria-label="Notifications">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                {% if unread_notifications_count > 0 %}
+                    <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-500 text-white text-[10px] font-extrabold flex items-center justify-center animate-pulse shadow-sm">
+                        {{ unread_notifications_count }}
+                    </span>
+                {% endif %}
+            </button>
+            <div class="absolute right-0 mt-2 w-80 py-3 bg-white dark:bg-slate-900 rounded-2xl shadow-xl ring-1 border border-slate-200 dark:border-slate-800 hidden group-hover:block z-50">
+                <div class="px-4 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white">Recent System Alerts</span>
+                    <a href="{% url 'dashboard:notifications' %}" class="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline">View Inbox</a>
+                </div>
+                <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {% for notif in header_recent_notifications %}
+                        <a href="{% if notif.link_url %}{{ notif.link_url }}{% else %}{% url 'dashboard:notifications' %}{% endif %}" class="block p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors {% if not notif.is_read %}bg-brand-50/40 dark:bg-brand-950/20{% endif %}">
+                            <div class="flex items-center justify-between">
+                                <p class="font-bold text-xs text-slate-800 dark:text-slate-200 truncate">{{ notif.title }}</p>
+                                <span class="text-[10px] text-slate-400 font-mono">{{ notif.created_at|date:"M d, H:i" }}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ notif.message }}</p>
+                        </a>
+                    {% empty %}
+                        <div class="px-4 py-6 text-center text-xs text-slate-400">
+                            No operational alerts recorded.
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="px-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+                    <a href="{% url 'dashboard:notifications' %}" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                        Open Command Inbox &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Light/Dark Toggle -->
+        <button type="button" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none" aria-label="Toggle theme">
+            <span class="dark:hidden"><i data-lucide="moon" class="w-5 h-5"></i></span>
+            <span class="hidden dark:inline"><i data-lucide="sun" class="w-5 h-5"></i></span>
+        </button>
+
+        <!-- Admin User Menu Dropdown (Desktop & Mobile) -->
+        <div class="relative group pl-3 border-l border-slate-200 dark:border-slate-800" id="adminTopbarUserMenuWrapper">
+            <button type="button"
+                    id="adminUserMenuBtn"
+                    onclick="var m=document.getElementById('adminUserDropdownMenu'); if(m){m.classList.toggle('hidden');}"
+                    aria-haspopup="true"
+                    aria-label="Open user account menu"
+                    class="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none">
+                {% if user.profile and user.profile.photo %}
+                    <img src="{{ user.profile.photo.url }}" alt="{{ user.username }}" class="w-9 h-9 rounded-xl object-cover border border-brand-400">
+                {% else %}
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                        {{ user.username|make_list|first|upper }}
+                    </div>
+                {% endif %}
+                <div class="hidden sm:block text-left leading-tight">
+                    <p class="text-xs font-bold text-slate-800 dark:text-white">{{ user.get_full_name|default:user.username }}</p>
+                    <p class="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+                        {% if user.is_superuser %}Super Admin{% elif user.is_staff %}Staff Admin{% else %}Community Admin{% endif %}
+                    </p>
+                </div>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+
+            <div id="adminUserDropdownMenu"
+                 class="absolute right-0 mt-2 w-56 py-2 bg-white dark:bg-slate-900 rounded-2xl shadow-xl ring-1 ring-slate-200 dark:ring-slate-800 border border-slate-200 dark:border-slate-800 hidden group-hover:block z-50">
+                <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <p class="text-[11px] text-slate-400">Signed in as</p>
+                    <p class="text-xs font-extrabold text-slate-900 dark:text-white truncate">{{ user.username }}</p>
+                    <p class="text-[10px] text-slate-500 truncate">{{ user.email }}</p>
+                </div>
+                <a href="{% url 'accounts:portal' %}?tab=profile" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="user-cog" class="w-4 h-4 text-brand-500"></i>
+                    <span>My profile</span>
+                </a>
+                <a href="{% url 'accounts:portal' %}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-hope-500"></i>
+                    <span>Member Portal</span>
+                </a>
+                <a href="{% url 'accounts:my_donations' %}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="heart" class="w-4 h-4 text-emerald-500"></i>
+                    <span>My Donations</span>
+                </a>
+                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                <form method="post" action="{% url 'accounts:logout' %}" class="block w-full">
+                    {% csrf_token %}
+                    <button type="submit"
+                            data-no-loading="true"
+                            class="w-full flex items-center gap-2.5 px-4 py-2 text-left text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Sign out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

@@ -1,0 +1,279 @@
+<header class="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-20">
+            <!-- Brand Logo -->
+            <div class="flex items-center">
+                {% include "partials/_logo.html" with target="public" variant="auto" max_height="44px" subtitle=site_settings.tagline %}
+            </div>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden md:flex items-center gap-1 lg:gap-2">
+                <a href="{% url 'home' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'home' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Home
+                </a>
+                <a href="{% url 'about' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'about' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    About
+                </a>
+                <a href="{% url 'programs' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'programs' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Programs
+                </a>
+                <a href="{% url 'volunteers:list' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if 'volunteer' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Volunteers
+                </a>
+                <a href="{% url 'partnerships:list' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if 'partner' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Partners
+                </a>
+                <a href="{% url 'gallery' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'gallery' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Gallery
+                </a>
+                <a href="{% url 'news' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'news' or request.resolver_match.url_name == 'story_list' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Stories & News
+                </a>
+                <a href="{% url 'contact' %}" class="px-3 py-2 rounded-xl text-sm font-semibold transition-colors {% if request.resolver_match.url_name == 'contact' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800/60{% endif %}">
+                    Contact
+                </a>
+            </nav>
+
+            <!-- Actions: Light/Dark Toggle, Auth Buttons, Mobile Toggle -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Donate CTA -->
+                <a href="{% url 'donate' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-500/30 transition-all">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 text-emerald-500 fill-emerald-500/30"></i>
+                    <span>Donate</span>
+                </a>
+
+                <!-- Theme Switcher Button -->
+                <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    <span class="dark:hidden"><i data-lucide="moon" class="w-5 h-5"></i></span>
+                    <span class="hidden dark:inline"><i data-lucide="sun" class="w-5 h-5"></i></span>
+                </button>
+
+                {% if user.is_authenticated %}
+                    <!-- In-App Notification Bell Dropdown -->
+                    <div class="relative group" id="navbarNotifBellContainer">
+                        <a href="{% url 'notifications:list' %}" class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none transition-colors inline-flex items-center justify-center" aria-label="Notifications">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span id="navUnreadBadge" class="{% if unread_notifications_count == 0 %}hidden{% endif %} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-500 text-white text-[10px] font-extrabold flex items-center justify-center animate-pulse shadow-sm">
+                                {{ unread_notifications_count }}
+                            </span>
+                        </a>
+
+                        <!-- Dropdown Panel -->
+                        <div class="absolute right-0 mt-2 w-80 py-2 bg-white dark:bg-slate-900 rounded-2xl shadow-xl ring-1 ring-slate-200 dark:ring-slate-800 hidden group-hover:block z-50 transition-all">
+                            <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                <span class="font-heading font-bold text-xs uppercase tracking-wider text-slate-900 dark:text-white">Recent Updates</span>
+                                <a href="{% url 'notifications:list' %}" class="text-[11px] font-bold text-brand-600 hover:underline">View All</a>
+                            </div>
+
+                            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60" id="navbarNotifList">
+                                {% for notif in header_recent_notifications %}
+                                    <a href="{% if notif.link_url %}{{ notif.link_url }}{% else %}{% url 'notifications:list' %}{% endif %}" class="block px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors {% if not notif.is_read %}bg-brand-50/40 dark:bg-brand-950/20{% endif %}">
+                                        <div class="flex items-center justify-between">
+                                            <p class="font-bold text-xs text-slate-900 dark:text-white truncate">{{ notif.title }}</p>
+                                            <span class="text-[10px] text-slate-400 font-mono">{{ notif.created_at|date:"M d" }}</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ notif.message }}</p>
+                                    </a>
+                                {% empty %}
+                                    <div class="px-4 py-6 text-center text-xs text-slate-400">
+                                        No recent notifications.
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="px-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+                                <a href="{% url 'notifications:list' %}" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                                    Open Notification Center &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Dropdown or Admin Pill -->
+                    {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'dashboard:overview' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-bold ring-1 ring-purple-300 dark:ring-purple-800 hover:bg-purple-200 transition-colors">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                            <span>Admin Center</span>
+                        </a>
+                    {% endif %}
+                    
+                    <div class="relative group">
+                        <button type="button" class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-500 to-hope-500 text-white font-bold flex items-center justify-center text-xs">
+                                {{ user.username|make_list|first|upper }}
+                            </div>
+                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 hidden lg:inline">{{ user.username }}</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </button>
+                        <div class="absolute right-0 mt-1 w-48 py-2 bg-white dark:bg-slate-900 rounded-2xl shadow-xl ring-1 ring-slate-200 dark:ring-slate-800 hidden group-hover:block z-50">
+                            <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
+                                <p class="text-xs text-slate-500">Signed in as</p>
+                                <p class="text-sm font-semibold text-slate-800 dark:text-white truncate">{{ user.username }}</p>
+                            </div>
+                            <a href="{% url 'accounts:portal' %}" class="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                <i data-lucide="user-circle" class="w-4 h-4 text-hope-500"></i>
+                                Member Portal
+                            </a>
+                            <a href="{% url 'accounts:my_donations' %}" class="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                <i data-lucide="heart" class="w-4 h-4 text-emerald-500"></i>
+                                My Donations
+                            </a>
+                            <a href="{% url 'accounts:portal' %}?tab=profile" class="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+                                My Profile
+                            </a>
+                            {% if user.is_staff or user.is_superuser %}
+                                <a href="{% url 'dashboard:overview' %}" class="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-brand-500"></i>
+                                    Command Dashboard
+                                </a>
+                            {% endif %}
+                            <form method="post" action="{% url 'accounts:logout' %}" class="block w-full">
+                                {% csrf_token %}
+                                <button type="submit" data-no-loading="true" class="w-full flex items-center gap-2 px-4 py-2 text-left text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30">
+                                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                                    <span>Sign Out</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- Auth Links -->
+                    <div class="hidden sm:flex items-center gap-2">
+                        <a href="{% url 'accounts:login' %}" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            Sign In
+                        </a>
+                        <a href="{% url 'accounts:register' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-brand-500 to-amber-500 text-white shadow-sm shadow-brand-500/25 hover:from-brand-600 hover:to-amber-600 hover:shadow-glow transition-all duration-200">
+                            <span>Join Us</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                {% endif %}
+
+                <!-- Mobile Menu Button -->
+                <button type="button" id="mobileMenuBtn" aria-label="Toggle Navigation Menu" class="md:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <i data-lucide="menu" id="menuOpenIcon" class="w-5 h-5"></i>
+                    <i data-lucide="x" id="menuCloseIcon" class="w-5 h-5 hidden"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Drawer / Menu -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1">
+        <a href="{% url 'home' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'home' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            Home
+        </a>
+        <a href="{% url 'about' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'about' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="info" class="w-5 h-5"></i>
+            About Us
+        </a>
+        <a href="{% url 'programs' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'programs' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+            Programs & Sessions
+        </a>
+        <a href="{% url 'volunteers:list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if 'volunteer' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            Volunteer & Mentor
+        </a>
+        <a href="{% url 'partnerships:list' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if 'partner' in request.resolver_match.url_name %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
+            Partnerships & Proposals
+        </a>
+        <a href="{% url 'donate' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/40">
+            <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+            Donate Online / M-Pesa
+        </a>
+        <a href="{% url 'gallery' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'gallery' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="images" class="w-5 h-5"></i>
+            Media Gallery
+        </a>
+        <a href="{% url 'news' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'news' or request.resolver_match.url_name == 'story_list' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="newspaper" class="w-5 h-5"></i>
+            Stories & News
+        </a>
+        <a href="{% url 'contact' %}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold {% if request.resolver_match.url_name == 'contact' %}text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/40{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+            <i data-lucide="mail" class="w-5 h-5"></i>
+            Contact Us
+        </a>
+
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            {% if user.is_authenticated %}
+                <a href="{% url 'accounts:portal' %}" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-brand-500 text-white font-bold text-sm">
+                    <i data-lucide="user-circle" class="w-4 h-4"></i>
+                    Member Portal
+                </a>
+                <a href="{% url 'accounts:my_donations' %}" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">
+                    <i data-lucide="heart" class="w-4 h-4"></i>
+                    My Donations
+                </a>
+                {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'dashboard:overview' %}" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-purple-600 text-white font-bold text-sm">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Admin Command Center
+                    </a>
+                {% endif %}
+                <form method="post" action="{% url 'accounts:logout' %}" class="w-full">
+                    {% csrf_token %}
+                    <button type="submit" data-no-loading="true" class="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold text-sm">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="block text-center w-full py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm">
+                    Sign In
+                </a>
+                <a href="{% url 'accounts:register' %}" class="block text-center w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-md">
+                    Create an Account
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<script>
+    (function() {
+        var menuBtn = document.getElementById('mobileMenuBtn');
+        var mobileMenu = document.getElementById('mobileMenu');
+        var openIcon = document.getElementById('menuOpenIcon');
+        var closeIcon = document.getElementById('menuCloseIcon');
+        if (menuBtn && mobileMenu) {
+            menuBtn.addEventListener('click', function() {
+                var isHidden = mobileMenu.classList.contains('hidden');
+                if (isHidden) {
+                    mobileMenu.classList.remove('hidden');
+                    if (openIcon) openIcon.classList.add('hidden');
+                    if (closeIcon) closeIcon.classList.remove('hidden');
+                } else {
+                    mobileMenu.classList.add('hidden');
+                    if (openIcon) openIcon.classList.remove('hidden');
+                    if (closeIcon) closeIcon.classList.add('hidden');
+                }
+            });
+        }
+    })();
+
+    {% if user.is_authenticated %}
+    (function() {
+        function pollNotificationCount() {
+            fetch("{% url 'notifications:unread_count_ajax' %}")
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    var badge = document.getElementById('navUnreadBadge');
+                    if (badge && data && typeof data.unread_count !== 'undefined') {
+                        if (data.unread_count > 0) {
+                            badge.textContent = data.unread_count;
+                            badge.classList.remove('hidden');
+                        } else {
+                            badge.classList.add('hidden');
+                        }
+                    }
+                })
+                .catch(function() {});
+        }
+        setInterval(pollNotificationCount, 30000);
+    })();
+    {% endif %}
+</script>

@@ -1,0 +1,9 @@
+{# Honeypot input: invisible to people, tempting to bots. Server rejects the form if it is filled. #}
+<div class="hidden" aria-hidden="true">
+    <label for="{{ form.website.id_for_label }}">Leave this field empty</label>
+    {{ form.website }}
+</div>
+{% if form.non_field_errors %}
+<div class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200" role="alert">{{ form.non_field_errors }}</div>
+{% endif %}
+

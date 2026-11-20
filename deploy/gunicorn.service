@@ -1,0 +1,20 @@
+[Unit]
+Description=Beacons of Hope Gunicorn Daemon
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/bohn
+EnvironmentFile=/var/www/bohn/.env
+ExecStart=/var/www/bohn/.venv/bin/gunicorn beacons_project.wsgi:application \
+    --workers 3 \
+    --bind 127.0.0.1:8000 \
+    --timeout 120 \
+    --access-logfile /var/www/bohn/logs/gunicorn-access.log \
+    --error-logfile /var/www/bohn/logs/gunicorn-error.log
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,163 @@
+<script>
+(function () {
+    if (window.__bohnComboboxInit) return;
+    window.__bohnComboboxInit = true;
+
+    function getParts(box) {
+        return {
+            input: box.querySelector('[data-combobox-input]'),
+            menu: box.querySelector('[data-combobox-menu]'),
+            options: Array.from(box.querySelectorAll('[data-combobox-option]')),
+            createHint: box.querySelector('[data-combobox-create-hint]'),
+            createLabel: box.querySelector('[data-combobox-create-label]')
+        };
+    }
+
+    function filterMenu(box, showAll) {
+        var parts = getParts(box);
+        if (!parts.input || !parts.menu) return;
+        var q = showAll ? '' : (parts.input.value || '').trim().toLowerCase();
+        var raw = (parts.input.value || '').trim();
+        var exactMatch = false;
+        var visibleCount = 0;
+
+        parts.options.forEach(function (btn) {
+            var val = btn.getAttribute('data-combobox-option') || '';
+            var valLow = val.toLowerCase();
+            if (raw && valLow === raw.toLowerCase()) exactMatch = true;
+            btn.classList.remove('bg-brand-100', 'dark:bg-brand-900/60');
+            if (!q || valLow.indexOf(q) !== -1) {
+                btn.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                btn.classList.add('hidden');
+            }
+        });
+
+        if (parts.createHint && parts.createLabel) {
+            if (raw && !exactMatch) {
+                parts.createLabel.textContent = '"' + raw + '"';
+                parts.createHint.classList.remove('hidden');
+            } else {
+                parts.createHint.classList.add('hidden');
+            }
+        }
+
+        if (visibleCount > 0 || (raw && !exactMatch)) {
+            parts.menu.classList.remove('hidden');
+            parts.input.setAttribute('aria-expanded', 'true');
+        } else {
+            parts.menu.classList.add('hidden');
+            parts.input.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function closeMenu(box) {
+        var parts = getParts(box);
+        if (parts.menu) parts.menu.classList.add('hidden');
+        if (parts.input) parts.input.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeAll(exceptBox) {
+        document.querySelectorAll('[data-bohn-combobox]').forEach(function (b) {
+            if (b !== exceptBox) closeMenu(b);
+        });
+    }
+
+    document.addEventListener('focusin', function (e) {
+        var box = e.target.closest && e.target.closest('[data-bohn-combobox]');
+        if (box && e.target.matches('[data-combobox-input]')) {
+            closeAll(box);
+            filterMenu(box, true);
+        } else if (!box) {
+            closeAll(null);
+        }
+    });
+
+    document.addEventListener('input', function (e) {
+        var box = e.target.closest && e.target.closest('[data-bohn-combobox]');
+        if (box && e.target.matches('[data-combobox-input]')) {
+            filterMenu(box, false);
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        var toggle = e.target.closest && e.target.closest('[data-combobox-toggle]');
+        if (toggle) {
+            var box = toggle.closest('[data-bohn-combobox]');
+            var parts = getParts(box);
+            var isOpen = parts.menu && !parts.menu.classList.contains('hidden');
+            closeAll(box);
+            if (isOpen) {
+                closeMenu(box);
+            } else {
+                filterMenu(box, true);
+                if (parts.input) parts.input.focus();
+            }
+            return;
+        }
+
+        var optBtn = e.target.closest && e.target.closest('[data-combobox-option]');
+        if (optBtn) {
+            var box = optBtn.closest('[data-bohn-combobox]');
+            var parts = getParts(box);
+            if (parts.input) {
+                parts.input.value = optBtn.getAttribute('data-combobox-option') || '';
+                parts.input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            closeMenu(box);
+            return;
+        }
+
+        var createHint = e.target.closest && e.target.closest('[data-combobox-create-hint]');
+        if (createHint) {
+            var box = createHint.closest('[data-bohn-combobox]');
+            closeMenu(box);
+            return;
+        }
+
+        if (!e.target.closest('[data-bohn-combobox]')) {
+            closeAll(null);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        var box = e.target.closest && e.target.closest('[data-bohn-combobox]');
+        if (!box) return;
+        var parts = getParts(box);
+        if (!parts.menu || parts.menu.classList.contains('hidden')) {
+            if (e.key === 'ArrowDown') {
+                filterMenu(box, true);
+                e.preventDefault();
+            }
+            return;
+        }
+        var visible = parts.options.filter(function (o) { return !o.classList.contains('hidden'); });
+        if (e.key === 'Escape') {
+            closeMenu(box);
+            e.preventDefault();
+            return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!visible.length) return;
+            var curIdx = visible.findIndex(function (o) { return o.classList.contains('bg-brand-100'); });
+            visible.forEach(function (o) { o.classList.remove('bg-brand-100', 'dark:bg-brand-900/60'); });
+            var nextIdx = e.key === 'ArrowDown'
+                ? (curIdx + 1) % visible.length
+                : (curIdx <= 0 ? visible.length - 1 : curIdx - 1);
+            visible[nextIdx].classList.add('bg-brand-100', 'dark:bg-brand-900/60');
+            visible[nextIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            var highlighted = visible.find(function (o) { return o.classList.contains('bg-brand-100'); });
+            if (highlighted) {
+                e.preventDefault();
+                parts.input.value = highlighted.getAttribute('data-combobox-option') || '';
+                closeMenu(box);
+            } else {
+                closeMenu(box);
+            }
+        }
+    });
+})();
+</script>

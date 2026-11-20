@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Monthly Support — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="py-14 sm:py-20 bg-slate-50 dark:bg-slate-950 transition-colors min-h-[75vh]">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider {% if plan.status == 'active' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300{% elif plan.status == 'paused' %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% else %}bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">
+                        Monthly Plan &bull; {{ plan.get_status_display }}
+                    </span>
+                    <h1 class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
+                        {{ plan.currency }} {{ plan.amount|floatformat:2 }} / Month
+                    </h1>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Supporter: <strong>{{ plan.donor_name }}</strong> ({{ plan.donor_email }})
+                        {% if plan.dedicated_program %} &bull; Program: {{ plan.dedicated_program.title }}{% endif %}
+                    </p>
+                </div>
+                <div class="text-left sm:text-right text-xs text-slate-500 space-y-1">
+                    <p>Next Reminder Date: <strong class="text-slate-900 dark:text-white">{{ plan.next_due_date|date:"M d, Y" }}</strong></p>
+                    {% if plan.last_paid_at %}
+                        <p>Last Confirmed Gift: <strong class="text-emerald-600">{{ plan.last_paid_at|date:"M d, Y" }}</strong></p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong>PIN-Verified Giving Guarantee:</strong> Safaricom M-Pesa never charges your phone automatically in the background. Whenever you wish to fulfill this monthly pledge, click <em>Send M-Pesa Prompt Now</em> to authorize directly with your PIN.
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap items-center gap-3">
+                {% if plan.status == 'active' and plan.payment_method == 'mpesa' %}
+                    <form method="POST" class="flex flex-wrap items-center gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="pay_now">
+                        <input type="text" name="mpesa_phone" value="{{ plan.mpesa_phone }}" placeholder="2547XXXXXXXX" class="w-40 px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white">
+                        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors">
+                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                            <span>Send M-Pesa Prompt Now</span>
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if plan.status == 'active' %}
+                    <form method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="pause">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-bold text-xs hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors">
+                            Pause Reminders
+                        </button>
+                    </form>
+                {% elif plan.status == 'paused' %}
+                    <form method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="resume">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors">
+                            Resume Plan
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if plan.status != 'cancelled' %}
+                    <form method="POST" onsubmit="return confirm('Cancel this monthly giving reminder plan?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="cancel">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 font-bold text-xs hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                            Cancel Plan
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <!-- Linked History -->
+            <div class="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <h2 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Contribution History</h2>
+                {% if history %}
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                        {% for item in history %}
+                            <div class="p-4 flex items-center justify-between text-xs">
+                                <div>
+                                    <span class="font-mono font-bold text-slate-900 dark:text-white">{{ item.transaction_reference }}</span>
+                                    <p class="text-slate-500">{{ item.created_at|date:"M d, Y H:i" }} &bull; {{ item.currency }} {{ item.amount|floatformat:2 }}</p>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {% if item.status == 'completed' %}bg-emerald-100 text-emerald-700{% elif item.status == 'failed' %}bg-red-100 text-red-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+                                        {{ item.get_status_display }}
+                                    </span>
+                                    <a href="{% url 'donations:receipt' reference=item.transaction_reference %}" class="font-bold text-brand-600 hover:underline">View</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-xs text-slate-400 italic">No completed instalments recorded for this plan yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

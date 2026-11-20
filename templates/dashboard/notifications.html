@@ -1,0 +1,494 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Inbound Inquiries & Broadcast Alerts — Admin Command Center{% endblock %}
+{% block page_title %}Inbound Inbox & Alert Feeds{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+                    Community Communications
+                </span>
+                {% if unread_count > 0 %}
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white animate-pulse">
+                        {{ unread_count }} unread inquiry
+                    </span>
+                {% endif %}
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Contact Messages & In-App Broadcasts
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Manage incoming visitor inquiries, reply directly by email, and broadcast instant real-time alerts across member navigation bars.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button type="button" onclick="document.getElementById('broadcastModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                <i data-lucide="megaphone" class="w-4 h-4"></i>
+                <span>Publish Broadcast</span>
+            </button>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="mark_all_read">
+                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-colors">
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    <span>Mark Alerts Read</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. INBOX SPLIT VIEW (MESSAGES) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Messages Directory Column (5 cols) -->
+        <div class="lg:col-span-5 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <a href="?inbox_filter=active" class="px-3 py-1 rounded-lg text-xs font-bold transition-colors {% if inbox_filter == 'active' %}bg-brand-500 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                        Active
+                    </a>
+                    <a href="?inbox_filter=unread" class="px-3 py-1 rounded-lg text-xs font-bold transition-colors {% if inbox_filter == 'unread' %}bg-brand-500 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                        Unread
+                    </a>
+                    <a href="?inbox_filter=archived" class="px-3 py-1 rounded-lg text-xs font-bold transition-colors {% if inbox_filter == 'archived' %}bg-brand-500 text-white{% else %}text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">
+                        Archived
+                    </a>
+                </div>
+                <span class="text-xs text-slate-400 font-mono">{{ messages_list|length }} messages</span>
+            </div>
+
+            <div class="space-y-2 max-h-[620px] overflow-y-auto">
+                {% for msg in messages_list %}
+                    <a href="?msg={{ msg.id }}&inbox_filter={{ inbox_filter }}" class="block p-4 rounded-2xl transition-all border {% if selected_message.id == msg.id %}bg-brand-500/10 border-brand-500/40 shadow-sm{% elif not msg.is_read %}bg-amber-500/5 hover:bg-amber-500/10 border-amber-500/30{% else %}hover:bg-slate-50 dark:hover:bg-slate-800/50 border-slate-100 dark:border-slate-800{% endif %}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                                {% if not msg.is_read %}
+                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                {% endif %}
+                                {{ msg.name }}
+                            </span>
+                            <span class="text-[10px] text-slate-400 font-mono">{{ msg.created_at|date:"M d, H:i" }}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate mt-1">{{ msg.subject }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ msg.message }}</p>
+                        
+                        <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/60 text-[10px]">
+                            <span class="text-slate-400 truncate">{{ msg.email }}</span>
+                            {% if msg.replied_at %}
+                                <span class="px-2 py-0.5 rounded-full font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Replied</span>
+                            {% endif %}
+                        </div>
+                    </a>
+                {% empty %}
+                    <div class="py-16 text-center text-slate-400 space-y-2">
+                        <i data-lucide="inbox" class="w-8 h-8 mx-auto opacity-40"></i>
+                        <p class="text-xs">No inquiries matching filter.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Selected Message Reader & Reply Composer (7 cols) -->
+        <div class="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            {% if selected_message %}
+                <div class="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-5">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                                Inbound Inquiry #{{ selected_message.id }}
+                            </span>
+                            {% if selected_message.is_archived %}
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Archived</span>
+                            {% endif %}
+                        </div>
+                        <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white mt-2">
+                            {{ selected_message.subject }}
+                        </h2>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2">
+                            <span>From: <strong class="text-slate-800 dark:text-white">{{ selected_message.name }}</strong> &lt;{{ selected_message.email }}&gt;</span>
+                            {% if selected_message.phone %}
+                                <span>• Phone: {{ selected_message.phone }}</span>
+                            {% endif %}
+                            <span>• Received: {{ selected_message.created_at|date:"F d, Y • H:i" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Actions: Edit / Archive / Delete -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        {% if can_edit_general %}
+                        <button type="button"
+                            onclick="document.getElementById('editContactMsgModal').classList.remove('hidden')"
+                            class="p-2 rounded-xl text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/50 transition-colors"
+                            title="Edit Inquiry">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </button>
+                        {% endif %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_archive">
+                            <input type="hidden" name="contact_id" value="{{ selected_message.id }}">
+                            <button type="submit" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="{% if selected_message.is_archived %}Unarchive{% else %}Archive{% endif %}">
+                                <i data-lucide="archive" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                        {% if can_delete_general %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_message">
+                            <input type="hidden" name="message_id" value="{{ selected_message.id }}">
+                            <button type="submit" onclick="return confirm('Delete this inquiry from \'{{ selected_message.name|escapejs }}\' permanently?');" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors" title="Delete Inquiry">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Message Body -->
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                    {{ selected_message.message }}
+                </div>
+
+                <!-- Previous Reply Notice (if replied) -->
+                {% if selected_message.replied_at %}
+                    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 font-bold">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                Replied on {{ selected_message.replied_at|date:"F d, Y • H:i" }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-emerald-900 dark:text-emerald-200 whitespace-pre-line">
+                            {{ selected_message.replied_message }}
+                        </p>
+                    </div>
+                {% endif %}
+
+                <!-- Direct In-Dashboard Email Reply Form -->
+                <div class="p-6 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
+                    <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="reply" class="w-4 h-4 text-brand-500"></i>
+                        Send Direct Email Response to {{ selected_message.email }}
+                    </h3>
+
+                    <form method="post" class="space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reply_inquiry">
+                        <input type="hidden" name="contact_id" value="{{ selected_message.id }}">
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Subject</label>
+                            <input type="text" name="reply_subject" value="Re: {{ selected_message.subject }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Reply Message</label>
+                            <textarea name="reply_text" rows="5" required placeholder="Dear {{ selected_message.name }},&#10;&#10;Thank you for reaching out to Beacons of Hope..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-sans"></textarea>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2">
+                            <span class="text-[11px] text-slate-400">Delivered via the active SMTP gateway with branded signature.</span>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors flex items-center gap-2">
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                <span>Send Email Response</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            {% else %}
+                <div class="py-28 text-center text-slate-400 space-y-3">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
+                        <i data-lucide="mail" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="font-heading font-bold text-base text-slate-700 dark:text-slate-300">Select an Inquiry to Inspect</h3>
+                    <p class="text-xs text-slate-400 max-w-sm mx-auto">
+                        Choose any visitor message from the left directory to read full details and dispatch an instant email response.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- 2. ADMINISTRATIVE REAL-TIME ALERTS STREAM -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+                <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-4 h-4 text-brand-500"></i>
+                    Live Operational Alerts Feed
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Manage, edit, or delete single, selected, read, or all notifications across the system.</p>
+            </div>
+            {% if can_delete_general %}
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="post" action="{% url 'dashboard:notifications_manage' %}" onsubmit="return confirm('Delete all read notifications?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="notif_action" value="delete_all_read">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-xs">
+                        Delete All Read
+                    </button>
+                </form>
+                {% if is_super_admin %}
+                <form method="post" action="{% url 'dashboard:notifications_manage' %}" onsubmit="return confirm('Clear ALL notifications across all users?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="notif_action" value="delete_all">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">
+                        Clear All Alerts
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'dashboard:notifications_manage' %}">
+            {% csrf_token %}
+            <input type="hidden" name="notif_action" value="delete_selected">
+            {% if can_delete_general and notifications %}
+            <div class="mb-3 flex items-center justify-between text-xs">
+                <label class="inline-flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input type="checkbox" onclick="document.querySelectorAll('.notif-cb').forEach(cb => cb.checked = this.checked);" class="rounded">
+                    <span>Select all visible notifications</span>
+                </label>
+                <button type="submit" onclick="return confirm('Delete all selected notifications?');" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-bold">
+                    Delete Selected
+                </button>
+            </div>
+            {% endif %}
+
+            <div class="space-y-2.5">
+                {% for note in notifications %}
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 min-w-0">
+                            {% if can_delete_general %}
+                            <input type="checkbox" name="selected_notifications" value="{{ note.id }}" class="notif-cb rounded shrink-0">
+                            {% endif %}
+                            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 
+                                {% if note.notification_type == 'urgent' %}bg-red-100 text-red-600
+                                {% elif note.notification_type == 'warning' %}bg-amber-100 text-amber-600
+                                {% elif note.notification_type == 'success' %}bg-emerald-100 text-emerald-600
+                                {% else %}bg-brand-100 text-brand-600{% endif %}">
+                                <i data-lucide="bell" class="w-4 h-4"></i>
+                            </div>
+                            <div class="truncate">
+                                <p class="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                    {{ note.title }}
+                                    {% if note.is_read %}<span class="ml-1 text-[10px] font-normal text-slate-400">(Read)</span>{% endif %}
+                                </p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ note.message }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[10px] text-slate-400 font-mono">{{ note.created_at|date:"M d, H:i" }}</span>
+                            {% if note.link_url %}
+                                <a href="{{ note.link_url }}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 hover:text-brand-500">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                </a>
+                            {% endif %}
+                            {% if can_edit_general %}
+                                <button type="button"
+                                        onclick="openEditNotifModal('{{ note.id }}', '{{ note.title|escapejs }}', '{{ note.message|escapejs }}', '{{ note.link_url|escapejs }}', '{{ note.notification_type }}')"
+                                        class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold">
+                                    Edit
+                                </button>
+                            {% endif %}
+                            {% if can_delete_general %}
+                                <button type="button"
+                                        onclick="deleteSingleNotif('{{ note.id }}', '{{ note.title|escapejs }}')"
+                                        class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                                    Delete
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400 py-6 text-center">No operational alerts recorded.</p>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+
+    <form id="singleNotifDeleteForm" method="post" action="{% url 'dashboard:notifications_manage' %}" class="hidden">
+        {% csrf_token %}
+        <input type="hidden" name="notif_action" value="delete_single">
+        <input type="hidden" name="notification_id" id="singleNotifDeleteId" value="">
+    </form>
+
+    <!-- Edit Notification Modal -->
+    <div id="editNotifModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full my-auto border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Notification</h3>
+                <button type="button" onclick="document.getElementById('editNotifModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white" aria-label="Close modal">✕</button>
+            </div>
+            <form method="post" action="{% url 'dashboard:notifications_manage' %}" class="flex flex-col flex-1 min-h-0 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="notif_action" value="edit_notification">
+                <input type="hidden" name="notification_id" id="editNotifId">
+                <div class="px-6 py-5 space-y-3 overflow-y-auto flex-1">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Title</label>
+                        <input type="text" name="title" id="editNotifTitle" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Message</label>
+                        <textarea name="message" id="editNotifMessage" rows="3" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                            <select name="notification_type" id="editNotifType" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                                <option value="info">Info</option>
+                                <option value="success">Success</option>
+                                <option value="warning">Warning</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Link URL</label>
+                            <input type="text" name="link_url" id="editNotifLink" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                    <button type="button" onclick="document.getElementById('editNotifModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+    function deleteSingleNotif(id, title) {
+        if (confirm('Delete notification "' + title + '"?')) {
+            document.getElementById('singleNotifDeleteId').value = id;
+            document.getElementById('singleNotifDeleteForm').submit();
+        }
+    }
+    function openEditNotifModal(id, title, msg, link, ntype) {
+        document.getElementById('editNotifId').value = id;
+        document.getElementById('editNotifTitle').value = title;
+        document.getElementById('editNotifMessage').value = msg;
+        document.getElementById('editNotifLink').value = link;
+        document.getElementById('editNotifType').value = ntype;
+        document.getElementById('editNotifModal').classList.remove('hidden');
+    }
+    </script>
+</div>
+
+<!-- BROADCAST MODAL -->
+<div id="broadcastModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full my-auto border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="megaphone" class="w-5 h-5 text-brand-500"></i>
+                Publish Real-Time Broadcast
+            </h3>
+            <button type="button" onclick="document.getElementById('broadcastModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_broadcast">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Audience</label>
+                        <select name="target_role" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="">All Community Members & Visitors</option>
+                            <option value="user">Registered General Members</option>
+                            <option value="admin">Administrators Only</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Alert Category</label>
+                        <select name="notification_type" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="info">Information (Standard Notice)</option>
+                            <option value="success">Success / Milestone Achievement</option>
+                            <option value="warning">Warning / Action Required</option>
+                            <option value="urgent">Urgent Operational Alert</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Broadcast Title *</label>
+                    <input type="text" name="title" required placeholder="e.g. Scheduled System Maintenance or New Intake" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Message Content *</label>
+                    <textarea name="message" rows="4" required placeholder="Describe the announcement..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Action Link URL (Optional)</label>
+                    <input type="text" name="link_url" placeholder="/programs/ or /gallery/" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <label class="flex items-center gap-2 cursor-pointer p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                    <input type="checkbox" name="also_email" class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500">
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Also send email copy to matching approved accounts</span>
+                </label>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-3 shrink-0">
+                <button type="button" onclick="document.getElementById('broadcastModal').classList.add('hidden')" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">Cancel</button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md">Publish Broadcast</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if selected_message and can_edit_general %}
+<!-- EDIT CONTACT MESSAGE MODAL -->
+<div id="editContactMsgModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full my-auto border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Contact Inquiry #{{ selected_message.id }}</h3>
+            <button type="button" onclick="document.getElementById('editContactMsgModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white" aria-label="Close modal">✕</button>
+        </div>
+        <form method="post" action="{% url 'dashboard:notifications_manage' %}" class="flex flex-col flex-1 min-h-0 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="notif_action" value="edit_contact_message">
+            <input type="hidden" name="message_id" value="{{ selected_message.id }}">
+            <div class="px-6 py-5 space-y-3 overflow-y-auto flex-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sender Name</label>
+                        <input type="text" name="name" value="{{ selected_message.name }}" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sender Email</label>
+                        <input type="email" name="email" value="{{ selected_message.email }}" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Subject</label>
+                    <input type="text" name="subject" value="{{ selected_message.subject }}" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Message</label>
+                    <textarea name="message" rows="4" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">{{ selected_message.message }}</textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editContactMsgModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

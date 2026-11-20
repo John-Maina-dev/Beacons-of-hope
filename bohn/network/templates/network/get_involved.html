@@ -1,0 +1,81 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Get Involved | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-14 text-white">
+    <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Get involved</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">Lend your skills, equipment or voice</h1>
+        <p class="mt-4 text-lg text-emerald-50">Volunteer in Kisii, bring a university cohort, donate computers or farm equipment, or partner with us on a larger project.</p>
+    </div>
+</section>
+
+<section class="mx-auto max-w-3xl px-4 py-12 sm:px-6" x-data="{ tab: '{{ active_tab|escapejs }}' }">
+    <div class="grid grid-cols-2 gap-2 rounded-full bg-slate-100 p-1.5" role="tablist">
+        <button type="button" role="tab" :aria-selected="(tab === 'volunteer').toString()" @click="tab = 'volunteer'" :class="tab === 'volunteer' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600 hover:text-emerald-800'" class="rounded-full px-4 py-3 text-sm font-extrabold transition">Volunteer / Intern</button>
+        <button type="button" role="tab" :aria-selected="(tab === 'partner').toString()" @click="tab = 'partner'" :class="tab === 'partner' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600 hover:text-emerald-800'" class="rounded-full px-4 py-3 text-sm font-extrabold transition">Partner / Sponsor</button>
+    </div>
+
+    <!-- Volunteer -->
+    <div x-show="tab === 'volunteer'" role="tabpanel" class="mt-8">
+        <form method="post" enctype="multipart/form-data" class="space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-10" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="volunteer">
+            {% with form=volunteer_form %}
+            {% include 'network/_form_extras.html' %}
+            <div>
+                <h2 class="font-display text-2xl font-bold text-slate-900">Volunteer application</h2>
+                <p class="mt-1 text-sm text-slate-600">International volunteers, tourists and university interns are all welcome. We help with local orientation and can arrange accommodation.</p>
+            </div>
+            {% include 'network/_field.html' with field=form.full_name %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.email %}
+                {% include 'network/_field.html' with field=form.phone %}
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.country_of_origin %}
+                {% include 'network/_field.html' with field=form.applicant_type %}
+            </div>
+            {% include 'network/_field.html' with field=form.area_of_interest %}
+            {% include 'network/_field.html' with field=form.skills_summary %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.available_start_date %}
+                {% include 'network/_field.html' with field=form.available_end_date %}
+            </div>
+            {% include 'network/_field.html' with field=form.needs_accommodation %}
+            {% include 'network/_field.html' with field=form.cv_file %}
+            <button type="submit" class="w-full rounded-full bg-emerald-800 px-8 py-4 text-base font-extrabold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">Submit volunteer application</button>
+            {% endwith %}
+        </form>
+    </div>
+
+    <!-- Partner -->
+    <div x-show="tab === 'partner'" x-cloak role="tabpanel" class="mt-8">
+        <form method="post" class="space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-10" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="partner">
+            {% with form=partner_form %}
+            {% include 'network/_form_extras.html' %}
+            <div>
+                <h2 class="font-display text-2xl font-bold text-slate-900">Partnership inquiry</h2>
+                <p class="mt-1 text-sm text-slate-600">Sponsor a project, donate laptops or farm equipment, collaborate strategically or fund a grant.</p>
+            </div>
+            {% include 'network/_field.html' with field=form.organization_name %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.contact_person %}
+                {% include 'network/_field.html' with field=form.email %}
+            </div>
+            {% include 'network/_field.html' with field=form.phone %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.org_type %}
+                {% include 'network/_field.html' with field=form.support_type %}
+            </div>
+            {% include 'network/_field.html' with field=form.equipment_or_proposal_details %}
+            <button type="submit" class="w-full rounded-full bg-amber-500 px-8 py-4 text-base font-extrabold text-slate-900 hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2">Send partnership inquiry</button>
+            {% endwith %}
+        </form>
+    </div>
+</section>
+{% endblock %}
+

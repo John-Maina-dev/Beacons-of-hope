@@ -1,0 +1,168 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Gallery & Media Collections — Admin Command Center{% endblock %}
+{% block page_title %}Gallery & Albums Management{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Gallery & Sessions Command Center
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Organize community chronicles into albums, upload unlimited high-resolution photos and videos, and control member access.
+            </p>
+        </div>
+        <button type="button" onclick="openAlbumModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span>Create New Album</span>
+        </button>
+    </div>
+
+    <!-- Albums Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for album in albums %}
+            <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col group hover:border-brand-500 transition-all">
+                <!-- Cover Image Container -->
+                <div class="h-48 relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    {% if album.cover_image %}
+                        <img src="{{ album.cover_url }}" alt="{{ album.title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    {% else %}
+                        <div class="w-full h-full flex flex-col items-center justify-center text-slate-400">
+                            <i data-lucide="image" class="w-10 h-10 stroke-[1.5]"></i>
+                            <span class="text-xs mt-1">No cover set</span>
+                        </div>
+                    {% endif %}
+                    <!-- Visibility Badge -->
+                    <div class="absolute top-3 left-3">
+                        {% if album.visibility == 'public' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/90 backdrop-blur-md text-white text-[10px] font-bold shadow-sm">
+                                <i data-lucide="globe" class="w-3 h-3"></i> Public
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-600/90 backdrop-blur-md text-white text-[10px] font-bold shadow-sm">
+                                <i data-lucide="lock" class="w-3 h-3"></i> Members Only
+                            </span>
+                        {% endif %}
+                    </div>
+                    <!-- Media Counter -->
+                    <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>{{ album.media_count }} items</span>
+                    </div>
+                </div>
+
+                <!-- Album Details -->
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                            <span>{{ album.date|date:"F Y" }}</span>
+                            <span>{{ album.location }}</span>
+                        </div>
+                        <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                            {{ album.title }}
+                        </h3>
+                        {% if album.description %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1">
+                                {{ album.description }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <a href="{% url 'gallery:album_detail' album.slug %}" target="_blank" class="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center gap-1">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>View Public</span>
+                        </a>
+                        <a href="{% url 'dashboard:album_manage' album.id %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            <span>Manage Media</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-span-full p-12 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <i data-lucide="image" class="w-12 h-12 text-slate-300 mx-auto mb-2"></i>
+                <h3 class="font-heading font-bold text-slate-700 dark:text-slate-200">No Albums Created Yet</h3>
+                <p class="text-xs text-slate-400 mt-1">Click "Create New Album" above to launch your first session.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal: Create New Album -->
+<div id="albumModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Create New Visual Album</h3>
+            <button type="button" onclick="closeAlbumModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_album">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Album Title *</label>
+                    <input type="text" name="title" required placeholder="e.g. Vocational Graduation 2024" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Session Date</label>
+                        <input type="date" name="date" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Location</label>
+                        <input type="text" name="location" value="Kisii, Kenya" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Visibility Access Gate</label>
+                    <select name="visibility" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        <option value="public">Public — Accessible to all community visitors</option>
+                        <option value="members_only">Members Only — Verified approved accounts only</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Session Description</label>
+                    <textarea name="description" rows="3" placeholder="Context, cohort achievements, workshop focus..." class="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cover Image</label>
+                    <input type="file" name="cover_image" accept="image/*" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-slate-200 dark:file:bg-slate-700 dark:file:text-slate-200 file:text-xs">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeAlbumModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Create & Upload</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAlbumModal() {
+        const m = document.getElementById('albumModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    function closeAlbumModal() {
+        const m = document.getElementById('albumModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+</script>
+{% endblock %}
+

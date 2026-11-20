@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Beacons of Hope{% endblock %}</title>
+    <meta name="description" content="Beacons of Hope shares inspiring and uplifting stories, resources, and community support.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                        serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-amber-50/40 text-slate-700 antialiased">
+
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
+        <nav class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="{% url 'home' %}" class="flex items-center gap-2 group">
+                    <span class="flex items-center justify-center h-9 w-9 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 shadow-md shadow-amber-200">
+                        <svg class="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6L12 2zm6 12l.9 2.6L21.5 17l-2.6.9L18 20.5l-.9-2.6L14.5 17l2.6-.4L18 14zM6 15l.7 1.9 1.9.7-1.9.7L6 20.2l-.7-1.9-1.9-.7 1.9-.7L6 15z"/>
+                        </svg>
+                    </span>
+                    <span class="text-xl font-bold font-serif text-slate-800 group-hover:text-teal-700 transition-colors">Beacons of Hope</span>
+                </a>
+
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="{% url 'home' %}" class="text-sm font-medium {% if request.resolver_match.url_name == 'home' %}text-teal-700{% else %}text-slate-600 hover:text-teal-700{% endif %} transition-colors">Home</a>
+                    <a href="{% url 'story_list' %}" class="text-sm font-medium {% if request.resolver_match.url_name == 'story_list' or request.resolver_match.url_name == 'story_detail' %}text-teal-700{% else %}text-slate-600 hover:text-teal-700{% endif %} transition-colors">Stories</a>
+                    <a href="{% url 'about' %}" class="text-sm font-medium {% if request.resolver_match.url_name == 'about' %}text-teal-700{% else %}text-slate-600 hover:text-teal-700{% endif %} transition-colors">About</a>
+                    <a href="{% url 'story_submit' %}" class="inline-flex items-center rounded-full bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 transition-colors">Share a Story</a>
+                </div>
+
+                <button id="menu-button" type="button" class="md:hidden inline-flex items-center justify-center rounded-md p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500" aria-controls="mobile-menu" aria-expanded="false">
+                    <span class="sr-only">Open main menu</span>
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="mobile-menu" class="hidden md:hidden pb-4 space-y-1">
+                <a href="{% url 'home' %}" class="block rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700">Home</a>
+                <a href="{% url 'story_list' %}" class="block rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700">Stories</a>
+                <a href="{% url 'about' %}" class="block rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700">About</a>
+                <a href="{% url 'story_submit' %}" class="block rounded-md bg-amber-500 px-3 py-2 text-center text-base font-semibold text-white hover:bg-amber-600">Share a Story</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex-grow">
+        {% if messages %}
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+                {% for message in messages %}
+                    <div class="rounded-xl px-5 py-4 text-sm font-medium ring-1 {% if message.tags == 'error' %}bg-red-50 text-red-800 ring-red-200{% else %}bg-teal-50 text-teal-800 ring-teal-200{% endif %}" role="status">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-slate-900 text-slate-300">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid gap-8 md:grid-cols-3">
+                <div>
+                    <p class="text-xl font-bold font-serif text-white">Beacons of Hope</p>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-400">A community dedicated to sharing inspiring stories, helpful resources, and the quiet kind of support that gets people through hard days.</p>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-amber-400">Explore</p>
+                    <ul class="mt-3 space-y-2 text-sm">
+                        <li><a href="{% url 'home' %}" class="hover:text-teal-300 transition-colors">Home</a></li>
+                        <li><a href="{% url 'story_list' %}" class="hover:text-teal-300 transition-colors">All Stories</a></li>
+                        <li><a href="{% url 'about' %}" class="hover:text-teal-300 transition-colors">Our Mission</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-amber-400">Get Involved</p>
+                    <p class="mt-3 text-sm text-slate-400">Have a story that could light someone's way? We'd love to hear it.</p>
+                    <a href="{% url 'story_submit' %}" class="mt-3 inline-block text-sm font-medium text-teal-300 hover:text-teal-200">Submit your story &rarr;</a>
+                </div>
+            </div>
+            <div class="mt-10 border-t border-slate-800 pt-6 text-center text-xs text-slate-500">
+                &copy; {% now "Y" %} Beacons of Hope. Made with care for our community.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var button = document.getElementById('menu-button');
+            var menu = document.getElementById('mobile-menu');
+            button.addEventListener('click', function () {
+                var open = menu.classList.toggle('hidden') === false;
+                button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        })();
+    </script>
+</body>
+</html>
+

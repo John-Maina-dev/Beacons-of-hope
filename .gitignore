@@ -1,0 +1,37 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets (keep .env.example committed)
+.env
+.env.*
+*.env.local
+!.env.example
+
+# Database, Cache & Backups
+*.sqlite3
+db.sqlite3
+db.sqlite3-journal
+.django_cache/
+backups/
+logs/
+
+# Collected static & user-uploaded media
+staticfiles/
+media/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# OS-generated & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

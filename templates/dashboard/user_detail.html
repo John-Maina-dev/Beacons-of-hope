@@ -1,0 +1,268 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}User Details: @{{ target_user.username }} — Admin Command Center{% endblock %}
+{% block page_title %}User Account Dossier{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-6xl mx-auto">
+    <!-- Top Header & Back -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <a href="{% url 'dashboard:users' %}" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </a>
+            <div>
+                <h1 class="font-heading text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>{{ target_user.get_full_name|default:target_user.username }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300">
+                        {{ target_profile.get_role_display }}
+                    </span>
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    @{{ target_user.username }} &bull; {{ target_user.email|default:"No email" }} &bull; Joined {{ target_user.date_joined|date:"M d, Y H:i" }}
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if actor_is_super and target_user.pk != user.pk and not target_is_super %}
+                <a href="{% url 'dashboard:users_impersonate' target_user.id %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Impersonate User</span>
+                </a>
+            {% endif %}
+            {% if can_delete_people and target_user.pk != user.pk and can_edit_target and not is_last_super_target %}
+                <a href="{% url 'dashboard:users_delete' target_user.id %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete Account</span>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not can_edit_target %}
+    <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-semibold flex items-center gap-2">
+        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+        <span>Read-only mode: Only a Super Admin can modify, suspend, demote, delete, or impersonate a Super Admin account.</span>
+    </div>
+    {% endif %}
+
+    <!-- Summary KPI Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Status</p>
+            <p class="text-base font-extrabold text-slate-900 dark:text-white mt-1">{{ target_profile.get_status_display }}</p>
+            <p class="text-[11px] text-slate-500">{% if target_user.is_active %}Account Active{% else %}Account Inactive{% endif %}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Email Verification</p>
+            <p class="text-base font-extrabold mt-1 {% if target_profile.email_verified %}text-emerald-600{% else %}text-amber-600{% endif %}">
+                {% if target_profile.email_verified %}Verified{% else %}Unverified{% endif %}
+            </p>
+            <p class="text-[11px] text-slate-500">{{ target_profile.email_verified_at|date:"M d, Y H:i"|default:"Not yet verified" }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Placement</p>
+            <p class="text-base font-extrabold text-slate-900 dark:text-white mt-1">{{ target_profile.placement_badge_label }}</p>
+            <p class="text-[11px] text-slate-500">Last Login: {{ target_user.last_login|date:"M d, Y"|default:"Never" }}</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Linked Activity</p>
+            <p class="text-xs font-bold text-slate-800 dark:text-slate-200 mt-1">
+                Trainee Apps: {{ trainee_apps_count }} &bull; Volunteer Apps: {{ volunteer_apps_count }}
+            </p>
+            <p class="text-[11px] text-slate-500">Donations: {{ donations_count }}</p>
+        </div>
+    </div>
+
+    {% if can_edit_target %}
+    <form method="post" action="{% url 'dashboard:user_edit' target_user.id %}" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="_user_placement_controls" value="1">
+        <input type="hidden" name="is_active_present" value="1">
+        <input type="hidden" name="email_verified_present" value="1">
+
+        <!-- Profile & Status Form -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="user-cog" class="w-5 h-5 text-brand-500"></i>
+                <span>Account Information, Verification &amp; Placement</span>
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Username</label>
+                    <input type="text" name="username" value="{{ target_user.username }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                    <input type="email" name="email" value="{{ target_user.email }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                    <input type="text" name="phone" value="{{ target_profile.phone }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">First Name</label>
+                    <input type="text" name="first_name" value="{{ target_user.first_name }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Last Name</label>
+                    <input type="text" name="last_name" value="{{ target_user.last_name }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Approval Status</label>
+                    <select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                        {% for val, label in status_choices %}
+                            <option value="{{ val }}" {% if target_profile.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Account Type / List</label>
+                    <select name="user_type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                        {% for val, label in user_type_choices %}
+                            <option value="{{ val }}" {% if target_profile.user_type == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex flex-col justify-end gap-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" name="is_active" {% if target_user.is_active %}checked{% endif %} class="rounded text-brand-600">
+                        <span>Account Active (`is_active`)</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" name="email_verified" {% if target_profile.email_verified %}checked{% endif %} class="rounded text-emerald-600">
+                        <span>Email Verified</span>
+                    </label>
+                </div>
+                <div class="flex flex-col justify-end gap-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" name="also_volunteer" {% if target_profile.is_volunteer %}checked{% endif %} class="rounded text-brand-600">
+                        <span>Active in Volunteers list</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                        <input type="checkbox" name="also_mentor" {% if target_profile.is_mentor %}checked{% endif %} class="rounded text-brand-600">
+                        <span>Active in Mentors list</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role & Multi-Role Assignment -->
+        {% if can_manage_target_roles %}
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <input type="hidden" name="_role_controls_present" value="1">
+            <div>
+                <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="shield" class="w-5 h-5 text-brand-500"></i>
+                    <span>System &amp; Community Roles Assignment</span>
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Changing roles syncs Django Groups &amp; staff/superuser flags, updates placement lists atomically, writes an AuditLog entry, and notifies the user in-app &amp; by email.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">Primary System Role</label>
+                    <select name="role" id="detailSystemRole" onchange="toggleSuperAdminConfirm()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
+                        {% for val, label in role_choices %}
+                            {% if val != 'super_admin' or actor_is_super %}
+                                <option value="{{ val }}" {% if target_profile.role == val %}selected{% endif %}>{{ label }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+
+                    <div id="superAdminConfirmBox" class="mt-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 {% if not actor_is_super %}hidden{% endif %}">
+                        <label class="block font-bold text-amber-800 dark:text-amber-300 mb-1">
+                            Super Admin Safeguard Confirmation
+                        </label>
+                        <p class="text-[11px] text-amber-700 dark:text-amber-400 mb-2">
+                            If granting or revoking <strong>Super Admin</strong> privileges, type <code class="font-mono font-bold px-1 rounded bg-white/70 dark:bg-slate-800">CONFIRM</code> below:
+                        </p>
+                        <input type="text" name="confirm_superadmin" id="detailConfirmSuperAdmin" placeholder="Type CONFIRM only when changing Super Admin role" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-xs font-mono">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">Community Roles &amp; Custom Groups (Multi-select)</label>
+                    <div class="grid grid-cols-2 gap-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        {% for val, label in user_type_choices %}
+                        <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
+                            <input type="checkbox" name="community_roles" value="{{ val }}" {% if val in active_community_roles %}checked{% endif %} class="rounded text-brand-600">
+                            <span>{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                        {% for grp in custom_groups %}
+                        <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-indigo-700 dark:text-indigo-300">
+                            <input type="checkbox" name="community_roles" value="{{ grp.name }}" {% if grp.name in target_custom_group_names %}checked{% endif %} class="rounded text-indigo-600">
+                            <span>Group: {{ grp.name }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex justify-end gap-3">
+            <a href="{% url 'dashboard:users' %}" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">Back to Manage Users</a>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">
+                Save Changes &amp; Roles
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    <!-- Role & Placement History + Recent Audit Logs -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-brand-500"></i>
+                <span>Role &amp; Placement History</span>
+            </h3>
+            {% if target_profile.placement_history %}
+            <div class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                {% for item in target_profile.placement_history reversed %}
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between font-bold text-slate-800 dark:text-slate-100">
+                        <span>{{ item.event|default:"placed"|title }}</span>
+                        <span class="text-[10px] font-mono text-slate-400">{{ item.timestamp|default:""|truncatechars:19 }}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {% if item.from_role %}Role: {{ item.from_role }} &rarr; {{ item.to_role }} &bull; {% endif %}
+                        {% if item.to_type %}Type: {{ item.to_type }} &bull; {% endif %}
+                        Actor: {{ item.actor|default:"system" }}
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 italic py-4 text-center">No placement or role change history recorded yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="file-clock" class="w-4 h-4 text-brand-500"></i>
+                <span>Recent User Audit Log</span>
+            </h3>
+            {% if recent_audit_logs %}
+            <div class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                {% for log in recent_audit_logs %}
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center justify-between font-bold text-slate-800 dark:text-slate-100">
+                        <span>{{ log.action }}</span>
+                        <span class="text-[10px] font-mono text-slate-400">{{ log.timestamp|date:"M d, Y H:i" }}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{{ log.details }}</p>
+                    <p class="text-[10px] text-slate-400 mt-0.5">By: {{ log.actor.username|default:"system" }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 italic py-4 text-center">No audit entries for this user yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

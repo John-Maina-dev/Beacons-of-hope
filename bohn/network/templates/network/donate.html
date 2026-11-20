@@ -1,0 +1,160 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Donate | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-14 text-white">
+    <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Donate</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">Fund a livelihood, not a handout</h1>
+        <p class="mt-4 text-lg text-emerald-50">Your gift trains a young person, equips a farming household and builds a local economy. Every donation receives an official receipt.</p>
+    </div>
+</section>
+
+{{ donation_state|json_script:"donation-state" }}
+
+<section class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    {% if simulation %}
+    <div class="mb-6 flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+        <i data-lucide="info" class="mt-0.5 h-5 w-5 shrink-0"></i>
+        <p><strong>Demonstration mode.</strong> This portal records the gift and issues a receipt, but no money is charged or moved until a live payment gateway is connected.</p>
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-8 rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200 sm:p-10" x-data="donationWidget()" novalidate>
+        {% csrf_token %}
+        {% include 'network/_form_extras.html' %}
+        <input type="hidden" name="frequency" :value="frequency">
+        <input type="hidden" name="currency" :value="currency">
+        <input type="hidden" name="payment_method" :value="method">
+
+        <!-- Frequency -->
+        <fieldset>
+            <legend class="text-sm font-bold uppercase tracking-wider text-slate-500">1. Giving frequency</legend>
+            <div class="mt-3 grid grid-cols-2 gap-2 rounded-full bg-slate-100 p-1.5">
+                <button type="button" @click="frequency = 'one_time'" :class="frequency === 'one_time' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600'" class="rounded-full px-4 py-3 text-sm font-extrabold transition">One-time</button>
+                <button type="button" @click="frequency = 'monthly'" :class="frequency === 'monthly' ? 'bg-emerald-800 text-white shadow' : 'text-slate-600'" class="rounded-full px-4 py-3 text-sm font-extrabold transition">Monthly</button>
+            </div>
+            {% for error in form.frequency.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ error }}</p>{% endfor %}
+        </fieldset>
+
+        <!-- Amount -->
+        <fieldset>
+            <legend class="text-sm font-bold uppercase tracking-wider text-slate-500">2. Amount</legend>
+            <div class="mt-3 flex gap-2" role="group" aria-label="Currency">
+                <template x-for="c in ['KES', 'USD', 'EUR']" :key="c">
+                    <button type="button" @click="setCurrency(c)" :disabled="method === 'mpesa' && c !== 'KES'" :class="currency === c ? 'bg-amber-500 text-slate-900 ring-amber-500' : 'bg-white text-slate-600 ring-slate-300 hover:ring-emerald-600'" class="rounded-full px-5 py-2 text-sm font-extrabold ring-1 transition disabled:cursor-not-allowed disabled:opacity-40" x-text="c"></button>
+                </template>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <template x-for="p in presets[currency]" :key="p">
+                    <button type="button" @click="amount = p" :class="Number(amount) === p ? 'border-emerald-700 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-600'" class="rounded-2xl border-2 px-3 py-4 text-lg font-extrabold transition">
+                        <span class="text-xs font-semibold text-slate-500" x-text="currency"></span> <span x-text="p.toLocaleString()"></span>
+                    </button>
+                </template>
+            </div>
+            <div class="mt-4">
+                <label for="amount" class="mb-1.5 block text-sm font-semibold text-slate-700">Or enter another amount (<span x-text="currency"></span>)</label>
+                <input id="amount" type="number" name="amount" min="1" step="1" inputmode="decimal" x-model="amount" required class="block w-full rounded-xl border border-slate-300 px-4 py-3 text-lg font-bold text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+                {% for error in form.amount.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ error }}</p>{% endfor %}
+                {% for error in form.currency.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ error }}</p>{% endfor %}
+            </div>
+            <p class="mt-3 text-sm font-semibold text-emerald-800" x-show="amount > 0" x-cloak>
+                Your <span x-text="frequency === 'monthly' ? 'monthly' : 'one-time'"></span> gift: <span x-text="currency"></span> <span x-text="Number(amount).toLocaleString()"></span>
+            </p>
+        </fieldset>
+
+        <!-- Payment method -->
+        <fieldset>
+            <legend class="text-sm font-bold uppercase tracking-wider text-slate-500">3. Payment method</legend>
+            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <button type="button" @click="chooseMethod('mpesa')" :class="method === 'mpesa' ? 'border-green-600 bg-green-50 text-green-900' : 'border-slate-200 text-slate-600 hover:border-green-500'" class="flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-xs font-extrabold transition"><i data-lucide="smartphone" class="h-5 w-5"></i> M-Pesa</button>
+                <button type="button" @click="chooseMethod('card')" :class="method === 'card' ? 'border-emerald-700 bg-emerald-50 text-emerald-900' : 'border-slate-200 text-slate-600 hover:border-emerald-600'" class="flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-xs font-extrabold transition"><i data-lucide="credit-card" class="h-5 w-5"></i> Card</button>
+                <button type="button" @click="chooseMethod('paypal')" :class="method === 'paypal' ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-200 text-slate-600 hover:border-blue-500'" class="flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-xs font-extrabold transition"><i data-lucide="wallet" class="h-5 w-5"></i> PayPal</button>
+                <button type="button" @click="chooseMethod('bank')" :class="method === 'bank' ? 'border-slate-700 bg-slate-100 text-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-500'" class="flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-xs font-extrabold transition"><i data-lucide="landmark" class="h-5 w-5"></i> Bank</button>
+            </div>
+            {% for error in form.payment_method.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ error }}</p>{% endfor %}
+
+            <div class="mt-4 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">
+                <div x-show="method === 'mpesa'">
+                    <label for="mpesa_phone_number" class="mb-1.5 block text-sm font-semibold text-slate-700">Safaricom number to receive the M-Pesa prompt</label>
+                    <input id="mpesa_phone_number" type="tel" name="mpesa_phone_number" inputmode="tel" placeholder="07XX XXX XXX" value="{{ form.mpesa_phone_number.value|default:'' }}" class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200">
+                    <p class="mt-2 text-xs text-slate-500">You will receive an STK Push prompt on this phone to enter your M-Pesa PIN. Payments are in KES.</p>
+                    {% for error in form.mpesa_phone_number.errors %}<p class="mt-1 text-sm font-medium text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+                <div x-show="method === 'card'" x-cloak class="flex gap-3 text-sm text-slate-600">
+                    <i data-lucide="lock" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"></i>
+                    <p>Card details are entered on our secure payment partner's page and never pass through or are stored on this website.</p>
+                </div>
+                <div x-show="method === 'paypal'" x-cloak class="flex gap-3 text-sm text-slate-600">
+                    <i data-lucide="lock" class="mt-0.5 h-5 w-5 shrink-0 text-blue-700"></i>
+                    <p>You will be sent to PayPal to approve your gift using your PayPal balance, bank account or card.</p>
+                </div>
+                <div x-show="method === 'bank'" x-cloak class="flex gap-3 text-sm text-slate-600">
+                    <i data-lucide="landmark" class="mt-0.5 h-5 w-5 shrink-0 text-slate-700"></i>
+                    <p>Submit this form to receive your reference number. Our finance team will email you our bank details to quote it. Your gift will show as pending until funds arrive.</p>
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- Donor details -->
+        <fieldset class="space-y-5">
+            <legend class="text-sm font-bold uppercase tracking-wider text-slate-500">4. Your details</legend>
+            {% include 'network/_field.html' with field=form.donor_name %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.donor_email %}
+                {% include 'network/_field.html' with field=form.donor_country %}
+            </div>
+            <div>
+                <label for="dedicated_project" class="mb-1.5 block text-sm font-semibold text-slate-700">Dedicate my gift to</label>
+                <select id="dedicated_project" name="dedicated_project" x-model="program" class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200">
+                    <option value="">Where it is needed most</option>
+                    {% for program in form.fields.dedicated_project.queryset %}
+                    <option value="{{ program.pk }}">{{ program.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </fieldset>
+
+        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-8 py-4 text-lg font-extrabold text-slate-900 shadow-lg shadow-amber-200 hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2">
+            <i data-lucide="heart" class="h-5 w-5"></i>
+            <span x-text="method === 'bank' ? 'Get my reference number' : 'Complete my gift'"></span>
+        </button>
+        <p class="text-center text-xs text-slate-500">An official donor receipt is generated instantly. See how funds are used in our <a href="{% url 'transparency' %}" class="font-semibold text-emerald-800 underline">Transparency Hub</a>.</p>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function donationWidget() {
+        var state = JSON.parse(document.getElementById('donation-state').textContent);
+        var currencies = ['KES', 'USD', 'EUR', 'GBP'];
+        return {
+            frequency: state.frequency === 'monthly' ? 'monthly' : 'one_time',
+            currency: currencies.indexOf(state.currency) >= 0 ? state.currency : 'USD',
+            method: ['mpesa', 'card', 'paypal', 'bank'].indexOf(state.method) >= 0 ? state.method : 'card',
+            amount: state.amount !== '' ? Number(state.amount) : '',
+            program: state.program || '',
+            presets: {
+                KES: [500, 1000, 2500, 5000],
+                USD: [10, 25, 50, 100],
+                EUR: [10, 25, 50, 100],
+                GBP: [10, 25, 50, 100]
+            },
+            setCurrency: function (code) {
+                if (this.method === 'mpesa' && code !== 'KES') { return; }
+                this.currency = code;
+            },
+            chooseMethod: function (name) {
+                this.method = name;
+                if (name === 'mpesa') { this.currency = 'KES'; }
+            },
+            init: function () {
+                if (this.method === 'mpesa') { this.currency = 'KES'; }
+            }
+        };
+    }
+</script>
+{% endblock %}
+

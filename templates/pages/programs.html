@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Programs — {{ site_settings.site_name|default:"Beacons of Hope" }}{% endblock %}
+
+{% block content %}
+<section class="py-20 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+        <h1 class="font-heading text-4xl font-extrabold text-slate-900 dark:text-white">Programs & Training Pathways</h1>
+        {% if content_page and content_page.content %}
+            <div class="prose dark:prose-invert max-w-none text-left">{{ content_page.content|safe }}</div>
+        {% else %}
+            <p class="text-slate-600 dark:text-slate-300">
+                Explore active database-managed programs, admission cohorts, and community initiatives.
+            </p>
+        {% endif %}
+        <a href="{% url 'programs:list' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-sm transition-colors">
+            <span>View Active Programs</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+    </div>
+</section>
+{% endblock %}

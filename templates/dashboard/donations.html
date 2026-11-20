@@ -1,0 +1,777 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Donations & Financial Ledger — Beacons of Hope Admin{% endblock %}
+{% block page_title %}Financial Ledger & Transparency Hub{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <h2 class="font-heading text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="receipt" class="w-6 h-6 text-emerald-500"></i>
+                <span>Donations Ledger & Financial Transparency</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Track M-Pesa and multi-currency contributions, reconcile transaction references, and manage audit disclosures.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="document.getElementById('newDocModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Upload Audit Document</span>
+            </button>
+            <a href="{% url 'dashboard:donations_export_xlsx' %}?{{ request.GET.urlencode }}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Export Excel (.xlsx)</span>
+            </a>
+            <a href="{% url 'dashboard:donations_export_csv' %}?{{ request.GET.urlencode }}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+            </a>
+            <a href="{% url 'dashboard:integrations' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 font-semibold text-xs transition-colors">
+                <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+                <span>Gateway Settings</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 Financial KPI Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Total Raised (KES)</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">KES {{ kes_sum|floatformat:2 }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-brand-600 dark:text-brand-400">Total Raised (USD)</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">USD ${{ usd_sum|floatformat:2 }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">M-Pesa Contributions</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ mpesa_count }}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Verified Donors</p>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{{ total_donors }}</p>
+        </div>
+    </div>
+
+    <!-- Ledger Filter Bar -->
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <input type="text" name="q" value="{{ search_q }}" placeholder="Search ref, receipt, M-Pesa code, donor..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+
+            <select name="status" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="all">All Statuses ({{ total_count }})</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending ({{ pending_count }})</option>
+                <option value="refunded" {% if status_filter == 'refunded' %}selected{% endif %}>Refunded</option>
+                <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed ({{ failed_count }})</option>
+            </select>
+
+            <select name="method" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="">All Channels</option>
+                <option value="mpesa" {% if method_filter == 'mpesa' %}selected{% endif %}>M-Pesa</option>
+                <option value="paypal" {% if method_filter == 'paypal' %}selected{% endif %}>PayPal</option>
+                <option value="bank" {% if method_filter == 'bank' %}selected{% endif %}>Bank Wire</option>
+                <option value="card" {% if method_filter == 'card' %}selected{% endif %}>Card (legacy)</option>
+            </select>
+
+            <select name="program" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="">All Programs</option>
+                {% for prog in programs %}
+                    <option value="{{ prog.id }}" {% if program_filter == prog.id|stringformat:"s" %}selected{% endif %}>{{ prog.title|truncatechars:24 }}</option>
+                {% endfor %}
+            </select>
+
+            <div class="grid grid-cols-2 gap-1.5">
+                <input type="date" name="date_from" value="{{ date_from }}" title="From Date" class="px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] text-slate-900 dark:text-white">
+                <input type="date" name="date_to" value="{{ date_to }}" title="To Date" class="px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] text-slate-900 dark:text-white">
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm">
+                    Filter
+                </button>
+                <a href="{% url 'dashboard:donations' %}" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Ledger Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+                Financial Transactions Ledger ({{ page_obj.paginator.count }})
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        <th class="px-5 py-3.5">Ref / Timestamp</th>
+                        <th class="px-5 py-3.5">Donor Details</th>
+                        <th class="px-5 py-3.5">Amount & Currency</th>
+                        <th class="px-5 py-3.5">Payment Channel</th>
+                        <th class="px-5 py-3.5">Dedicated Program</th>
+                        <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for d in page_obj %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                            <td class="px-5 py-4">
+                                <span class="font-mono font-bold text-brand-600 dark:text-brand-400 block">{{ d.transaction_reference }}</span>
+                                {% if d.receipt_number %}
+                                    <span class="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400 block">{{ d.receipt_number }}</span>
+                                {% endif %}
+                                {% if d.mpesa_receipt_number %}
+                                    <span class="font-mono text-[10px] text-slate-500 block">M-Pesa: {{ d.mpesa_receipt_number }}</span>
+                                {% endif %}
+                                {% if d.paypal_capture_id %}
+                                    <span class="font-mono text-[10px] text-blue-600 dark:text-blue-400 block">PayPal Cap: {{ d.paypal_capture_id }}</span>
+                                {% elif d.paypal_order_id %}
+                                    <span class="font-mono text-[10px] text-slate-500 block">PayPal Ord: {{ d.paypal_order_id }}</span>
+                                {% endif %}
+                                <span class="text-[11px] text-slate-400">{{ d.created_at|date:"M d, Y H:i" }}</span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-bold text-sm text-slate-900 dark:text-white">{{ d.donor_name }}</p>
+                                <p class="text-[11px] text-slate-500">{{ d.donor_email }} &bull; {{ d.donor_country }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="font-heading font-extrabold text-sm text-slate-900 dark:text-white">
+                                    {{ d.currency }} {{ d.amount|floatformat:2 }}
+                                </span>
+                                <p class="text-[10px] text-slate-400">{{ d.get_frequency_display }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {{ d.get_payment_method_display }}
+                                </span>
+                                {% if d.mpesa_phone %}
+                                    <p class="font-mono text-[11px] text-slate-500 mt-0.5">{{ d.mpesa_phone }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="text-xs text-slate-700 dark:text-slate-300">
+                                    {% if d.dedicated_program %}{{ d.dedicated_program.title|truncatechars:25 }}{% else %}General Fund{% endif %}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4">
+                                {% if d.status == 'completed' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                                        Completed
+                                    </span>
+                                {% elif d.status == 'refunded' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                                        Refunded
+                                    </span>
+                                {% elif d.status == 'failed' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300">
+                                        Failed
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                                        Pending
+                                    </span>
+                                {% endif %}
+                                {% with tx=d.mpesa_transactions.first %}
+                                    {% if tx and tx.result_desc and tx.status != 'Paid' %}
+                                        <p class="text-[10px] font-mono text-rose-600 dark:text-rose-400 mt-1 max-w-[240px] leading-snug break-words" title="{{ tx.result_desc }}">
+                                            Daraja ({{ tx.status }}): {{ tx.result_desc }}
+                                        </p>
+                                    {% elif d.failure_reason %}
+                                        <p class="text-[10px] text-red-500 mt-1 max-w-[240px] leading-snug break-words" title="{{ d.failure_reason }}">{{ d.failure_reason }}</p>
+                                    {% endif %}
+                                    {% if d.reconciliation_reason %}
+                                        <p class="text-[10px] text-slate-400 mt-1 max-w-[240px] leading-snug break-words" title="{{ d.reconciliation_reason }}">Reconciled: {{ d.reconciliation_reason }}</p>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <a href="{{ d.get_receipt_url }}" target="_blank" title="View Receipt" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 hover:text-brand-600">
+                                        <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                    {% with tx=d.mpesa_transactions.first %}
+                                        {% if tx %}
+                                            <button type="button" onclick="openPayloadModal('{{ d.transaction_reference }}', '{{ tx.checkout_request_id|escapejs }}', this.dataset.payload)" data-payload="{{ tx.raw_callback|default:tx.raw_response|pprint }}" title="Inspect Daraja Payload" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 hover:text-slate-900">
+                                                <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            {% if d.status == 'pending' and tx.checkout_request_id %}
+                                                <form method="POST" action="{% url 'dashboard:donation_requery' d.id %}" class="inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" title="Re-query Safaricom Status" class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 hover:bg-amber-100">
+                                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endwith %}
+                                    {% if d.payment_method == 'paypal' and d.status == 'pending' and d.paypal_order_id %}
+                                        <form method="POST" action="{% url 'dashboard:donation_requery' d.id %}" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" title="Re-check PayPal Order Status" class="p-2 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 hover:bg-blue-100">
+                                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <button type="button" onclick="openReconcileModal('{{ d.id }}', '{{ d.transaction_reference }}')" title="Manual Reconciliation (Audit Logged)" class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 hover:bg-emerald-100">
+                                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    {% if is_super_admin or can_edit_donations %}
+                                        <button type="button" onclick="openEditDonationModal('{{ d.id }}', '{{ d.donor_name|escapejs }}', '{{ d.donor_email|escapejs }}', '{{ d.donor_country|escapejs }}', '{{ d.dedicated_program_id|default:'' }}', '{{ d.reconciliation_reason|escapejs }}')" title="Edit Donor Info / Program / Notes" class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 hover:bg-brand-100">
+                                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    {% endif %}
+                                    {% if is_super_admin or can_delete_donations %}
+                                        <form method="POST" action="{% url 'dashboard:donation_delete' d.id %}" onsubmit="return confirm('Move donation {{ d.transaction_reference }} ({{ d.donor_name }}) to Trash?');" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" title="Archive / Move to Trash" class="p-2 rounded-lg bg-red-50 dark:bg-red-950 text-red-600 hover:bg-red-100">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-5 py-12 text-center text-slate-400">
+                                No donation records match the selected query.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Admin-only Recent Payment Errors Panel (Latest 20) -->
+    <div id="paymentErrorsPanel" class="bg-white dark:bg-slate-900 rounded-3xl border border-rose-200/80 dark:border-rose-900/60 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-rose-100 dark:border-rose-900/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-rose-50/50 dark:bg-rose-950/20">
+            <div>
+                <h3 class="font-heading font-bold text-sm text-rose-900 dark:text-rose-200 uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+                    <span>Recent Payment Errors (Latest 20)</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-200/80 dark:bg-rose-900 text-rose-800 dark:text-rose-200">
+                        {{ total_payment_errors_count|default:0 }} Total
+                    </span>
+                </h3>
+                <p class="text-[11px] font-medium text-rose-700 dark:text-rose-300 mt-0.5">
+                    Admin diagnostics only (phones masked, secrets redacted; paid &amp; pending transactions are permanently protected)
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{% url 'dashboard:payment_errors_export_csv' %}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-rose-200 dark:border-rose-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-rose-600"></i>
+                    <span>Export Errors CSV</span>
+                </a>
+                <a href="{% url 'dashboard:payment_errors' %}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-rose-200 dark:border-rose-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                    <i data-lucide="list-filter" class="w-3.5 h-3.5 text-brand-600"></i>
+                    <span>View All &amp; Filter ({{ total_payment_errors_count|default:0 }})</span>
+                </a>
+                {% if request.user.is_superuser and last_payment_errors %}
+                    <button type="button"
+                            onclick="openDeletePaymentErrorsModal('selected')"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800 font-bold text-xs transition-colors">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                        <span>Delete Selected (<span id="selectedErrorsCountBadge">0</span>)</span>
+                    </button>
+                    <button type="button"
+                            onclick="openDeletePaymentErrorsModal('clear_all', null, '', {{ total_payment_errors_count|default:0 }})"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Clear All Errors</span>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if request.user.is_superuser %}
+        <div class="px-5 py-3 bg-slate-50/90 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                <span><strong>Super Admin Auto-Cleanup:</strong> Automatically remove failed/cancelled/expired error entries older than N days (0 = off).</span>
+            </div>
+            <form method="POST" action="{% url 'dashboard:payment_errors_delete' %}" class="flex items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_auto_delete">
+                <input type="hidden" name="next" value="dashboard:donations">
+                <label for="autoDeleteDaysInput" class="text-[11px] font-bold text-slate-700 dark:text-slate-300">Days:</label>
+                <input id="autoDeleteDaysInput" type="number" name="auto_delete_days" min="0" max="3650" value="{{ auto_delete_payment_errors_days|default:0 }}" class="w-20 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 hover:bg-brand-600 text-white font-bold text-[11px] transition-colors">
+                    Save Retention
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        {% if request.user.is_superuser %}
+                        <th class="px-4 py-3 w-10">
+                            <input type="checkbox" id="selectAllErrorRows" onchange="toggleAllPaymentErrorCheckboxes(this)" aria-label="Select all payment errors" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                        </th>
+                        {% endif %}
+                        <th class="px-5 py-3">Time</th>
+                        <th class="px-5 py-3">Reference / State</th>
+                        <th class="px-5 py-3">Phone (Masked)</th>
+                        <th class="px-5 py-3">Amount</th>
+                        <th class="px-5 py-3">Technical Reason</th>
+                        {% if request.user.is_superuser %}
+                        <th class="px-5 py-3 text-right">Action</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for err in last_payment_errors %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            {% if request.user.is_superuser %}
+                            <td class="px-4 py-3">
+                                {% if err.is_deletable %}
+                                <input type="checkbox"
+                                       class="payment-error-checkbox rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                                       value="{{ err.id }}"
+                                       data-ref="{{ err.reference }} ({{ err.status }})"
+                                       onchange="updateSelectedErrorsCount()">
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                            <td class="px-5 py-3 whitespace-nowrap text-[11px] text-slate-500">{{ err.time|date:"M d, Y H:i:s" }}</td>
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                <span class="font-mono font-bold text-slate-800 dark:text-slate-200">{{ err.reference }}</span>
+                                <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">{{ err.status }}</span>
+                            </td>
+                            <td class="px-5 py-3 whitespace-nowrap font-mono text-[11px]">{{ err.masked_phone }}</td>
+                            <td class="px-5 py-3 whitespace-nowrap font-bold">{{ err.currency }} {{ err.amount }}</td>
+                            <td class="px-5 py-3 font-mono text-[11px] text-rose-600 dark:text-rose-400 break-words max-w-md">{{ err.reason }}</td>
+                            {% if request.user.is_superuser %}
+                            <td class="px-5 py-3 text-right whitespace-nowrap">
+                                {% if err.is_deletable %}
+                                <button type="button"
+                                        onclick="openDeletePaymentErrorsModal('single', '{{ err.id }}', '{{ err.reference|escapejs }} ({{ err.status|escapejs }})', 1)"
+                                        title="Delete this error record"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-300 font-bold text-[11px] transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Delete</span>
+                                </button>
+                                {% else %}
+                                <span class="text-[10px] font-bold text-slate-400">Protected</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="{% if request.user.is_superuser %}7{% else %}5{% endif %}" class="px-5 py-6 text-center text-slate-400 italic">No M-Pesa payment failures recorded.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if request.user.is_superuser %}
+    <!-- Super Admin Payment Error Deletion Confirmation Modal -->
+    <div id="deletePaymentErrorsModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-rose-200 dark:border-rose-900 shadow-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-heading font-extrabold text-base text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    <span>Confirm Payment Error Deletion</span>
+                </h3>
+                <button type="button" onclick="closeDeletePaymentErrorsModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 space-y-2 text-xs">
+                <p class="font-bold text-rose-900 dark:text-rose-200" id="deleteErrorsModalSummary">
+                    You are about to permanently delete payment error records.
+                </p>
+                <p class="font-mono text-[11px] text-rose-700 dark:text-rose-300 break-words" id="deleteErrorsModalItems"></p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 pt-1 border-t border-rose-200/60 dark:border-rose-800/60">
+                    <strong>Financial Safeguard:</strong> Paid and pending donations and official receipts are strictly protected and will never be altered or removed. An immutable audit log entry will be recorded.
+                </p>
+            </div>
+
+            <form method="POST" action="{% url 'dashboard:payment_errors_delete' %}" id="deletePaymentErrorsForm" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="deleteErrorsActionInput" value="delete_single">
+                <input type="hidden" name="error_id" id="deleteSingleErrorIdInput" value="">
+                <input type="hidden" name="next" value="dashboard:donations">
+                <div id="deleteSelectedIdsContainer"></div>
+
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs">
+                    <input type="checkbox" name="confirm_delete" value="yes" required class="mt-0.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                    <span class="text-slate-700 dark:text-slate-200 font-semibold">
+                        I confirm that I want to permanently delete the specified failed payment error record(s).
+                    </span>
+                </label>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeDeletePaymentErrorsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm">
+                        Permanently Delete Errors
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Transparency Documents Manager -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-4">
+        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+            Audited Transparency Documents ({{ documents.count }})
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for doc in documents %}
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                            {{ doc.get_doc_type_display }}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <form method="POST" action="{% url 'dashboard:transparency_toggle' doc.id %}" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-[11px] font-bold {% if doc.is_active %}text-emerald-600{% else %}text-slate-400{% endif %} hover:underline">
+                                    {% if doc.is_active %}Published{% else %}Hidden{% endif %}
+                                </button>
+                            </form>
+                            <button type="button" onclick="openEditDocModal('{{ doc.id }}', '{{ doc.title|escapejs }}', '{{ doc.doc_type|escapejs }}', '{{ doc.fiscal_year|escapejs }}', '{{ doc.summary|escapejs }}')" class="text-slate-400 hover:text-brand-600" title="Edit Document">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <form method="POST" action="{% url 'dashboard:transparency_delete' doc.id %}" onsubmit="return confirm('Delete this audit document?');" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="text-slate-400 hover:text-red-500">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <p class="font-bold text-xs text-slate-900 dark:text-white">{{ doc.title }}</p>
+                    <p class="text-[11px] text-slate-400">FY {{ doc.fiscal_year }} &bull; {{ doc.downloads_count }} downloads</p>
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 italic col-span-full">No documents uploaded yet. Click "Upload Audit Document" above.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Upload Audit Document Modal -->
+<div id="newDocModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-lg my-auto bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="upload" class="w-5 h-5 text-brand-500"></i>
+                Upload Financial Transparency Document
+            </h3>
+            <button type="button" onclick="document.getElementById('newDocModal').classList.add('hidden')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="upload_doc">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Document Title *</label>
+                    {{ doc_form.title }}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Document Type *</label>
+                        {{ doc_form.doc_type }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Fiscal Year *</label>
+                        {{ doc_form.fiscal_year }}
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Audit Notes / Summary *</label>
+                    {{ doc_form.summary }}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Date Published *</label>
+                        {{ doc_form.published_date }}
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Document File (PDF) *</label>
+                        {{ doc_form.file }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('newDocModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md">
+                    Upload & Publish
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Manual Reconciliation Modal (Audit Logged) -->
+<div id="reconcileModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-md my-auto bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Manual Reconciliation — <span id="recRef" class="font-mono text-brand-500"></span></h3>
+            <button type="button" onclick="document.getElementById('reconcileModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="POST" id="reconcileForm" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Target Status *</label>
+                    <select name="status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                        <option value="completed">Completed / Confirmed Paid</option>
+                        <option value="failed">Failed / Rejected</option>
+                        <option value="pending">Pending Verification</option>
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">External M-Pesa / Bank Receipt Code (Optional)</label>
+                    <input type="text" name="mpesa_receipt_number" placeholder="e.g. Verified statement code" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Mandatory Audit Reason *</label>
+                    <textarea name="reason" rows="3" required minlength="5" placeholder="Describe bank statement / M-Pesa PayBill confirmation verified..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('reconcileModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md">Confirm & Write Audit Log</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Raw Daraja Callback Modal -->
+<div id="payloadModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-2xl my-auto bg-slate-900 rounded-3xl shadow-2xl border border-slate-700 max-h-[92vh] flex flex-col overflow-hidden text-slate-100">
+        <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div>
+                <h3 class="font-heading font-bold text-sm text-white">Gateway Payload — <span id="payRef" class="font-mono text-brand-400"></span></h3>
+                <p id="payCheckoutId" class="font-mono text-[11px] text-slate-400"></p>
+            </div>
+            <button type="button" onclick="document.getElementById('payloadModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-auto">
+            <pre id="payloadBody" class="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap break-all"></pre>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Donation Donor / Program Modal -->
+<div id="editDonationModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-md my-auto bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Donation Record</h3>
+            <button type="button" onclick="document.getElementById('editDonationModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="POST" id="editDonationForm" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <div class="px-6 py-5 space-y-3 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Donor Name</label>
+                    <input type="text" name="donor_name" id="ed_donor_name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Donor Email</label>
+                        <input type="email" name="donor_email" id="ed_donor_email" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Country</label>
+                        <input type="text" name="donor_country" id="ed_donor_country" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Dedicated Program</label>
+                    <select name="dedicated_program" id="ed_program" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                        <option value="">General Fund</option>
+                        {% for prog in programs %}
+                            <option value="{{ prog.id }}">{{ prog.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Admin Notes</label>
+                    <textarea name="reconciliation_reason" id="ed_notes" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"></textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editDonationModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Transparency Document Modal -->
+<div id="editDocModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-md my-auto bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Transparency Document</h3>
+            <button type="button" onclick="document.getElementById('editDocModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" id="editDocForm" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <div class="px-6 py-5 space-y-3 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Title</label>
+                    <input type="text" name="title" id="edoc_title" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                        <input type="text" name="doc_type" id="edoc_type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fiscal Year</label>
+                        <input type="text" name="fiscal_year" id="edoc_fy" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Summary</label>
+                    <textarea name="summary" id="edoc_summary" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Replace PDF File (Optional)</label>
+                    <input type="file" name="file" accept=".pdf" class="w-full text-xs text-slate-500 dark:text-slate-400">
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editDocModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Save Document</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditDonationModal(id, name, email, country, prog, notes) {
+    document.getElementById('ed_donor_name').value = name;
+    document.getElementById('ed_donor_email').value = email;
+    document.getElementById('ed_donor_country').value = country;
+    document.getElementById('ed_program').value = prog || '';
+    document.getElementById('ed_notes').value = notes;
+    document.getElementById('editDonationForm').action = "{% url 'dashboard:donation_edit' 0 %}".replace('/0/', '/' + id + '/');
+    document.getElementById('editDonationModal').classList.remove('hidden');
+}
+function openEditDocModal(id, title, dtype, fy, summary) {
+    document.getElementById('edoc_title').value = title;
+    document.getElementById('edoc_type').value = dtype;
+    document.getElementById('edoc_fy').value = fy;
+    document.getElementById('edoc_summary').value = summary;
+    document.getElementById('editDocForm').action = "{% url 'dashboard:transparency_edit' 0 %}".replace('/0/', '/' + id + '/');
+    document.getElementById('editDocModal').classList.remove('hidden');
+}
+function openReconcileModal(id, ref) {
+    document.getElementById('recRef').textContent = ref;
+    document.getElementById('reconcileForm').action = "{% url 'dashboard:donation_status_update' 0 %}".replace('/0/', '/' + id + '/');
+    document.getElementById('reconcileModal').classList.remove('hidden');
+}
+function openPayloadModal(ref, checkoutId, rawText) {
+    document.getElementById('payRef').textContent = ref;
+    document.getElementById('payCheckoutId').textContent = checkoutId ? ('CheckoutRequestID: ' + checkoutId) : 'No CheckoutRequestID';
+    document.getElementById('payloadBody').textContent = rawText || 'No raw payload stored.';
+    document.getElementById('payloadModal').classList.remove('hidden');
+}
+
+function toggleAllPaymentErrorCheckboxes(master) {
+    document.querySelectorAll('.payment-error-checkbox').forEach(function (cb) {
+        cb.checked = master.checked;
+    });
+    updateSelectedErrorsCount();
+}
+
+function updateSelectedErrorsCount() {
+    var checked = document.querySelectorAll('.payment-error-checkbox:checked');
+    var badge = document.getElementById('selectedErrorsCountBadge');
+    if (badge) badge.textContent = checked.length;
+}
+
+function openDeletePaymentErrorsModal(mode, singleId, singleRef, totalCount) {
+    var modal = document.getElementById('deletePaymentErrorsModal');
+    if (!modal) return;
+    var actionInput = document.getElementById('deleteErrorsActionInput');
+    var singleIdInput = document.getElementById('deleteSingleErrorIdInput');
+    var selectedContainer = document.getElementById('deleteSelectedIdsContainer');
+    var summaryEl = document.getElementById('deleteErrorsModalSummary');
+    var itemsEl = document.getElementById('deleteErrorsModalItems');
+    if (selectedContainer) selectedContainer.innerHTML = '';
+    if (singleIdInput) singleIdInput.value = '';
+
+    if (mode === 'single') {
+        actionInput.value = 'delete_single';
+        singleIdInput.value = singleId;
+        summaryEl.textContent = 'You are about to permanently delete 1 payment error record:';
+        itemsEl.textContent = singleRef || ('Error ID #' + singleId);
+    } else if (mode === 'selected') {
+        var checked = Array.from(document.querySelectorAll('.payment-error-checkbox:checked'));
+        if (checked.length === 0) {
+            alert('Please select at least one payment error checkbox first.');
+            return;
+        }
+        actionInput.value = 'delete_selected';
+        var refs = [];
+        checked.forEach(function (cb) {
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'error_ids';
+            hidden.value = cb.value;
+            selectedContainer.appendChild(hidden);
+            refs.push(cb.getAttribute('data-ref') || ('#' + cb.value));
+        });
+        summaryEl.textContent = 'You are about to permanently delete ' + checked.length + ' selected payment error record(s):';
+        itemsEl.textContent = refs.join(', ');
+    } else if (mode === 'clear_all') {
+        actionInput.value = 'clear_all';
+        summaryEl.textContent = 'You are about to permanently clear all ' + (totalCount || 0) + ' failed/cancelled/expired payment error record(s).';
+        itemsEl.textContent = 'All failed, cancelled, and expired M-Pesa diagnostic error entries (with no receipt number).';
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDeletePaymentErrorsModal() {
+    var modal = document.getElementById('deletePaymentErrorsModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+</script>
+{% endblock %}
+

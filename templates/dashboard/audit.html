@@ -1,0 +1,168 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}System Audit Trail — Admin Command Center{% endblock %}
+{% block page_title %}Security Audit Trail & Logs{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Administrative Audit Trail
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Chronological log of all administrator edits, approvals, role changes, and system updates. Any purge automatically writes an undeletable <code class="font-mono font-bold text-rose-600 dark:text-rose-400">AUDIT_LOG_PURGED</code> record.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'dashboard:audit_export_csv' %}?q={{ query|urlencode }}&action_type={{ action_filter|urlencode }}&actor={{ actor_filter|urlencode }}&date_from={{ date_from|urlencode }}&date_to={{ date_to|urlencode }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export CSV</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <form method="get" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search details, target ID, IP address..." class="flex-1 min-w-[180px] px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <select name="actor" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="">All Administrators</option>
+                {% for a in actors %}
+                    <option value="{{ a.id }}" {% if actor_filter == a.id|stringformat:"s" %}selected{% endif %}>{{ a.username }}</option>
+                {% endfor %}
+            </select>
+            <select name="action_type" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="">All Action Types</option>
+                {% for act in distinct_actions %}
+                    <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="date_from" value="{{ date_from }}" title="From date" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <input type="date" name="date_to" value="{{ date_to }}" title="To date" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+                Filter
+            </button>
+            {% if query or action_filter or actor_filter or date_from or date_to %}
+                <a href="{% url 'dashboard:audit' %}" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Reset</a>
+            {% endif %}
+        </form>
+
+        {% if is_super_admin %}
+        <!-- Super Admin Date-Range Purge Bar -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <form method="post" action="{% url 'dashboard:audit_purge' %}" onsubmit="return confirm('Purge all non-protected audit logs in the selected date range? A permanent AUDIT_LOG_PURGED entry will be recorded.');" class="flex flex-wrap items-center gap-2 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="purge_mode" value="date_range">
+                <span class="font-bold text-rose-600 dark:text-rose-400">Super Admin Date-Range Purge:</span>
+                <input type="date" name="date_from" required class="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <span>to</span>
+                <input type="date" name="date_to" required class="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                    Purge Date Range
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Logs Table -->
+    <form method="post" action="{% url 'dashboard:audit_purge' %}" id="auditBulkForm">
+        {% csrf_token %}
+        <input type="hidden" name="purge_mode" value="selected">
+        {% if is_super_admin %}
+        <div class="mb-2 flex items-center justify-between text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" onclick="document.querySelectorAll('.audit-row-cb').forEach(cb => cb.checked = this.checked);" class="rounded">
+                <span>Select all deletable logs on this page</span>
+            </label>
+            <button type="submit" onclick="return confirm('Delete all selected audit log entries? An undeletable AUDIT_LOG_PURGED entry will be created.');" class="px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-bold">
+                Delete Selected Logs
+            </button>
+        </div>
+        {% endif %}
+
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-950/60 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr>
+                        {% if is_super_admin %}<th class="px-3 py-3.5 w-8"></th>{% endif %}
+                        <th class="px-4 py-3.5">Timestamp</th>
+                        <th class="px-4 py-3.5">Administrator</th>
+                        <th class="px-4 py-3.5">Action Event</th>
+                        <th class="px-4 py-3.5">Details</th>
+                        <th class="px-4 py-3.5">Target</th>
+                        <th class="px-4 py-3.5">IP Address</th>
+                        {% if is_super_admin %}<th class="px-4 py-3.5 text-right">Action</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                    {% for log in logs %}
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            {% if is_super_admin %}
+                            <td class="px-3 py-3.5">
+                                {% if not log.is_protected and log.action != 'AUDIT_LOG_PURGED' %}
+                                <input type="checkbox" name="selected_logs" value="{{ log.id }}" class="audit-row-cb rounded">
+                                {% else %}
+                                <span title="Protected undeletable audit entry">🔒</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                            <td class="px-4 py-3.5 font-mono text-[11px] text-slate-400 whitespace-nowrap">{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                            <td class="px-4 py-3.5 font-bold text-slate-900 dark:text-white">
+                                {{ log.actor.username|default:"System Signal" }}
+                            </td>
+                            <td class="px-4 py-3.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase {% if log.is_protected or log.action == 'AUDIT_LOG_PURGED' %}bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40{% else %}bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700{% endif %}">
+                                    {{ log.action }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3.5 text-slate-600 dark:text-slate-300 max-w-sm break-words">{{ log.details|default:"—" }}</td>
+                            <td class="px-4 py-3.5 font-mono text-[11px] text-slate-400">
+                                {% if log.target_model %}{{ log.target_model }} #{{ log.target_id }}{% else %}—{% endif %}
+                            </td>
+                            <td class="px-4 py-3.5 font-mono text-[11px] text-slate-400">{{ log.ip_address|default:"127.0.0.1" }}</td>
+                            {% if is_super_admin %}
+                            <td class="px-4 py-3.5 text-right">
+                                {% if not log.is_protected and log.action != 'AUDIT_LOG_PURGED' %}
+                                <button type="button" onclick="purgeSingleAuditLog('{{ log.id }}', '{{ log.action|escapejs }}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px]">
+                                    Delete
+                                </button>
+                                {% else %}
+                                <span class="text-[10px] font-bold text-slate-400 uppercase">Protected</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="px-6 py-12 text-center text-slate-400">No audit records match criteria.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    {% if is_super_admin %}
+    <form id="singleAuditPurgeForm" method="post" action="{% url 'dashboard:audit_purge' %}" class="hidden">
+        {% csrf_token %}
+        <input type="hidden" name="purge_mode" value="single">
+        <input type="hidden" name="log_id" id="singleAuditPurgeId" value="">
+    </form>
+    <script>
+    function purgeSingleAuditLog(id, actionName) {
+        if (confirm('Delete audit log #' + id + ' (' + actionName + ')? A permanent AUDIT_LOG_PURGED record will be written.')) {
+            document.getElementById('singleAuditPurgeId').value = id;
+            document.getElementById('singleAuditPurgeForm').submit();
+        }
+    }
+    </script>
+    {% endif %}
+
+    {% include 'partials/_pagination.html' %}
+</div>
+{% endblock %}
+

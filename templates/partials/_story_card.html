@@ -1,0 +1,70 @@
+<article class="group relative flex flex-col overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+    <!-- Card Media / Fallback Gradient -->
+    <div class="relative h-56 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+        {% if story.cover_image %}
+            <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500" loading="lazy">
+        {% else %}
+            <div class="h-full w-full bg-gradient-to-tr from-brand-600/90 via-amber-500/80 to-hope-600/90 flex flex-col justify-between p-6 text-white group-hover:scale-105 transition-transform duration-500">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold tracking-wide uppercase">
+                        {{ story.category.name|default:"Community" }}
+                    </span>
+                    <i data-lucide="sparkles" class="w-5 h-5 text-amber-200"></i>
+                </div>
+                <div>
+                    <h4 class="font-heading font-bold text-lg leading-snug line-clamp-2 text-white/95">
+                        {{ story.title }}
+                    </h4>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if story.is_featured %}
+            <span class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500 text-white text-xs font-bold shadow-md shadow-brand-500/30">
+                <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                Featured
+            </span>
+        {% endif %}
+
+        {% if story.cover_image and story.category %}
+            <span class="absolute bottom-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-slate-900/75 backdrop-blur-md text-white text-xs font-semibold">
+                {{ story.category.name }}
+            </span>
+        {% endif %}
+    </div>
+
+    <!-- Content -->
+    <div class="flex flex-1 flex-col justify-between p-6">
+        <div class="space-y-3">
+            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                <span>{{ story.published_date|date:"M d, Y" }}</span>
+                <span>•</span>
+                <span class="flex items-center gap-1">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                    {{ story.author }}
+                </span>
+            </div>
+
+            <h3 class="font-heading font-bold text-xl text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2">
+                <a href="{% url 'story_detail' story.slug %}" class="focus:outline-none">
+                    <span class="absolute inset-0" aria-hidden="true"></span>
+                    {{ story.title }}
+                </a>
+            </h3>
+
+            <p class="text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                {{ story.summary|default:story.content|truncatechars:140 }}
+            </p>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+            <span class="text-xs font-bold text-brand-600 dark:text-brand-400 group-hover:translate-x-1 inline-flex items-center gap-1 transition-transform">
+                Read full story &rarr;
+            </span>
+            <span class="text-xs text-slate-400 dark:text-slate-500">
+                3 min read
+            </span>
+        </div>
+    </div>
+</article>

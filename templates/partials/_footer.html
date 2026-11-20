@@ -1,0 +1,115 @@
+<footer class="bg-slate-900 text-slate-300 border-t border-slate-800 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+            <!-- Brand & Mission Column (Span 2) -->
+            <div class="lg:col-span-2 space-y-4">
+                <div>
+                    {% include "partials/_logo.html" with target="public" variant="dark" max_height="44px" %}
+                </div>
+                <p class="text-sm text-slate-400 leading-relaxed max-w-sm">
+                    {{ site_settings.footer_text|default:"A community-led platform empowering vulnerable youths, women, and families through digital skills, sustainable agriculture, mentorship, and uplifting stories of resilience." }}
+                </p>
+                <div class="flex items-center gap-3 pt-2">
+                    {% if site_settings.facebook_url %}
+                        <a href="{{ site_settings.facebook_url }}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-400 flex items-center justify-center transition-all duration-200" aria-label="Facebook">
+                            <i data-lucide="facebook" class="w-4 h-4"></i>
+                        </a>
+                    {% endif %}
+                    {% if site_settings.twitter_url %}
+                        <a href="{{ site_settings.twitter_url }}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-400 flex items-center justify-center transition-all duration-200" aria-label="Twitter">
+                            <i data-lucide="twitter" class="w-4 h-4"></i>
+                        </a>
+                    {% endif %}
+                    {% if site_settings.instagram_url %}
+                        <a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-400 flex items-center justify-center transition-all duration-200" aria-label="Instagram">
+                            <i data-lucide="instagram" class="w-4 h-4"></i>
+                        </a>
+                    {% endif %}
+                    {% if site_settings.youtube_url %}
+                        <a href="{{ site_settings.youtube_url }}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-400 flex items-center justify-center transition-all duration-200" aria-label="YouTube">
+                            <i data-lucide="youtube" class="w-4 h-4"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Navigation Links -->
+            <div class="space-y-4">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-brand-400">Explore</h4>
+                <ul class="space-y-2.5 text-sm">
+                    <li><a href="{% url 'home' %}" class="text-slate-400 hover:text-white transition-colors">Home Overview</a></li>
+                    <li><a href="{% url 'about' %}" class="text-slate-400 hover:text-white transition-colors">Mission & Values</a></li>
+                    <li><a href="{% url 'programs' %}" class="text-slate-400 hover:text-white transition-colors">Programs & Pathways</a></li>
+                    <li><a href="{% url 'volunteers:list' %}" class="text-slate-400 hover:text-white transition-colors">Volunteer & Mentor</a></li>
+                    <li><a href="{% url 'transparency' %}" class="text-slate-400 hover:text-white transition-colors">Financial Transparency</a></li>
+                    <li><a href="{% url 'gallery:index' %}" class="text-slate-400 hover:text-white transition-colors">Media & Chronicles</a></li>
+                </ul>
+            </div>
+
+            <!-- Community & Get Involved -->
+            <div class="space-y-4">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-brand-400">Get Involved</h4>
+                <ul class="space-y-2.5 text-sm">
+                    <li><a href="{% url 'donate' %}" class="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5"><i data-lucide="heart" class="w-3.5 h-3.5 text-emerald-400"></i> Donate / M-Pesa</a></li>
+                    <li><a href="{% url 'admissions:apply' %}" class="text-slate-400 hover:text-white transition-colors">Apply for Cohort</a></li>
+                    <li><a href="{% url 'volunteers:apply' %}" class="text-slate-400 hover:text-white transition-colors">Volunteer Application</a></li>
+                    <li><a href="{% url 'partnerships:list' %}" class="text-slate-400 hover:text-white transition-colors">Partnerships & Proposals</a></li>
+                    <li><a href="{% url 'contact' %}" class="text-slate-400 hover:text-white transition-colors">Contact Our Team</a></li>
+                </ul>
+            </div>
+
+            <!-- Contact & Office -->
+            <div class="space-y-4">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-brand-400">Reach Us</h4>
+                <div class="space-y-3 text-sm text-slate-400">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-brand-400 shrink-0 mt-0.5"></i>
+                        <span>{{ site_settings.contact_address|default:"Kisii Town, Kisii County, Kenya" }}</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="mail" class="w-4 h-4 text-brand-400 shrink-0"></i>
+                        <a href="mailto:{{ site_settings.contact_email|default:'contact@beaconsofhope.org' }}" class="hover:text-white transition-colors">{{ site_settings.contact_email|default:'contact@beaconsofhope.org' }}</a>
+                    </div>
+                    {% if site_settings.contact_phone %}
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="phone" class="w-4 h-4 text-brand-400 shrink-0"></i>
+                        <span>{{ site_settings.contact_phone }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Newsletter Signup Section -->
+        <div class="mt-12 p-8 rounded-3xl bg-slate-800/80 border border-slate-700/60 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="space-y-1 text-center md:text-left">
+                <h4 class="font-heading font-bold text-lg text-white flex items-center justify-center md:justify-start gap-2">
+                    <i data-lucide="mail" class="w-5 h-5 text-brand-400"></i>
+                    Stay Informed with Monthly Community Updates
+                </h4>
+                <p class="text-xs text-slate-400">Get inspiring stories of resilience, program intakes, and session highlights delivered to your inbox.</p>
+            </div>
+            <form method="post" action="{% url 'newsletter_subscribe' %}" class="w-full md:w-auto flex flex-col sm:flex-row gap-2.5 shrink-0">
+                {% csrf_token %}
+                <div class="hidden" style="display:none;" aria-hidden="true">
+                    <input type="text" name="company_hp" tabindex="-1" autocomplete="off">
+                </div>
+                <input type="email" name="email" required placeholder="Enter your email address" class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 w-full sm:w-64">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors whitespace-nowrap">
+                    Subscribe
+                </button>
+            </form>
+        </div>
+
+        <!-- Bottom bar -->
+        <div class="mt-12 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>&copy; {% now "Y" %} {{ site_settings.site_name|default:"Beacons of Hope" }}. All rights reserved.</p>
+            <div class="flex items-center gap-6">
+                <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-brand-400 transition-colors flex items-center gap-1">
+                    <span>Back to top</span>
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</footer>

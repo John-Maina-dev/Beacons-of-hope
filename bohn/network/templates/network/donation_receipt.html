@@ -1,0 +1,68 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Donor Receipt {{ donation.transaction_reference }} | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
+        <a href="{% url 'home' %}" class="text-sm font-semibold text-emerald-800 hover:text-emerald-950">&larr; Back to home</a>
+        <div class="flex gap-2">
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"><i data-lucide="printer" class="h-4 w-4"></i> Print / Save as PDF</button>
+            <a href="?download=1" class="inline-flex items-center gap-2 rounded-full border-2 border-emerald-800 px-5 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50"><i data-lucide="download" class="h-4 w-4"></i> Download</a>
+        </div>
+    </div>
+
+    {% if simulation %}
+    <div class="mb-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200"><strong>Demonstration receipt.</strong> No payment was processed for this record.</div>
+    {% endif %}
+
+    <article class="overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-slate-200 print:shadow-none print:ring-0">
+        <header class="flex flex-wrap items-center justify-between gap-4 bg-emerald-900 px-8 py-6 text-white print:bg-white print:text-slate-900 print:border-b-2 print:border-slate-900">
+            <div class="flex items-center gap-3">
+                <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400 text-emerald-900"><i data-lucide="sprout" class="h-7 w-7"></i></span>
+                <div>
+                    <p class="text-lg font-extrabold leading-tight">{{ site.name }}</p>
+                    <p class="text-xs text-emerald-100 print:text-slate-600">{{ site.location }}</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-300 print:text-slate-600">Official Donor Receipt</p>
+                <p class="font-mono text-sm font-bold">{{ donation.transaction_reference }}</p>
+            </div>
+        </header>
+
+        <div class="px-8 py-8">
+            <div class="text-center">
+                <p class="text-sm font-semibold uppercase tracking-wider text-slate-500">Amount received</p>
+                <p class="mt-1 font-display text-5xl font-bold text-emerald-800">{{ donation.currency }} {{ donation.amount|floatformat:2 }}</p>
+                <p class="mt-2">
+                    <span class="inline-block rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider {% if donation.status == 'completed' %}bg-emerald-100 text-emerald-800{% elif donation.status == 'pending' %}bg-amber-100 text-amber-800{% else %}bg-red-100 text-red-800{% endif %}">{{ donation.get_status_display }}</span>
+                    <span class="ml-1 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{{ donation.get_frequency_display }}</span>
+                </p>
+            </div>
+
+            <dl class="mt-8 grid gap-x-8 gap-y-5 border-t border-slate-200 pt-6 text-sm sm:grid-cols-2">
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Donor</dt><dd class="mt-1 font-bold text-slate-900">{{ donation.donor_name }}</dd></div>
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Email</dt><dd class="mt-1 break-all font-bold text-slate-900">{{ donation.donor_email }}</dd></div>
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Country</dt><dd class="mt-1 font-bold text-slate-900">{{ donation.donor_country }}</dd></div>
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Date</dt><dd class="mt-1 font-bold text-slate-900">{{ donation.created_at|date:"j F Y, H:i" }} (EAT)</dd></div>
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Payment method</dt><dd class="mt-1 font-bold text-slate-900">{{ donation.get_payment_method_display }}</dd></div>
+                <div><dt class="font-semibold uppercase tracking-wider text-slate-500">Dedicated to</dt><dd class="mt-1 font-bold text-slate-900">{% if donation.dedicated_project %}{{ donation.dedicated_project.title }}{% else %}Where it is needed most{% endif %}</dd></div>
+            </dl>
+
+            {% if donation.payment_method == 'bank' %}
+            <p class="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">Please quote reference <strong class="font-mono">{{ donation.transaction_reference }}</strong> on your bank transfer. Our finance team will email our bank details to {{ donation.donor_email }}.</p>
+            {% endif %}
+
+            <p class="mt-8 border-t border-slate-200 pt-6 text-sm leading-relaxed text-slate-600">
+                Thank you for investing in the young people and farming families of {{ site.location }}. This receipt confirms your gift to {{ site.name }}, {{ site.registration }} (Reg. no. {{ site.registration_number }}). Questions about your gift? Email <a href="mailto:{{ site.email }}" class="font-semibold text-emerald-800">{{ site.email }}</a> and quote your reference.
+            </p>
+        </div>
+    </article>
+
+    <div class="no-print mt-8 text-center">
+        <a href="{% url 'impact' %}" class="inline-flex rounded-full bg-amber-500 px-6 py-3 font-extrabold text-slate-900 hover:bg-amber-400">See the impact of gifts like yours</a>
+    </div>
+</section>
+{% endblock %}
+

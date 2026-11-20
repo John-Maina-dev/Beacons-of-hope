@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Register — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="min-h-[80vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-brand-50/40 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors">
+    <div class="w-full max-w-lg space-y-8">
+        <!-- Logo & Header -->
+        <div class="text-center space-y-3">
+            <div class="inline-flex w-14 h-14 rounded-3xl bg-gradient-to-tr from-brand-500 to-amber-300 items-center justify-center text-white shadow-glow">
+                <i data-lucide="user-plus" class="w-7 h-7 stroke-[2.2]"></i>
+            </div>
+            <h1 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Join Beacons of Hope
+            </h1>
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+                Create your community profile. Accounts undergo a rapid administrative verification to safeguard our community.
+            </p>
+        </div>
+
+        <!-- Registration Notice Pill -->
+        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                <span class="font-bold">Community Safeguarding Policy:</span> New user accounts are initially marked as <span class="font-semibold underline">Pending Review</span>. An administrator verifies registrations before access to internal modules is enabled.
+            </div>
+        </div>
+
+        <!-- Register Card -->
+        <div class="p-8 sm:p-10 rounded-3xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
+            <form method="post" action="{% url 'accounts:register' %}" class="space-y-4">
+                {% csrf_token %}
+
+                <!-- Username & Email -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="reg_username" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Username</label>
+                        <input type="text" name="username" id="reg_username" required placeholder="jdoe" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="reg_email" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Email Address</label>
+                        <input type="email" name="email" id="reg_email" required placeholder="jdoe@example.com" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+                </div>
+
+                <!-- First Name & Last Name -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="first_name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">First Name</label>
+                        <input type="text" name="first_name" id="first_name" required placeholder="John" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="last_name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Last Name</label>
+                        <input type="text" name="last_name" id="last_name" required placeholder="Doe" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+                </div>
+
+                <!-- Phone & Primary Interest -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="phone" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Phone / WhatsApp</label>
+                        <input type="text" name="phone" id="phone" placeholder="+254 7..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="id_user_type" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">How Are You Joining?</label>
+                        <select name="user_type" id="id_user_type" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                            <option value="supporter" {% if form.user_type.value|default:"supporter" == "supporter" %}selected{% endif %}>User / Supporter (General Member)</option>
+                            <option value="student" {% if form.user_type.value == "student" %}selected{% endif %}>Student / Trainee</option>
+                            <option value="volunteer" {% if form.user_type.value == "volunteer" %}selected{% endif %}>Volunteer</option>
+                            <option value="mentor" {% if form.user_type.value == "mentor" %}selected{% endif %}>Mentor</option>
+                            <option value="donor" {% if form.user_type.value == "donor" %}selected{% endif %}>Donor / Philanthropic Supporter</option>
+                            <option value="partner" {% if form.user_type.value == "partner" %}selected{% endif %}>Partner (Community Organization / NGO)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Password 1 & 2 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="reg_password1" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Password</label>
+                        <input type="password" name="password" id="reg_password1" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="reg_password2" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Confirm Password</label>
+                        <input type="password" name="password_confirm" id="reg_password2" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all">
+                        Complete Registration
+                    </button>
+                </div>
+            </form>
+
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Already registered?
+                    <a href="{% url 'accounts:login' %}" class="font-bold text-brand-600 dark:text-brand-400 hover:underline ml-1">
+                        Sign In here
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

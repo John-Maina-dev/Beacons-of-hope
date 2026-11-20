@@ -1,0 +1,23 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Programmes | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white">
+    <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Programmes</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">Skills that lead to income</h1>
+        <p class="mx-auto mt-5 max-w-2xl text-lg text-emerald-50">Each programme is built backwards from a real livelihood outcome, from the first lesson to the first paying client or harvest.</p>
+    </div>
+</section>
+<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    {% if programs %}
+    <div class="grid gap-8 md:grid-cols-2">
+        {% for program in programs %}{% include 'network/_program_card.html' %}{% endfor %}
+    </div>
+    {% else %}
+    <p class="rounded-2xl bg-slate-50 p-10 text-center text-slate-500">Programmes will be listed here soon.</p>
+    {% endif %}
+</section>
+{% endblock %}
+

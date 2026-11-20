@@ -1,0 +1,370 @@
+{% extends 'network/base.html' %}
+
+{% block content %}
+<!-- Dynamic Swiper.js Hero Carousel -->
+<section class="relative overflow-hidden bg-slate-950 text-white" aria-label="Featured Highlights">
+    {% if hero_slides %}
+    <div class="swiper hero-swiper w-full min-h-[560px] sm:min-h-[640px] flex items-center">
+        <div class="swiper-wrapper">
+            {% for slide in hero_slides %}
+            <div class="swiper-slide relative flex items-center min-h-[560px] sm:min-h-[640px] w-full">
+                <!-- Background Image or Gradient Overlay -->
+                <div class="absolute inset-0 z-0">
+                    <img src="{{ slide.display_background }}" alt="{{ slide.title }}" class="h-full w-full object-cover object-center filter brightness-[0.45] transform scale-105 transition-transform duration-1000" loading="eager">
+                    <div class="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-transparent"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+                </div>
+
+                <!-- Slide Content -->
+                <div class="relative z-10 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 w-full">
+                    <div class="max-w-3xl">
+                        {% if slide.badge_text %}
+                        <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 px-4 py-1.5 text-xs sm:text-sm font-bold text-emerald-300 shadow-sm animate-pulse">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                            {{ slide.badge_text }}
+                        </span>
+                        {% endif %}
+
+                        <h1 class="mt-5 font-display text-4xl sm:text-6xl font-extrabold leading-tight tracking-tight text-white drop-shadow-md">
+                            {{ slide.title }}
+                        </h1>
+
+                        <p class="mt-5 max-w-2xl text-base sm:text-xl leading-relaxed text-slate-200 font-normal">
+                            {{ slide.subtitle }}
+                        </p>
+
+                        <div class="mt-8 sm:mt-10 flex flex-wrap items-center gap-3 sm:gap-4">
+                            {% if slide.primary_button_text %}
+                            <a href="{{ slide.primary_button_url }}" class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 px-7 py-3.5 text-sm sm:text-base font-extrabold text-white shadow-xl shadow-emerald-950/50 hover:from-emerald-500 hover:to-emerald-400 hover:scale-105 transition-all">
+                                {{ slide.primary_button_text }} &rarr;
+                            </a>
+                            {% endif %}
+                            {% if slide.secondary_button_text %}
+                            <a href="{{ slide.secondary_button_url }}" class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/40 bg-white/10 backdrop-blur-md px-7 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-white/20 transition-all">
+                                {{ slide.secondary_button_text }}
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Slider Pagination & Controls -->
+        <div class="swiper-pagination !bottom-8 z-20"></div>
+        <div class="swiper-button-prev !text-white !left-4 lg:!left-8 after:!text-xl hidden sm:flex"></div>
+        <div class="swiper-button-next !text-white !right-4 lg:!right-8 after:!text-xl hidden sm:flex"></div>
+    </div>
+    {% else %}
+    <!-- Static Fallback Hero -->
+    <div class="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32 lg:px-8">
+        <div class="max-w-3xl">
+            <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 px-4 py-1.5 text-sm font-bold text-emerald-300">
+                <i data-lucide="map-pin" class="h-4 w-4"></i> Kisii County, Kenya
+            </span>
+            <h1 class="mt-6 font-display text-4xl sm:text-6xl font-extrabold leading-tight text-white">
+                Transforming Rural Youth into Earners via <span class="text-amber-400">Digital Skills</span> &amp; <span class="text-emerald-400">Smart Farming</span>.
+            </h1>
+            <p class="mt-6 max-w-2xl text-lg text-slate-300 leading-relaxed">
+                We believe young people in rural Kisii shouldn't have to migrate to cities to earn an income. We provide modern coding skills and water-efficient hydroponic agricultural training right at home.
+            </p>
+            <div class="mt-10 flex flex-wrap gap-4">
+                <a href="{% url 'donate' %}" class="rounded-full bg-amber-500 px-8 py-3.5 text-base font-extrabold text-slate-950 shadow-lg hover:bg-amber-400 transition">Donate Now</a>
+                <a href="{% url 'program_list' %}" class="rounded-full bg-white/10 border border-white/30 px-8 py-3.5 text-base font-bold text-white hover:bg-white/20 transition">Explore Programmes</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Trust & Credibility Badges -->
+<section class="border-b border-slate-200/80 bg-white" aria-label="Accreditation and Governance">
+    <div class="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 sm:px-6 md:grid-cols-4 lg:px-8">
+        <a href="{% url 'transparency' %}" class="flex items-center gap-3.5 rounded-2xl p-2.5 transition hover:bg-slate-50 group">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 group-hover:scale-105 transition"><i data-lucide="badge-check" class="h-6 w-6"></i></span>
+            <span class="text-sm font-extrabold leading-tight text-slate-900">Registered in Kenya<span class="block text-xs font-medium text-slate-500">Official CBO Certificate</span></span>
+        </a>
+        <a href="{% url 'transparency' %}" class="flex items-center gap-3.5 rounded-2xl p-2.5 transition hover:bg-slate-50 group">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 group-hover:scale-105 transition"><i data-lucide="file-search" class="h-6 w-6"></i></span>
+            <span class="text-sm font-extrabold leading-tight text-slate-900">Audited Accounts<span class="block text-xs font-medium text-slate-500">Complete Financial Records</span></span>
+        </a>
+        <a href="{% url 'transparency' %}" class="flex items-center gap-3.5 rounded-2xl p-2.5 transition hover:bg-slate-50 group">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 group-hover:scale-105 transition"><i data-lucide="shield-check" class="h-6 w-6"></i></span>
+            <span class="text-sm font-extrabold leading-tight text-slate-900">Safeguarding First<span class="block text-xs font-medium text-slate-500">Anti-Fraud &amp; Child Protection</span></span>
+        </a>
+        <a href="{% url 'about' %}#community-ownership" class="flex items-center gap-3.5 rounded-2xl p-2.5 transition hover:bg-slate-50 group">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 group-hover:scale-105 transition"><i data-lucide="users" class="h-6 w-6"></i></span>
+            <span class="text-sm font-extrabold leading-tight text-slate-900">Community Owned<span class="block text-xs font-medium text-slate-500">Led with Local Kisii Chiefs</span></span>
+        </a>
+    </div>
+</section>
+
+<!-- Bento-Grid Impact Statistics -->
+{% if metrics %}
+<section class="py-20 bg-slate-50" aria-labelledby="impact-heading">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="max-w-2xl">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">Measurable Outcomes</span>
+                <h2 id="impact-heading" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-slate-950">Outcomes Over Activities</h2>
+                <p class="mt-3 text-slate-600 text-base leading-relaxed">We don't count how many workshops we host—we measure real household income increases and local jobs created.</p>
+            </div>
+            <a href="{% url 'transparency' %}" class="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-950">
+                View verified impact reports <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+        </div>
+
+        <div class="mt-12 grid gap-6 md:grid-cols-3">
+            {% for metric in metrics %}
+            <div class="relative overflow-hidden rounded-3xl bg-white p-8 shadow-sm border border-slate-200/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group">
+                <div class="flex items-baseline gap-1">
+                    <span class="font-display text-5xl sm:text-6xl font-extrabold text-emerald-800 group-hover:text-emerald-700 transition" data-count-to="{{ metric.current_value }}">
+                        {{ metric.current_value }}
+                    </span>
+                    <span class="text-3xl font-bold text-amber-500">{{ metric.unit_suffix }}</span>
+                </div>
+
+                <h3 class="mt-4 text-lg font-bold leading-snug text-slate-900">{{ metric.title }}</h3>
+
+                <!-- Progress Tracker Bar -->
+                <div class="mt-6">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1.5">
+                        <span>Baseline: {{ metric.baseline_value }}{{ metric.unit_suffix }}</span>
+                        <span class="text-emerald-700 font-bold">Goal Attained</span>
+                    </div>
+                    <div class="h-3 w-full overflow-hidden rounded-full bg-slate-100 p-0.5 border border-slate-200/60">
+                        <div class="h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-amber-400 transition-all duration-1000" style="width: {{ metric.progress_percent }}%"></div>
+                    </div>
+                </div>
+
+                <p class="mt-5 text-sm leading-relaxed text-slate-600">{{ metric.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Core Programs Showcase -->
+{% if programs %}
+<section class="py-20 bg-white" aria-labelledby="programs-heading">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="max-w-2xl">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">Flagship Initiatives</span>
+                <h2 id="programs-heading" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-slate-950">Pathways to Sustainable Income</h2>
+            </div>
+            <a href="{% url 'program_list' %}" class="text-sm font-bold text-emerald-800 hover:text-emerald-950 flex items-center gap-1.5">
+                All programmes <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+        </div>
+        <div class="mt-12 grid gap-8 md:grid-cols-2">
+            {% for program in programs %}
+                {% include 'network/_program_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Interactive Session Media Gallery & Lightbox -->
+{% if featured_media %}
+<section class="py-20 bg-slate-950 text-white" x-data="{ lightboxOpen: false, activeItem: null }" aria-labelledby="gallery-heading">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="max-w-2xl">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/30">Field Dispatch</span>
+                <h2 id="gallery-heading" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-white">Live Training Sessions in Kisii</h2>
+                <p class="mt-2 text-slate-400 text-sm">Photos and field video recordings from our hydroponics farms and computer labs.</p>
+            </div>
+            <a href="{% url 'session_media' %}" class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10 transition">
+                Open Full Gallery <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+            </a>
+        </div>
+
+        <!-- Media Grid -->
+        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for item in featured_media %}
+            <div class="group relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 cursor-pointer shadow-lg hover:border-emerald-500/50 transition-all duration-300"
+                 @click="activeItem = {
+                     title: '{{ item.title|escapejs }}',
+                     caption: '{{ item.caption|escapejs }}',
+                     media_type: '{{ item.media_type|escapejs }}',
+                     image_url: '{{ item.display_image|escapejs }}',
+                     embed_url: '{{ item.embed_url|escapejs }}',
+                     location: '{{ item.location|escapejs }}',
+                     date: '{{ item.session_date|date:"F j, Y"|escapejs }}',
+                     program: '{% if item.program %}{{ item.program.title|escapejs }}{% endif %}'
+                 }; lightboxOpen = true;">
+
+                <!-- Image Thumbnail -->
+                <div class="aspect-[16/10] w-full overflow-hidden">
+                    <img src="{{ item.display_image }}" alt="{{ item.title }}" class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                </div>
+
+                <!-- Overlay Gradient -->
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+
+                <!-- Type Icon Badge -->
+                <div class="absolute top-4 left-4 z-10">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-950/80 backdrop-blur-md text-white border border-white/20">
+                        {% if item.media_type == 'video' %}
+                        <i data-lucide="play" class="h-4 w-4 fill-white text-white ml-0.5"></i>
+                        {% else %}
+                        <i data-lucide="image" class="h-4 w-4"></i>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <!-- Info Snippet -->
+                <div class="absolute bottom-4 left-4 right-4 z-10">
+                    {% if item.program %}
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">{{ item.program.title }}</span>
+                    {% endif %}
+                    <h3 class="mt-1 text-base font-bold text-white group-hover:text-amber-300 transition">{{ item.title }}</h3>
+                    <p class="mt-1 text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="calendar" class="h-3 w-3"></i> {{ item.session_date|date:"M Y" }} &bull; {{ item.location }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Alpine.js Lightbox Modal -->
+    <div x-show="lightboxOpen" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md"
+         @keydown.escape.window="lightboxOpen = false"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+
+        <div class="relative w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col"
+             @click.away="lightboxOpen = false">
+
+            <!-- Close Button -->
+            <button type="button" @click="lightboxOpen = false" class="absolute top-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/80 text-white hover:bg-white hover:text-slate-900 transition border border-white/20" aria-label="Close lightbox">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+
+            <!-- Media Preview Container -->
+            <div class="w-full bg-black flex items-center justify-center aspect-video max-h-[60vh] overflow-hidden">
+                <template x-if="activeItem && activeItem.media_type === 'video'">
+                    <iframe :src="activeItem.embed_url" title="Session Video Player" class="h-full w-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </template>
+                <template x-if="activeItem && activeItem.media_type === 'photo'">
+                    <img :src="activeItem.image_url" :alt="activeItem.title" class="max-h-full max-w-full object-contain">
+                </template>
+            </div>
+
+            <!-- Details -->
+            <div class="p-6 bg-slate-900 border-t border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-bold text-emerald-400 border border-emerald-400/30" x-text="activeItem ? activeItem.program : ''"></span>
+                    <span class="text-xs text-slate-400" x-text="activeItem ? (activeItem.date + ' &bull; ' + activeItem.location) : ''"></span>
+                </div>
+                <h3 class="mt-2 text-xl font-bold text-white" x-text="activeItem ? activeItem.title : ''"></h3>
+                <p class="mt-2 text-sm text-slate-300 leading-relaxed" x-text="activeItem ? activeItem.caption : ''"></p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Before & After Beneficiary Highlights -->
+{% if stories %}
+<section class="py-20 bg-white" aria-labelledby="stories-heading">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="max-w-2xl">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">Transformation Stories</span>
+                <h2 id="stories-heading" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-slate-950">Real Lives in Rural Kisii</h2>
+            </div>
+            <a href="{% url 'impact' %}" class="text-sm font-bold text-emerald-800 hover:text-emerald-950 flex items-center gap-1.5">
+                All beneficiary stories <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+        </div>
+        <div class="mt-12 space-y-8">
+            {% for story in stories %}
+                {% include 'network/_story_card.html' %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Final High-Impact Donation Call to Action -->
+<section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-950 py-20 text-white">
+    <div class="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <span class="inline-block rounded-full bg-amber-400/20 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300 border border-amber-400/30">Your Partnership Matters</span>
+        <h2 class="mt-4 font-display text-3xl sm:text-5xl font-extrabold leading-tight text-white">
+            Fund a Youth Trainee. Equip a Farm. Uplift Kisii.
+        </h2>
+        <p class="mx-auto mt-4 max-w-2xl text-base sm:text-lg text-emerald-100 leading-relaxed">
+            100% of your gift is channeled directly into student computer seats, certified instructors, and drought-resistant hydroponic equipment in Kisii County.
+        </p>
+        <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="{% url 'donate' %}" class="w-full sm:w-auto rounded-full bg-gradient-to-r from-amber-500 to-amber-400 px-9 py-4 text-base font-extrabold text-slate-950 shadow-xl shadow-amber-950/30 hover:scale-105 transition-all">
+                Make an Immediate Gift &rarr;
+            </a>
+            <a href="{% url 'get_involved' %}" class="w-full sm:w-auto rounded-full border-2 border-white/40 bg-white/10 backdrop-blur-md px-8 py-4 text-base font-bold text-white hover:bg-white/20 transition">
+                Volunteer or Partner
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialize Swiper.js
+        if (document.querySelector('.hero-swiper')) {
+            new Swiper('.hero-swiper', {
+                loop: true,
+                speed: 800,
+                autoplay: {
+                    delay: 6000,
+                    disableOnInteraction: false,
+                },
+                pagination: {
+                    el: '.swiper-pagination',
+                    clickable: true,
+                },
+                navigation: {
+                    nextEl: '.swiper-button-next',
+                    prevEl: '.swiper-button-prev',
+                },
+                effect: 'fade',
+                fadeEffect: {
+                    crossFade: true
+                },
+            });
+        }
+
+        // Numeric counters for Bento-grid
+        var counters = document.querySelectorAll('[data-count-to]');
+        if (('IntersectionObserver' in window) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) { return; }
+                    var el = entry.target;
+                    var target = parseFloat(el.getAttribute('data-count-to'));
+                    var start = null;
+                    function step(ts) {
+                        if (start === null) { start = ts; }
+                        var progress = Math.min((ts - start) / 1200, 1);
+                        el.textContent = Math.round(target * progress);
+                        if (progress < 1) { requestAnimationFrame(step); }
+                    }
+                    requestAnimationFrame(step);
+                    observer.unobserve(el);
+                });
+            }, { threshold: 0.3 });
+            counters.forEach(function (el) { observer.observe(el); });
+        }
+    });
+</script>
+{% endblock %}

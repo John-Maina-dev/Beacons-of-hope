@@ -1,0 +1,701 @@
+{% extends 'dashboard/admin_base.html' %}
+{% load static %}
+
+{% block title %}Homepage Hero & Section Settings — Admin Command Center{% endblock %}
+{% block page_title %}Homepage Hero Slider & Sections{% endblock %}
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script defer src="{% static 'js/upload_optimizer.js' %}"></script>
+{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-10 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Homepage & Hero Slider Manager
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Customize the high-impact hero slider, drag to reorder visual sections, manage impact metrics, and configure partners.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="openSlideModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Hero Slide</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. HERO SLIDER SECTION -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="images" class="w-5 h-5 text-brand-500"></i>
+                    Hero Slides (Drag & Drop to Reorder)
+                </h2>
+                <p class="text-xs text-slate-400">Slides display in order on the homepage carousel. Drag using the grip handle.</p>
+            </div>
+            <span id="slideSaveStatus" class="hidden text-xs font-bold text-emerald-600 dark:text-emerald-400 items-center gap-1">
+                <i data-lucide="check" class="w-4 h-4"></i> Saved
+            </span>
+        </div>
+
+        <div id="slidesList" class="space-y-3">
+            {% for slide in slides %}
+                <div class="slide-item p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 transition-all" data-id="{{ slide.id }}">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                            <i data-lucide="grip-vertical" class="w-5 h-5"></i>
+                        </div>
+                        {% if slide.image %}
+                            <img src="{{ slide.thumb_image_url }}" width="64" height="48" alt="{{ slide.title }}" loading="lazy" decoding="async" class="w-16 h-12 object-cover rounded-xl shrink-0 border border-slate-200 dark:border-slate-700">
+                        {% else %}
+                            <div class="w-16 h-12 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-600 text-white flex items-center justify-center shrink-0 text-xs font-bold">
+                                Hero
+                            </div>
+                        {% endif %}
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-bold text-[10px]">{{ slide.badge|default:"Slide" }}</span>
+                                <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ slide.title }}</h3>
+                            </div>
+                            <p class="text-xs text-slate-400 truncate mt-0.5">{{ slide.subtitle }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-mono text-slate-400">Order: {{ slide.order }}</span>
+                        <button type="button" onclick="openEditSlideModal('{{ slide.id }}', '{{ slide.title|escapejs }}', '{{ slide.subtitle|escapejs }}', '{{ slide.badge|escapejs }}', '{{ slide.text_position|escapejs }}', '{{ slide.primary_button_text|escapejs }}', '{{ slide.primary_button_url|escapejs }}', '{{ slide.secondary_button_text|escapejs }}', '{{ slide.secondary_button_url|escapejs }}')" class="p-2 rounded-xl text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/50 transition-colors" title="Edit Slide">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </button>
+                        <a href="{% url 'dashboard:delete_hero_slide' slide.id %}" onclick="return confirm('Remove this hero slide?');" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors" title="Delete Slide">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-xs text-slate-400 py-6 text-center">No slides created yet. Add one above.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 2. SECTION MANAGER -->
+    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="layout" class="w-5 h-5 text-hope-500"></i>
+                    Homepage Section Sequence & Visibility
+                </h2>
+                <p class="text-xs text-slate-400">Toggle sections on or off and drag to rearrange the vertical flow of your homepage.</p>
+            </div>
+            <span id="sectionSaveStatus" class="hidden text-xs font-bold text-emerald-600 dark:text-emerald-400 items-center gap-1">
+                <i data-lucide="check" class="w-4 h-4"></i> Layout Updated
+            </span>
+        </div>
+
+        <div id="sectionsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {% for sec in sections %}
+                <div class="section-item p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3" data-id="{{ sec.id }}">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <i data-lucide="grip-vertical" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-xs text-slate-900 dark:text-white">{{ sec.name }}</p>
+                            <p class="text-[10px] font-mono text-slate-400">Key: {{ sec.section_key }}</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'dashboard:toggle_home_section' sec.id %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs transition-colors {% if sec.is_visible %}bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200{% else %}bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-300{% endif %}">
+                        <i data-lucide="{% if sec.is_visible %}eye{% else %}eye-off{% endif %}" class="w-3.5 h-3.5"></i>
+                        <span>{% if sec.is_visible %}Visible{% else %}Hidden{% endif %}</span>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 3. IMPACT STATS & TESTIMONIALS SPLIT -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Impact Stats -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-4 h-4 text-brand-500"></i>
+                Impact Stats Counters
+            </h2>
+
+            <form method="post" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_stat">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Counter Number</label>
+                        <input type="number" name="number" value="100" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Suffix (e.g. +, %)</label>
+                        <input type="text" name="suffix" value="+" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Metric Label</label>
+                    <input type="text" name="label" placeholder="e.g. Certified Graduates" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Lucide Icon Name</label>
+                    <input type="text" name="icon" value="award" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors">
+                    Add Impact Metric
+                </button>
+            </form>
+
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for st in stats %}
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="{{ st.icon|default:'award' }}" class="w-4 h-4 text-brand-500"></i>
+                            <span class="font-bold text-xs text-slate-900 dark:text-white">{{ st.number }}{{ st.suffix }}</span>
+                            <span class="text-xs text-slate-400">{{ st.label }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openEditStatModal('{{ st.id }}', '{{ st.label|escapejs }}', '{{ st.number }}', '{{ st.suffix|escapejs }}', '{{ st.icon|escapejs }}')" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600" title="Edit Metric">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <form method="post" action="{% url 'dashboard:home_item_manage' %}" onsubmit="return confirm('Delete metric {{ st.label|escapejs }}?');" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_type" value="stat">
+                                <input type="hidden" name="item_id" value="{{ st.id }}">
+                                <input type="hidden" name="action" value="delete">
+                                <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete Metric">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400 py-3 text-center">No stats defined yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Voices of Impact (Testimonials) -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="message-square" class="w-4 h-4 text-hope-500"></i>
+                Voices of Impact (Testimonials)
+            </h2>
+
+            <form method="post" enctype="multipart/form-data" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_testimonial">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Author Name</label>
+                        <input type="text" name="author_name" placeholder="Faith Kemunto" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Role / Cohort</label>
+                        <input type="text" name="author_role" placeholder="Tailoring Graduate" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Testimonial Quote</label>
+                    <textarea name="quote" rows="2" placeholder="Share the community quote..." required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Author Photo</label>
+                    <input type="file" name="author_photo" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-200 dark:file:bg-slate-700 file:text-xs">
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs transition-colors">
+                    Add Testimonial
+                </button>
+            </form>
+
+            <div class="space-y-3">
+                {% for test in testimonials %}
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/80">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-slate-900 dark:text-white">{{ test.author_name }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-amber-500 font-bold">★ {{ test.rating }}/5</span>
+                                <button type="button" onclick="openEditTestimonialModal('{{ test.id }}', '{{ test.author_name|escapejs }}', '{{ test.author_role|escapejs }}', '{{ test.quote|escapejs }}', '{{ test.rating }}')" class="text-slate-400 hover:text-brand-600" title="Edit Testimonial">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <form method="post" action="{% url 'dashboard:home_item_manage' %}" onsubmit="return confirm('Delete testimonial by {{ test.author_name|escapejs }}?');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="item_type" value="testimonial">
+                                    <input type="hidden" name="item_id" value="{{ test.id }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <button type="submit" class="text-slate-400 hover:text-red-600" title="Delete Testimonial">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">{{ test.author_role }}</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 italic mt-1">“{{ test.quote|truncatechars:120 }}”</p>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400 py-3 text-center">No testimonials added yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. TEAM MEMBERS & PARTNER LOGOS SPLIT -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Team Members -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-brand-500"></i>
+                    Leadership &amp; Team Members
+                    <span class="text-[11px] font-semibold text-slate-400">({{ team_total_count|default:team|length }})</span>
+                </h2>
+                <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Inline instant save</span>
+            </div>
+            <form method="post" enctype="multipart/form-data" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_team">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Full Name *</label>
+                        <input type="text" name="name" required placeholder="e.g. Dr. Peter Nyabuto" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Role / Title *</label>
+                        <input type="text" name="role_title" required placeholder="e.g. Executive Director" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Short Bio</label>
+                    <textarea name="bio" rows="2" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Profile Photo</label>
+                    <input type="file" name="photo" accept="image/*" class="bohn-auto-opt w-full text-xs">
+                </div>
+                <button type="submit" data-saving-text="Saving..." class="w-full py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition-colors">
+                    Add Team Member
+                </button>
+            </form>
+            <div id="teamMembersList" class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for tm in team %}
+                    <div class="team-row py-2.5 space-y-2" data-team-id="{{ tm.id }}">
+                        <div class="team-display flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                {% if tm.photo %}
+                                    <img src="{{ tm.display_photo_url }}" width="36" height="36" alt="{{ tm.name }}" loading="lazy" decoding="async" class="team-avatar w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700">
+                                {% endif %}
+                                <div class="min-w-0">
+                                    <p class="team-name font-bold text-xs text-slate-900 dark:text-white truncate">{{ tm.name }}</p>
+                                    <p class="team-role text-[11px] text-slate-400 truncate">{{ tm.role }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="toggleInlineTeamEdit('{{ tm.id }}')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-600 dark:text-slate-300 text-[11px] font-bold transition-colors" title="Inline Quick Edit (AJAX)">
+                                    Quick Edit
+                                </button>
+                                <button type="button" onclick="openEditTeamModal('{{ tm.id }}', '{{ tm.name|escapejs }}', '{{ tm.role|escapejs }}', '{{ tm.bio|escapejs }}')" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600" title="Edit in Modal">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <form method="post" action="{% url 'dashboard:home_item_manage' %}" onsubmit="return confirm('Delete team member {{ tm.name|escapejs }}?');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="item_type" value="team">
+                                    <input type="hidden" name="item_id" value="{{ tm.id }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <button type="submit" data-saving-text="..." class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete Team Member">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <!-- Per-Item Inline AJAX Editor (saves ONLY this single member) -->
+                        <form class="team-inline-form hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2" data-ajax-form="1" action="{% url 'dashboard:home_item_manage' %}" method="post" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit">
+                            <input type="hidden" name="item_type" value="team">
+                            <input type="hidden" name="item_id" value="{{ tm.id }}">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" name="name" value="{{ tm.name }}" required placeholder="Full Name" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                <input type="text" name="role_title" value="{{ tm.role }}" required placeholder="Role / Title" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                            </div>
+                            <textarea name="bio" rows="2" placeholder="Short bio" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">{{ tm.bio }}</textarea>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <input type="file" name="photo" accept="image/*" class="bohn-auto-opt text-[11px] text-slate-500 max-w-[200px]">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="toggleInlineTeamEdit('{{ tm.id }}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">Cancel</button>
+                                    <button type="submit" class="inline-save-btn px-3 py-1 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-bold">Save</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400 py-3 text-center">No team members added yet.</p>
+                {% endfor %}
+            </div>
+            {% if team_page and team_page.has_other_pages %}
+            <div class="pt-2 flex items-center justify-between text-xs text-slate-500">
+                <span>Page {{ team_page.number }} of {{ team_page.paginator.num_pages }}</span>
+                <div class="flex items-center gap-2">
+                    {% if team_page.has_previous %}
+                        <a href="?team_page={{ team_page.previous_page_number }}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-bold">Prev</a>
+                    {% endif %}
+                    {% if team_page.has_next %}
+                        <a href="?team_page={{ team_page.next_page_number }}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-bold">Next</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Partner Logos -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="handshake" class="w-4 h-4 text-hope-500"></i>
+                Strategic Partners & Sponsors
+            </h2>
+            <form method="post" enctype="multipart/form-data" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_partner">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Partner Name *</label>
+                    <input type="text" name="name" required placeholder="e.g. Kisii County Innovation Fund" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Website URL</label>
+                    <input type="url" name="website_url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Partner Logo *</label>
+                    <input type="file" name="logo" required accept="image/*" class="w-full text-xs">
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs transition-colors">
+                    Add Partner Logo
+                </button>
+            </form>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for pt in partners %}
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-xs text-slate-900 dark:text-white">{{ pt.name }}</p>
+                            <p class="text-[11px] text-slate-400 truncate max-w-[200px]">{{ pt.website_url }}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openEditPartnerModal('{{ pt.id }}', '{{ pt.name|escapejs }}', '{{ pt.website_url|escapejs }}')" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600" title="Edit Partner">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <form method="post" action="{% url 'dashboard:home_item_manage' %}" onsubmit="return confirm('Delete partner {{ pt.name|escapejs }}?');" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="item_type" value="partner">
+                                <input type="hidden" name="item_id" value="{{ pt.id }}">
+                                <input type="hidden" name="action" value="delete">
+                                <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete Partner">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-xs text-slate-400 py-3 text-center">No partner logos uploaded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Hero Slide -->
+<div id="slideModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-xl my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Publish New Hero Slide</h3>
+            <button type="button" onclick="closeSlideModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_slide">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Headline Title *</label>
+                    <input type="text" name="title" required placeholder="e.g. Illuminating Paths to Dignity" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Subtitle / Impact Summary *</label>
+                    <textarea name="subtitle" rows="3" required placeholder="Describe the mission narrative..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Badge Tag</label>
+                        <input type="text" name="badge" placeholder="e.g. Kisii Initiative" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Text Alignment</label>
+                        <select name="text_position" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="center">Centered</option>
+                            <option value="left">Left Aligned</option>
+                            <option value="right">Right Aligned</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Button Text</label>
+                        <input type="text" name="primary_button_text" value="Explore Programs" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Button URL</label>
+                        <input type="text" name="primary_button_url" value="/programs/" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Secondary Button Text</label>
+                        <input type="text" name="secondary_button_text" placeholder="e.g. Join Us" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Secondary Button URL</label>
+                        <input type="text" name="secondary_button_url" placeholder="/accounts/register/" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Overlay Opacity (50%)</label>
+                    <input type="range" name="overlay_opacity" min="0" max="90" value="50" class="w-full accent-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Hero Background Image</label>
+                    <input type="file" name="image" accept="image/*" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-slate-200 dark:file:bg-slate-700 dark:file:text-slate-200 file:text-xs file:font-bold">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeSlideModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Create Slide</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Generic Edit Modal for Homepage Items -->
+<div id="editHomeItemModal" class="fixed inset-0 z-50 hidden items-start sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 id="editHomeItemTitle" class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Item</h3>
+            <button type="button" onclick="document.getElementById('editHomeItemModal').classList.add('hidden');document.getElementById('editHomeItemModal').classList.remove('flex')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'dashboard:home_item_manage' %}" enctype="multipart/form-data" id="editHomeItemForm" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="item_type" id="eh_item_type" value="">
+            <input type="hidden" name="item_id" id="eh_item_id" value="">
+            <div id="editHomeItemFields" class="px-6 py-5 space-y-3 overflow-y-auto flex-1"></div>
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="document.getElementById('editHomeItemModal').classList.add('hidden');document.getElementById('editHomeItemModal').classList.remove('flex')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-md">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showHomeItemModal(title, type, id, htmlFields) {
+        document.getElementById('editHomeItemTitle').textContent = title;
+        document.getElementById('eh_item_type').value = type;
+        document.getElementById('eh_item_id').value = id;
+        document.getElementById('editHomeItemFields').innerHTML = htmlFields;
+        const m = document.getElementById('editHomeItemModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    function openEditSlideModal(id, title, subtitle, badge, pos, pText, pUrl, sText, sUrl) {
+        showHomeItemModal('Edit Hero Slide', 'slide', id, `
+            <div><label class="block text-xs font-bold mb-1">Title</label><input type="text" name="title" value="${title}" required class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            <div><label class="block text-xs font-bold mb-1">Subtitle</label><textarea name="subtitle" rows="2" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800">${subtitle}</textarea></div>
+            <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-bold mb-1">Badge</label><input type="text" name="badge" value="${badge}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+                <div><label class="block text-xs font-bold mb-1">Primary Btn Text</label><input type="text" name="primary_button_text" value="${pText}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            </div>
+            <div><label class="block text-xs font-bold mb-1">Replace Image (Optional)</label><input type="file" name="image" accept="image/*" class="w-full text-xs"></div>
+        `);
+    }
+    function openEditStatModal(id, label, number, suffix, icon) {
+        showHomeItemModal('Edit Impact Stat', 'stat', id, `
+            <div><label class="block text-xs font-bold mb-1">Label</label><input type="text" name="label" value="${label}" required class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            <div class="grid grid-cols-3 gap-2">
+                <div><label class="block text-xs font-bold mb-1">Number</label><input type="number" name="number" value="${number}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+                <div><label class="block text-xs font-bold mb-1">Suffix</label><input type="text" name="suffix" value="${suffix}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+                <div><label class="block text-xs font-bold mb-1">Icon</label><input type="text" name="icon" value="${icon}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            </div>
+        `);
+    }
+    function openEditTestimonialModal(id, name, role, quote, rating) {
+        showHomeItemModal('Edit Testimonial', 'testimonial', id, `
+            <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-bold mb-1">Author Name</label><input type="text" name="author_name" value="${name}" required class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+                <div><label class="block text-xs font-bold mb-1">Role</label><input type="text" name="author_role" value="${role}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            </div>
+            <div><label class="block text-xs font-bold mb-1">Quote</label><textarea name="quote" rows="3" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800">${quote}</textarea></div>
+            <div><label class="block text-xs font-bold mb-1">Replace Photo (Optional)</label><input type="file" name="author_photo" accept="image/*" class="w-full text-xs"></div>
+        `);
+    }
+    function openEditTeamModal(id, name, role, bio) {
+        showHomeItemModal('Edit Team Member', 'team', id, `
+            <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-bold mb-1">Name</label><input type="text" name="name" value="${name}" required class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+                <div><label class="block text-xs font-bold mb-1">Role / Title</label><input type="text" name="role_title" value="${role}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            </div>
+            <div><label class="block text-xs font-bold mb-1">Bio</label><textarea name="bio" rows="3" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800">${bio}</textarea></div>
+            <div><label class="block text-xs font-bold mb-1">Replace Photo (Optional)</label><input type="file" name="photo" accept="image/*" class="w-full text-xs"></div>
+        `);
+    }
+    function openEditPartnerModal(id, name, url) {
+        showHomeItemModal('Edit Partner Logo', 'partner', id, `
+            <div><label class="block text-xs font-bold mb-1">Partner Name</label><input type="text" name="name" value="${name}" required class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            <div><label class="block text-xs font-bold mb-1">Website URL</label><input type="url" name="website_url" value="${url}" class="w-full px-3 py-2 rounded-xl border text-xs bg-slate-50 dark:bg-slate-800"></div>
+            <div><label class="block text-xs font-bold mb-1">Replace Logo (Optional)</label><input type="file" name="logo" accept="image/*" class="w-full text-xs"></div>
+        `);
+    }
+
+    function openSlideModal() {
+        const m = document.getElementById('slideModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+    }
+    function closeSlideModal() {
+        const m = document.getElementById('slideModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+    function toggleInlineTeamEdit(id) {
+        const row = document.querySelector(`.team-row[data-team-id="${id}"]`);
+        if (!row) return;
+        const form = row.querySelector('.team-inline-form');
+        if (form) form.classList.toggle('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Attach client-side 2400px Q88 pre-upload image compression on all image pickers
+        if (typeof window.bohnAttachInputAutoOptimizer === 'function') {
+            document.querySelectorAll('input[type="file"][accept*="image"]').forEach((inp) => {
+                window.bohnAttachInputAutoOptimizer(inp, { maxSide: 2400, quality: 0.88 });
+            });
+        }
+
+        // Per-item Inline AJAX Save on Leadership & Team Members (saves ONLY the edited person)
+        document.querySelectorAll('.team-inline-form').forEach((form) => {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const saveBtn = form.querySelector('.inline-save-btn');
+                if (saveBtn) {
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = 'Saving...';
+                }
+                try {
+                    const fd = new FormData(form);
+                    const resp = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd,
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && (data.status === 'success' || data.status === 'noop')) {
+                        const row = form.closest('.team-row');
+                        if (data.item && row) {
+                            const nameEl = row.querySelector('.team-name');
+                            const roleEl = row.querySelector('.team-role');
+                            if (nameEl) nameEl.textContent = data.item.name;
+                            if (roleEl) roleEl.textContent = data.item.role;
+                            if (data.item.display_photo_url) {
+                                const img = row.querySelector('.team-avatar');
+                                if (img) img.src = data.item.display_photo_url;
+                            }
+                        }
+                        form.classList.add('hidden');
+                        if (typeof window.showAdminToast === 'function') {
+                            window.showAdminToast(data.message || 'Saved.', data.status === 'noop' ? 'info' : 'success');
+                        }
+                    } else if (typeof window.showAdminToast === 'function') {
+                        window.showAdminToast((data && data.message) || 'Could not save changes.', 'error');
+                    }
+                } catch (_) {
+                    if (typeof window.showAdminToast === 'function') {
+                        window.showAdminToast('Network error while saving.', 'error');
+                    }
+                } finally {
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = 'Save';
+                    }
+                }
+            });
+        });
+
+        if (typeof Sortable === 'undefined') return;
+        // SortableJS Drag & Drop for Hero Slides
+        const slidesEl = document.getElementById('slidesList');
+        if (slidesEl) {
+            new Sortable(slidesEl, {
+                animation: 150,
+                handle: '.cursor-grab',
+                onEnd: function () {
+                    const order = Array.from(slidesEl.querySelectorAll('.slide-item')).map(el => el.getAttribute('data-id'));
+                    fetch("{% url 'dashboard:reorder_slides_ajax' %}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order: order })
+                    }).then(res => res.json()).then(data => {
+                        const status = document.getElementById('slideSaveStatus');
+                        status.classList.remove('hidden');
+                        status.classList.add('inline-flex');
+                        setTimeout(() => {
+                            status.classList.add('hidden');
+                            status.classList.remove('inline-flex');
+                        }, 2500);
+                    });
+                }
+            });
+        }
+
+        // SortableJS Drag & Drop for Homepage Sections
+        const sectionsEl = document.getElementById('sectionsList');
+        if (sectionsEl) {
+            new Sortable(sectionsEl, {
+                animation: 150,
+                handle: '.cursor-grab',
+                onEnd: function () {
+                    const order = Array.from(sectionsEl.querySelectorAll('.section-item')).map(el => el.getAttribute('data-id'));
+                    fetch("{% url 'dashboard:reorder_sections_ajax' %}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order: order })
+                    }).then(res => res.json()).then(data => {
+                        const status = document.getElementById('sectionSaveStatus');
+                        status.classList.remove('hidden');
+                        status.classList.add('inline-flex');
+                        setTimeout(() => {
+                            status.classList.add('hidden');
+                            status.classList.remove('inline-flex');
+                        }, 2500);
+                    });
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+

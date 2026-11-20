@@ -1,0 +1,54 @@
+{% extends 'core/base.html' %}
+
+{% block title %}About | Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-teal-600 to-teal-800 text-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+        <p class="text-sm font-semibold uppercase tracking-wider text-amber-300">Our Mission</p>
+        <h1 class="mt-3 text-4xl sm:text-5xl font-bold font-serif">Hope is contagious. Let's spread it.</h1>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-teal-50">
+            Beacons of Hope exists to remind people that they are not alone, and that even the darkest chapter can lead to a brighter one.
+        </p>
+    </div>
+</section>
+
+<section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="space-y-6 text-lg leading-8 text-slate-700">
+        <p>
+            Every day, ordinary people overcome extraordinary challenges: loss, illness, hardship, and fear. Their stories rarely make headlines, yet they carry a quiet power. A single honest story can lift a heavy heart, spark a new idea, or give someone the courage to take one more step.
+        </p>
+        <p>
+            We built Beacons of Hope as a home for those stories. It is a warm, welcoming place where people share what they have lived through and what they learned along the way, and where readers can find comfort, practical resources, and a community that cares.
+        </p>
+    </div>
+
+    <div class="mt-14 grid gap-6 md:grid-cols-3">
+        <div class="rounded-2xl bg-white p-6 ring-1 ring-slate-200 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-2xl" aria-hidden="true">&#9728;</div>
+            <h2 class="mt-4 text-xl font-bold font-serif text-slate-900">Inspire</h2>
+            <p class="mt-2 text-slate-600">We publish uplifting, honest stories of resilience, kindness, and renewal that remind us what people are capable of.</p>
+        </div>
+        <div class="rounded-2xl bg-white p-6 ring-1 ring-slate-200 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-100 text-2xl" aria-hidden="true">&#10084;</div>
+            <h2 class="mt-4 text-xl font-bold font-serif text-slate-900">Support</h2>
+            <p class="mt-2 text-slate-600">We foster a community where people feel heard, respected, and encouraged, whatever they are going through.</p>
+        </div>
+        <div class="rounded-2xl bg-white p-6 ring-1 ring-slate-200 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-2xl" aria-hidden="true">&#9873;</div>
+            <h2 class="mt-4 text-xl font-bold font-serif text-slate-900">Empower</h2>
+            <p class="mt-2 text-slate-600">We point readers toward resources and ideas that help them turn hope into action, one small step at a time.</p>
+        </div>
+    </div>
+
+    <div class="mt-16 rounded-3xl bg-amber-50 p-10 text-center ring-1 ring-amber-200">
+        <h2 class="text-2xl font-bold font-serif text-slate-900">Be a beacon for someone else</h2>
+        <p class="mx-auto mt-3 max-w-xl text-slate-600">If your journey could light the way for another person, we would be honored to share it.</p>
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="{% url 'story_submit' %}" class="rounded-full bg-amber-500 px-8 py-3 font-semibold text-white hover:bg-amber-600 transition-colors">Share a Story</a>
+            <a href="{% url 'story_list' %}" class="rounded-full bg-white px-8 py-3 font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 transition-colors">Browse Stories</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

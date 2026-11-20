@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ story.title }} — Beacons of Hope{% endblock %}
+
+{% block content %}
+<article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <!-- Back Navigation Link -->
+    <a href="{% url 'news' %}" class="inline-flex items-center gap-2 text-xs font-bold text-brand-600 dark:text-brand-400 hover:gap-3 transition-all mb-8">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Back to all stories & news</span>
+    </a>
+
+    <!-- Header Details -->
+    <header class="space-y-4">
+        {% if story.category %}
+            <a href="{% url 'news' %}?category={{ story.category.slug }}" class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+                {{ story.category.name }}
+            </a>
+        {% endif %}
+
+        <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white leading-tight">
+            {{ story.title }}
+        </h1>
+
+        <p class="text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            {{ story.summary }}
+        </p>
+
+        <!-- Author & Date Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-500 to-amber-300 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                    {{ story.author|make_list|first|upper }}
+                </div>
+                <div>
+                    <p class="font-bold text-slate-900 dark:text-white text-sm">{{ story.author }}</p>
+                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                        <time datetime="{{ story.published_date|date:'c' }}">{{ story.published_date|date:"F j, Y" }}</time>
+                        {% if story.location %}
+                        <span>•</span>
+                        <span>📍 {{ story.location }}</span>
+                        {% endif %}
+                        {% if story.program %}
+                        <span>•</span>
+                        <span>🎓 {{ story.program.title }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% if story.status != 'published' %}
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold uppercase tracking-wider text-[11px]">
+                Preview Mode ({{ story.get_status_display }})
+            </span>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Cover Image / Gradient -->
+    <div class="my-8 rounded-3xl overflow-hidden shadow-lg border border-slate-200 dark:border-slate-800">
+        {% if story.cover_image %}
+            <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="w-full max-h-[500px] object-cover">
+        {% else %}
+            <div class="h-72 w-full bg-gradient-to-tr from-brand-500 via-amber-500 to-hope-600 flex items-center justify-center text-white">
+                <i data-lucide="sparkles" class="w-16 h-16 opacity-40"></i>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if story.before_situation or story.after_outcome %}
+    <!-- Before & After Transformation Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+        {% if story.before_situation %}
+        <div class="p-6 rounded-3xl bg-slate-100/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Before Joining the Program</span>
+            <div class="prose dark:prose-invert prose-sm max-w-none text-slate-700 dark:text-slate-300">
+                {{ story.before_situation|rich_html }}
+            </div>
+        </div>
+        {% endif %}
+        {% if story.after_outcome %}
+        <div class="p-6 rounded-3xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">After &amp; What Changed</span>
+            <div class="prose dark:prose-invert prose-sm max-w-none text-slate-800 dark:text-slate-200">
+                {{ story.after_outcome|rich_html }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Body Text -->
+    <div class="prose dark:prose-invert prose-lg max-w-none text-slate-700 dark:text-slate-200 leading-relaxed space-y-6">
+        {{ story.content|rich_html }}
+    </div>
+
+    <!-- Footer Action Callout -->
+    <footer class="mt-16 p-8 rounded-3xl bg-brand-50/70 dark:bg-slate-900 border border-brand-200 dark:border-slate-800 text-center space-y-3">
+        <h3 class="font-heading font-bold text-xl text-slate-900 dark:text-white">Did this story inspire you?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+            Share this story or contribute your own breakthrough to encourage someone facing similar challenges.
+        </p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <a href="{% url 'story_submit' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-brand-500 text-white font-bold text-xs shadow-md hover:bg-brand-600 transition-all">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                Submit Your Story
+            </a>
+            <a href="{% url 'news' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs hover:bg-slate-50 transition-all">
+                Browse More Stories
+            </a>
+        </div>
+    </footer>
+</article>
+{% endblock %}

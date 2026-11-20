@@ -1,0 +1,102 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Session Media &amp; Field Gallery Uploader{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+
+    <!-- Upload Card -->
+    <div class="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm" x-data="{ uploadOpen: false }">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Upload Training &amp; Field Session Media</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Add high-resolution photos and video links captured during ICT and Hydroponic workshops in Kisii.</p>
+            </div>
+            <button type="button" @click="uploadOpen = !uploadOpen" class="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                <span x-text="uploadOpen ? 'Hide Form' : '+ Upload Session Media'"></span>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4 border-t border-slate-100 pt-6" x-show="uploadOpen" x-cloak>
+            {% csrf_token %}
+            {% include 'network/_form_extras.html' with form=form %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {% include 'network/_field.html' with field=form.title %}
+                {% include 'network/_field.html' with field=form.program %}
+            </div>
+
+            {% include 'network/_field.html' with field=form.caption %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {% include 'network/_field.html' with field=form.media_type %}
+                {% include 'network/_field.html' with field=form.session_date %}
+                {% include 'network/_field.html' with field=form.location %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-700 mb-2">Photo Assets</h4>
+                    {% include 'network/_field.html' with field=form.image_file %}
+                    {% include 'network/_field.html' with field=form.image_url %}
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-700 mb-2">Video Assets (Optional)</h4>
+                    {% include 'network/_field.html' with field=form.video_file %}
+                    {% include 'network/_field.html' with field=form.external_video_url %}
+                </div>
+            </div>
+
+            {% include 'network/_field.html' with field=form.is_featured_on_home %}
+
+            <div class="text-right pt-2">
+                <button type="submit" class="rounded-xl bg-emerald-800 px-6 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                    Save &amp; Publish Media
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Media Grid -->
+    <div>
+        <h3 class="text-sm font-extrabold text-slate-900 mb-4">Published Session Media ({{ media_items.count }})</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {% for item in media_items %}
+            <div class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div>
+                    <div class="aspect-[16/10] w-full overflow-hidden bg-slate-100 relative">
+                        <img src="{{ item.display_image }}" alt="{{ item.title }}" class="h-full w-full object-cover">
+                        <span class="absolute top-2.5 left-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-slate-950/80 text-white text-xs">
+                            {% if item.media_type == 'video' %}<i data-lucide="play" class="h-3.5 w-3.5 fill-white"></i>{% else %}<i data-lucide="image" class="h-3.5 w-3.5"></i>{% endif %}
+                        </span>
+                        {% if item.is_featured_on_home %}
+                        <span class="absolute top-2.5 right-2.5 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold text-slate-950">
+                            Home Featured
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="p-4 text-xs">
+                        {% if item.program %}
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-800">{{ item.program.title }}</span>
+                        {% endif %}
+                        <h4 class="font-bold text-slate-900 mt-0.5 line-clamp-1">{{ item.title }}</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">{{ item.session_date|date:"M j, Y" }} &bull; {{ item.location }}</p>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-400 text-[10px]">By: {{ item.uploaded_by.username|default:"Staff" }}</span>
+                    <form action="{% url 'admin_media_delete' item.pk %}" method="post" onsubmit="return confirm('Delete this media asset?');">
+                        {% csrf_token %}
+                        <button type="submit" class="text-red-600 font-bold hover:underline text-[11px]">Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <p class="col-span-full py-12 text-center text-slate-400 text-xs">No session media uploaded yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Complete Your {{ role_label|default:"Volunteer / Mentor" }} Account — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="min-h-[80vh] flex items-center justify-center py-14 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-brand-50/40 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors">
+    <div class="w-full max-w-lg space-y-6">
+        {% if invite_invalid %}
+            <!-- Friendly Expired or Used Invitation Screen -->
+            <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6 text-center">
+                <div class="inline-flex w-14 h-14 rounded-3xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 items-center justify-center mx-auto">
+                    <i data-lucide="clock" class="w-7 h-7"></i>
+                </div>
+                <div class="space-y-2">
+                    <h1 class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white">
+                        {% if is_used %}
+                            This Invitation Link Has Already Been Used
+                        {% elif is_expired %}
+                            This Invitation Link Has Expired
+                        {% else %}
+                            Invalid or Expired Invitation Link
+                        {% endif %}
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {% if is_used %}
+                            Each account invitation link is single-use for your security. If you already created your account, you can sign in below. Otherwise, request a fresh link.
+                        {% elif is_expired %}
+                            Account invitation links expire after 7 days. Enter your email address or application reference number below and we will send you a fresh invitation link right away.
+                        {% else %}
+                            We could not verify this invitation link. Request a fresh invitation link below using the email address from your Volunteer or Mentor application.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <form method="post" action="{% url 'accounts:request_new_invite' %}" class="space-y-4 text-left pt-2">
+                    {% csrf_token %}
+                    <div>
+                        <label for="email_or_ref" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                            Application Email or Reference Number
+                        </label>
+                        <input type="text"
+                               name="email_or_ref"
+                               id="email_or_ref"
+                               required
+                               value="{{ prefill_email }}"
+                               placeholder="your.email@example.com or VOL-XXXXXX"
+                               class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-md transition-all">
+                        Request a New Link
+                    </button>
+                </form>
+
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                    <a href="{% url 'accounts:login' %}" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">Sign In to Existing Account</a>
+                    <a href="{% url 'volunteers:apply' %}" class="hover:underline">Submit a New Application</a>
+                </div>
+            </div>
+        {% else %}
+            <!-- Valid Invitation Sign-Up Form -->
+            <div class="text-center space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    Verified {{ role_label }} Invitation &bull; {{ application.reference_no }}
+                </span>
+                <h1 class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                    Create Your {{ role_label }} Account
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Your name and email from application <strong>{{ application.reference_no }}</strong> are pre-filled and locked. Choose a password to finish setting up your account.
+                </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 flex items-start gap-3">
+                <i data-lucide="info" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                <div class="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                    <strong>What happens next:</strong> After you set your password, your {{ role_label }} account stays in <span class="underline font-bold">Pending Review</span> until an administrator approves your application.
+                </div>
+            </div>
+
+            <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-5">
+                <form method="post" class="space-y-4">
+                    {% csrf_token %}
+
+                    <!-- Locked Name & Email -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Full Name (Locked)
+                            </label>
+                            <input type="text"
+                                   value="{{ application.full_name }}"
+                                   readonly
+                                   tabindex="-1"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm cursor-not-allowed font-semibold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Email Address (Locked)
+                            </label>
+                            <input type="email"
+                                   value="{{ application.email }}"
+                                   readonly
+                                   tabindex="-1"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm cursor-not-allowed font-semibold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label for="id_username" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                Username
+                            </label>
+                            <input type="text"
+                                   name="username"
+                                   id="id_username"
+                                   value="{{ suggested_username }}"
+                                   required
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label for="id_phone" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                Phone / WhatsApp
+                            </label>
+                            <input type="text"
+                                   name="phone"
+                                   id="id_phone"
+                                   value="{{ application.phone }}"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label for="id_password" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                Choose Password *
+                            </label>
+                            <input type="password"
+                                   name="password"
+                                   id="id_password"
+                                   required
+                                   placeholder="At least 8 characters"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label for="id_password_confirm" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                Confirm Password *
+                            </label>
+                            <input type="password"
+                                   name="password_confirm"
+                                   id="id_password_confirm"
+                                   required
+                                   placeholder="Repeat your password"
+                                   class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all">
+                            Create My {{ role_label }} Account
+                        </button>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

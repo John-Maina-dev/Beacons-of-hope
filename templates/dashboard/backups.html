@@ -1,0 +1,89 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Backups & Storage — Admin Command Center{% endblock %}
+{% block page_title %}Storage Diagnostics & Database Snapshots{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Storage & Database Backup Snapshots
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Monitor platform storage consumption across media assets and download point-in-time database snapshots.
+            </p>
+        </div>
+    </div>
+
+    <!-- Storage Diagnostics Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-bold uppercase tracking-wider">Database Storage</span>
+                <i data-lucide="database" class="w-4 h-4 text-blue-500"></i>
+            </div>
+            <p class="font-heading text-2xl font-extrabold text-slate-900 dark:text-white">{{ db_size_str }}</p>
+            <p class="text-[11px] text-slate-400">Primary SQLite cluster</p>
+        </div>
+
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-bold uppercase tracking-wider">Media Files</span>
+                <i data-lucide="image" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <p class="font-heading text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{{ media_size_str }}</p>
+            <p class="text-[11px] text-slate-400">User & session uploads</p>
+        </div>
+
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-bold uppercase tracking-wider">Application Cache</span>
+                <i data-lucide="cpu" class="w-4 h-4 text-purple-500"></i>
+            </div>
+            <p class="font-heading text-2xl font-extrabold text-purple-600 dark:text-purple-400">{{ cache_size_str }}</p>
+            <p class="text-[11px] text-slate-400">Rate-limiting & cache tokens</p>
+        </div>
+
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-bold uppercase tracking-wider">Total Footprint</span>
+                <i data-lucide="hard-drive" class="w-4 h-4 text-brand-500"></i>
+            </div>
+            <p class="font-heading text-2xl font-extrabold text-brand-600 dark:text-brand-400">{{ total_size_str }}</p>
+            <p class="text-[11px] text-slate-400">Disk capacity utilized</p>
+        </div>
+    </div>
+
+    <!-- Export Action Box -->
+    <div class="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="max-w-2xl space-y-2">
+            <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="download-cloud" class="w-5 h-5 text-brand-500"></i>
+                Export Complete Database Snapshot (Super Admin Only)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Generates a complete, natural-key compliant JSON serialization of all accounts, user profiles, homepage slides, media items, stories, and audit entries.
+            </p>
+        </div>
+
+        {% if user.is_superuser %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="export_db">
+                <button type="submit" class="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-lg shadow-brand-500/20 transition-all">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Download JSON Snapshot Now</span>
+                </button>
+            </form>
+        {% else %}
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 font-semibold flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+                <span>Database snapshot downloads require Super Admin privileges.</span>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

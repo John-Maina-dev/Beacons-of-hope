@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Beacons of Hope — Illuminating Paths, Empowering Communities{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Beacons of Hope is dedicated to community empowerment, inspiring stories, education, and sustainable livelihoods.{% endblock %}">
+
+    <!-- Fonts: Inter & Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS with Typography & Forms plugins -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            800: '#92400e',
+                            900: '#78350f',
+                            950: '#451a03',
+                        },
+                        hope: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        heading: ['Poppins', 'Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glow': '0 0 25px -5px rgba(245, 158, 11, 0.3)',
+                        'glow-hope': '0 0 25px -5px rgba(16, 185, 129, 0.3)',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Theme Initialization to prevent FOUC -->
+    <script>
+        (function() {
+            try {
+                var storedTheme = localStorage.getItem('boh_theme');
+                var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (storedTheme === 'dark' || (!storedTheme && systemDark)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Lucide Icons (deferred so it never blocks first paint) -->
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+
+    <!--Custom CSS helpers-->
+    {% if site_settings.get_favicon_url %}
+    <link rel="icon" href="{{ site_settings.get_favicon_url }}">
+    {% endif %}
+    <style>
+        :root {
+            --primary: {{ site_settings.primary_color|default:"#d97706" }};
+            --secondary: {{ site_settings.secondary_color|default:"#059669" }};
+        }
+        html.dark .bohn-logo-theme-light { display: none !important; }
+        html.dark .bohn-logo-theme-dark { display: block !important; }
+        [x-cloak] { display: none !important; }
+        .glass-nav {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        ::selection {
+            background-color: #fde68a;
+            color: #78350f;
+        }
+        .dark ::selection {
+            background-color: #b45309;
+            color: #fffbeb;
+        }
+    </style>
+
+    {% if google_analytics_id %}
+    <!-- Google Analytics (configured via Dashboard or .env GOOGLE_ANALYTICS_ID) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ google_analytics_id }}', { 'anonymize_ip': true });
+    </script>
+    {% endif %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-200 transition-colors duration-200">
+
+    {% if request.impersonator %}
+    <div class="sticky top-0 z-50 bg-amber-600 text-white px-4 py-2 text-xs font-bold flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>Viewing site as <strong>{{ request.user.username }}</strong> (Impersonated by {{ request.impersonator.username }})</span>
+        </div>
+        <a href="{% url 'stop_impersonating' %}" class="px-3 py-1 rounded-lg bg-white text-amber-900 font-extrabold hover:bg-amber-100 transition-colors">
+            Exit Impersonation
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Top Announcement or Header Bar if needed -->
+    {% include 'partials/_navbar.html' %}
+
+    <!-- Flash Messages Container -->
+    <div class="w-full">
+        {% include 'partials/_messages.html' %}
+    </div>
+
+    <!-- Main Content Block -->
+    <main class="flex-grow">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Footer -->
+    {% include 'partials/_footer.html' %}
+
+    <!-- GDPR / ePrivacy Cookie Consent Banner -->
+    {% include 'partials/_cookie_consent.html' %}
+
+    <!-- Authenticated 15-Minute Inactivity Warning Modal -->
+    {% include 'partials/_idle_timeout_modal.html' %}
+
+    <!-- Global Scripts -->
+    <script>
+        // Lucide icon replacement & accessible form loading state
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            document.querySelectorAll('form[method="post"]').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    var btn = form.querySelector('button[type="submit"]:not([data-no-loading])');
+                    if (btn && !btn.disabled) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-75', 'cursor-wait');
+                        btn.setAttribute('aria-busy', 'true');
+                        btn.innerHTML = '<span class="inline-flex items-center gap-2"><svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg> Processing...</span>';
+                    }
+                });
+            });
+        });
+
+        // Theme Toggle Handler
+        function toggleTheme() {
+            var isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('boh_theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('boh_theme', 'dark');
+            }
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+    </script>
+
+    {% include 'partials/_combobox_assets.html' %}
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,346 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Site Settings — Admin Command Center{% endblock %}
+{% block page_title %}Global Site Identity & Settings{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-5xl mx-auto">
+    <!-- Header -->
+    <div>
+        <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            Global Site Settings & Branding
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Configure site-wide parameters, brand logos, contact details, public registrations, and storage limits without touching code.
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-8">
+        {% csrf_token %}
+
+        <!-- Brand Identity & Logos -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="shield" class="w-5 h-5 text-brand-500"></i>
+                Brand Identity
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Organization Name</label>
+                    <input type="text" name="site_name" value="{{ setting.site_name }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mission Tagline</label>
+                    <input type="text" name="tagline" value="{{ setting.tagline }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <!-- Light Theme Logo -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Light Theme Logo</label>
+                        {% if setting.logo_light %}
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 cursor-pointer">
+                            <input type="checkbox" name="remove_logo_light" value="1" class="rounded border-slate-300">
+                            <span>Remove</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                    <p class="text-[11px] text-slate-500">Shown on light backgrounds (PNG, SVG, WebP, JPG up to 10 MB).</p>
+                    {% if setting.logo_light %}
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+                        <img src="{{ setting.get_light_logo_url }}" alt="Light theme logo preview" class="h-11 object-contain">
+                    </div>
+                    {% endif %}
+                    <input type="file" name="logo_light" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-brand-500/15 file:text-brand-600 dark:file:text-brand-300 file:font-bold file:text-xs">
+                </div>
+
+                <!-- Dark Theme Logo -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Dark Theme &amp; Sidebar Logo</label>
+                        {% if setting.logo_dark %}
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 cursor-pointer">
+                            <input type="checkbox" name="remove_logo_dark" value="1" class="rounded border-slate-300">
+                            <span>Remove</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                    <p class="text-[11px] text-slate-500">Shown in Dashboard Sidebar, Footer, and Dark Mode.</p>
+                    {% if setting.logo_dark %}
+                    <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center">
+                        <img src="{{ setting.get_dark_logo_url }}" alt="Dark theme logo preview" class="h-11 object-contain">
+                    </div>
+                    {% endif %}
+                    <input type="file" name="logo_dark" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-brand-500/15 file:text-brand-600 dark:file:text-brand-300 file:font-bold file:text-xs">
+                </div>
+
+                <!-- Favicon -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Favicon &amp; Compact Icon</label>
+                        {% if setting.favicon %}
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 cursor-pointer">
+                            <input type="checkbox" name="remove_favicon" value="1" class="rounded border-slate-300">
+                            <span>Remove</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                    <p class="text-[11px] text-slate-500">Browser tab icon &amp; collapsed sidebar mark (.ico, .png, .svg).</p>
+                    {% if setting.favicon %}
+                    <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center">
+                        <img src="{{ setting.get_favicon_url }}" alt="Favicon preview" class="w-9 h-9 object-contain">
+                    </div>
+                    {% endif %}
+                    <input type="file" name="favicon" accept=".ico,.png,.svg,.webp,image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-brand-500/15 file:text-brand-600 dark:file:text-brand-300 file:font-bold file:text-xs">
+                </div>
+            </div>
+
+            <!-- Live Logo Placement Previews Across the Platform -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Live Placement Previews (How your logo looks everywhere)
+                    </h3>
+                    <span class="text-[11px] text-slate-400">Auto-updates with cache-busting v={{ setting.logo_version }}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">1. Dashboard Top-Left &amp; Footer (Dark)</p>
+                        {% include "partials/_logo.html" with target="dashboard" variant="dark" max_height="40px" subtitle="Admin Center" %}
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">2. Public Navbar &amp; Login (Light)</p>
+                        {% include "partials/_logo.html" with target="public" variant="light" max_height="40px" subtitle=setting.tagline %}
+                    </div>
+                    <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-600 to-emerald-600 text-white">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-100 mb-2">3. Emails &amp; PDF Receipt Header</p>
+                        {% include "partials/_logo.html" with target="public" variant="dark" max_height="38px" subtitle="Official Receipt" %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theme Colors & Fonts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Brand Color</label>
+                    <input type="color" name="primary_color" value="{{ setting.primary_color|default:'#d97706' }}" class="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Secondary Brand Color</label>
+                    <input type="color" name="secondary_color" value="{{ setting.secondary_color|default:'#059669' }}" class="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Heading Font</label>
+                    <select name="heading_font" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="Poppins" {% if setting.heading_font == 'Poppins' %}selected{% endif %}>Poppins (Modern Geometric)</option>
+                        <option value="Inter" {% if setting.heading_font == 'Inter' %}selected{% endif %}>Inter (Clean Sans)</option>
+                        <option value="Georgia" {% if setting.heading_font == 'Georgia' %}selected{% endif %}>Georgia (Editorial Serif)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Body Font</label>
+                    <select name="body_font" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="Inter" {% if setting.body_font == 'Inter' %}selected{% endif %}>Inter (Clean Sans)</option>
+                        <option value="Poppins" {% if setting.body_font == 'Poppins' %}selected{% endif %}>Poppins</option>
+                        <option value="System-ui" {% if setting.body_font == 'System-ui' %}selected{% endif %}>System Default</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Controls & Storage Caps -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="cpu" class="w-5 h-5 text-hope-500"></i>
+                Operational Switches & Storage Capacities
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Maintenance Switch -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">Maintenance Mode</p>
+                        <p class="text-[11px] text-slate-400">Lock public site (503)</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="maintenance_mode" {% if setting.maintenance_mode %}checked{% endif %} class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+
+                <!-- Registration Switch -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">Public Registrations</p>
+                        <p class="text-[11px] text-slate-400">Allow new member signups</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="registration_enabled" {% if setting.registration_enabled %}checked{% endif %} class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+
+                <!-- Gallery Download Switch -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">Public Media Downloads</p>
+                        <p class="text-[11px] text-slate-400">Permit direct full-res download</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="allow_public_gallery_download" {% if setting.allow_public_gallery_download %}checked{% endif %} class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                    </label>
+                </div>
+
+                <!-- Keep Original Gallery Photos Switch -->
+                <input type="hidden" name="_media_policy_present" value="1">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between md:col-span-3">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">Keep Original Full-Resolution Photos (Gallery Albums)</p>
+                        <p class="text-[11px] text-slate-400">Default ON: preserves full untouched camera originals on the server while generating crisp WebP display sizes in the background. Turn OFF to automatically resize &amp; compress photos in the browser (~2400px, quality 88 WebP/JPEG) before upload for ultra-fast batch uploads.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                        <input type="checkbox" name="keep_original_gallery_photos" {% if setting.keep_original_gallery_photos %}checked{% endif %} class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-hope-500"></div>
+                    </label>
+                </div>
+
+                <!-- HTML Source View for Super Admin Switch -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between md:col-span-3">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900 dark:text-white">Super Admin HTML Source View in Editor</p>
+                        <p class="text-[11px] text-slate-400">Allow Super Admins to toggle the optional advanced HTML source view in the plain-English editor (always hidden for regular admins).</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="allow_html_source_for_superadmin" {% if setting.allow_html_source_for_superadmin %}checked{% endif %} class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Upload File Size Caps & Superuser Session Timeout -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Max Image Upload Size Cap (MB)</label>
+                    <input type="number" name="max_image_upload_mb" value="{{ setting.max_image_upload_mb }}" min="1" max="100" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Max Video Upload Size Cap (MB)</label>
+                    <input type="number" name="max_video_upload_mb" value="{{ setting.max_video_upload_mb }}" min="10" max="2000" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                {% if request.user.is_superuser %}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Inactivity Auto-Logout (Minutes, 5–120)</label>
+                    <input type="number" name="session_idle_timeout_minutes" value="{{ setting.session_idle_timeout_minutes|default_if_none:'' }}" placeholder="{{ session_idle_timeout_minutes }} (from .env)" min="5" max="120" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <p class="text-[11px] text-slate-400 mt-1">Active: {{ session_idle_timeout_minutes }} min (warns 60s before sign-out).</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Contact Information & Map -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="map-pin" class="w-5 h-5 text-red-500"></i>
+                Official Contact & Location
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Inquiry Email</label>
+                    <input type="email" name="contact_email" value="{{ setting.contact_email }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Primary Phone / WhatsApp</label>
+                    <input type="text" name="contact_phone" value="{{ setting.contact_phone }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Physical Address</label>
+                <input type="text" name="contact_address" value="{{ setting.contact_address }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Google Maps Embed URL</label>
+                <input type="text" name="map_embed_url" value="{{ setting.map_embed_url }}" placeholder="https://www.google.com/maps/embed?..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+        </div>
+
+        <!-- Social Media & External Links -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="share-2" class="w-5 h-5 text-blue-500"></i>
+                Social Media & External Links
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Facebook URL</label>
+                    <input type="url" name="facebook_url" value="{{ setting.facebook_url }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">X / Twitter URL</label>
+                    <input type="url" name="twitter_url" value="{{ setting.twitter_url }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Instagram URL</label>
+                    <input type="url" name="instagram_url" value="{{ setting.instagram_url }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">LinkedIn URL</label>
+                    <input type="url" name="linkedin_url" value="{{ setting.linkedin_url }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">YouTube URL</label>
+                    <input type="url" name="youtube_url" value="{{ setting.youtube_url }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Donation / Giving Link</label>
+                    <input type="url" name="donation_link" value="{{ setting.donation_link }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+            </div>
+        </div>
+
+        <!-- SEO Defaults & Footer Text -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="search" class="w-5 h-5 text-amber-500"></i>
+                SEO Defaults & Footer Text
+            </h2>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Default Meta Title</label>
+                <input type="text" name="seo_meta_title" value="{{ setting.seo_meta_title }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Default Meta Description</label>
+                <textarea name="seo_meta_description" rows="2" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">{{ setting.seo_meta_description }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Footer Narrative Summary</label>
+                <textarea name="footer_text" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">{{ setting.footer_text }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Google Analytics Measurement ID</label>
+                <input type="text" name="google_analytics_id" value="{{ setting.google_analytics_id }}" placeholder="G-XXXXXXXXXX" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="flex justify-end gap-3">
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition-all flex items-center gap-2">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Save All Site Settings</span>
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

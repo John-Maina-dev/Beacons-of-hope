@@ -1,0 +1,50 @@
+<!-- Cookie & Privacy Consent Banner (GDPR / ePrivacy) -->
+<div id="cookieConsentBanner" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 p-5 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3 transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none" role="dialog" aria-live="polite" aria-label="Cookie Privacy Preferences">
+    <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-600 flex items-center justify-center shrink-0">
+            <i data-lucide="cookie" class="w-5 h-5"></i>
+        </div>
+        <div class="space-y-1">
+            <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
+                Cookie & Privacy Choices
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                We use strictly essential cookies for secure authentication and CSRF defense, and anonymous telemetry to enhance community sessions.
+            </p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="acceptCookies('essential')" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors">
+            Essential Only
+        </button>
+        <button type="button" onclick="acceptCookies('all')" class="flex-1 py-2 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition-colors">
+            Accept All
+        </button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        var banner = document.getElementById('cookieConsentBanner');
+        if (!banner) return;
+        var consent = localStorage.getItem('boh_cookie_consent');
+        if (!consent) {
+            setTimeout(function() {
+                banner.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+                banner.classList.add('translate-y-0', 'opacity-100');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }, 800);
+        }
+    })();
+
+    function acceptCookies(preference) {
+        localStorage.setItem('boh_cookie_consent', preference);
+        var banner = document.getElementById('cookieConsentBanner');
+        if (banner) {
+            banner.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            banner.classList.remove('translate-y-0', 'opacity-100');
+        }
+    }
+</script>
+

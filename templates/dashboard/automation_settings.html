@@ -1,0 +1,191 @@
+{% extends "dashboard/admin_base.html" %}
+
+{% block title %}Automation Settings — Application Routing &amp; SLAs{% endblock %}
+
+{% block page_title %}Automation Settings{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <a href="{% url 'dashboard:applications_center' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 mb-2">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Back to Applications Center</span>
+            </a>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Application Type Registry &amp; Automation Settings
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Configure automatic routing, auto-approval, single-use account invitations, staff notifications, reminder SLAs, and email templates for each of the 8 application streams.
+            </p>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="run_reminders">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                <span>Run Reminders &amp; Escalations Now</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Per-Type Configuration Cards -->
+    <div class="space-y-6">
+        {% for cfg in configs %}
+        <form method="post" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_config">
+            <input type="hidden" name="type_key" value="{{ cfg.type_key }}">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white font-mono text-xs font-bold">
+                            {{ cfg.reference_prefix }}-YYYY-XXXX
+                        </span>
+                        <h2 class="font-heading text-lg font-extrabold text-slate-900 dark:text-white">
+                            {{ cfg.label }}
+                        </h2>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <strong>Destination List:</strong> {{ cfg.destination_list }}
+                    </p>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 text-white text-xs font-bold shrink-0">
+                    Save {{ cfg.label }} Settings
+                </button>
+            </div>
+
+            <!-- Plain-English Explanation of What Acceptance Does -->
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-900 dark:text-emerald-200">
+                <strong>What Acceptance / Approval Does Automatically:</strong> {{ cfg.acceptance_action_description }}
+            </div>
+
+            <!-- Toggles: Auto-Approve & Account Invitation -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <label class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="auto_approve" {% if cfg.auto_approve %}checked{% endif %}
+                           class="mt-1 rounded border-slate-300 text-brand-500 focus:ring-brand-500">
+                    <div class="text-xs">
+                        <span class="font-bold text-slate-900 dark:text-white block">Auto-Approve on Submission</span>
+                        <span class="text-slate-500 dark:text-slate-400">When enabled, valid submissions are immediately accepted, promoted to the active list, and sent the acceptance email without manual approval.</span>
+                    </div>
+                </label>
+
+                <label class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="send_account_invite" {% if cfg.send_account_invite %}checked{% endif %}
+                           class="mt-1 rounded border-slate-300 text-brand-500 focus:ring-brand-500">
+                    <div class="text-xs">
+                        <span class="font-bold text-slate-900 dark:text-white block">Send Single-Use Account Invite Link</span>
+                        <span class="text-slate-500 dark:text-slate-400">Automatically email a secure expiring `/accounts/invite/&lt;token&gt;/` link if the applicant does not yet have a user account.</span>
+                    </div>
+                </label>
+
+                <label class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="send_staff_email_digest" {% if cfg.send_staff_email_digest %}checked{% endif %}
+                           class="mt-1 rounded border-slate-300 text-brand-500 focus:ring-brand-500">
+                    <div class="text-xs">
+                        <span class="font-bold text-slate-900 dark:text-white block">Send Staff Email Alert / Digest</span>
+                        <span class="text-slate-500 dark:text-slate-400">In addition to in-app notifications, send an email alert to the configured coordinator recipient emails below.</span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Coordinator & SLA Reminder Settings -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 text-xs">
+                <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Responsible Coordinator Title</label>
+                    <input type="text" name="coordinator_title" value="{{ cfg.coordinator_title }}"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <span class="text-[11px] text-slate-400 block mt-0.5">Role title shown in staff alerts (e.g., Program Coordinator).</span>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">In-App Notify Roles</label>
+                    <input type="text" name="notify_roles" value="{{ cfg.notify_roles }}"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <span class="text-[11px] text-slate-400 block mt-0.5">Comma-separated roles (`super_admin,admin`).</span>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Staff Reminder (Days)</label>
+                    <input type="number" name="reminder_pending_days" min="1" max="60" value="{{ cfg.reminder_pending_days }}"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <span class="text-[11px] text-slate-400 block mt-0.5">Escalate applications pending &gt; N days.</span>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Applicant Reminder (Days)</label>
+                    <input type="number" name="reminder_incomplete_days" min="1" max="30" value="{{ cfg.reminder_incomplete_days }}"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <span class="text-[11px] text-slate-400 block mt-0.5">Remind if invite link unused after N days.</span>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Invite Expiry (Days)</label>
+                    <input type="number" name="invitation_expiry_days" min="1" max="30" value="{{ cfg.invitation_expiry_days }}"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    <span class="text-[11px] text-slate-400 block mt-0.5">Expire unused invite links after N days.</span>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-6">
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Staff Email Digest Recipients (Comma-Separated Emails)</label>
+                    <input type="text" name="staff_recipient_emails" value="{{ cfg.staff_recipient_emails }}"
+                           placeholder="coordinator@beaconsofhope.org, admissions@beaconsofhope.org"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                </div>
+            </div>
+
+            <!-- Email Template Selectors -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Submission &amp; Account Invite Template</label>
+                    <select name="tpl_submission_confirm" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_submission_confirm == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Accepted / Approved Next-Steps Template</label>
+                    <select name="tpl_accepted" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_accepted == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Waitlisted Template</label>
+                    <select name="tpl_waitlisted" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_waitlisted == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Under Review Template</label>
+                    <select name="tpl_under_review" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_under_review == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Request More Information Template</label>
+                    <select name="tpl_more_info" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_more_info == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Rejected / Declined Template</label>
+                    <select name="tpl_rejected" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                        {% for t in email_templates %}
+                        <option value="{{ t.template_key }}" {% if cfg.tpl_rejected == t.template_key %}selected{% endif %}>{{ t.name }} ({{ t.template_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </form>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

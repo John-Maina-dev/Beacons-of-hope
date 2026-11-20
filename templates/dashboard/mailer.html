@@ -1,0 +1,628 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Email Engine & SMTP Dispatcher — Admin Command Center{% endblock %}
+{% block page_title %}Email & Communications Engine{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 text-xs font-bold">
+                    <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
+                    Communications Gateway
+                </span>
+                <span class="text-xs font-mono text-slate-400">Backend: {{ email_backend|slice:":30" }}...</span>
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                SMTP Gateway, Templates & Broadcasts
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                Configure your outgoing mail server in the database with instant zero-restart reload, manage auto-responder templates, and dispatch high-volume community announcements.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="{% url 'dashboard:export_email_logs_csv' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export Logs CSV</span>
+            </a>
+            <a href="{% url 'dashboard:export_subscribers_csv' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs transition-colors">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Export Subscribers</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-px overflow-x-auto">
+        <button type="button" onclick="switchMailerTab('gatewayTab')" id="btn-gatewayTab" class="mailer-tab-btn px-5 py-3 font-bold text-xs rounded-t-2xl border-b-2 border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-50/50 dark:bg-brand-950/20 flex items-center gap-2">
+            <i data-lucide="server" class="w-4 h-4"></i>
+            <span>SMTP Gateway Config</span>
+        </button>
+        <button type="button" onclick="switchMailerTab('composeTab')" id="btn-composeTab" class="mailer-tab-btn px-5 py-3 font-bold text-xs rounded-t-2xl border-b-2 border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Compose & Broadcast</span>
+        </button>
+        <button type="button" onclick="switchMailerTab('templatesTab')" id="btn-templatesTab" class="mailer-tab-btn px-5 py-3 font-bold text-xs rounded-t-2xl border-b-2 border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>Automated Templates ({{ templates|length }})</span>
+        </button>
+        <button type="button" onclick="switchMailerTab('logsTab')" id="btn-logsTab" class="mailer-tab-btn px-5 py-3 font-bold text-xs rounded-t-2xl border-b-2 border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <span>Delivery Logs & Subscribers</span>
+        </button>
+    </div>
+
+    <!-- TAB 1: SMTP GATEWAY CONFIGURATION & DIAGNOSTICS -->
+    <div id="gatewayTab" class="mailer-tab-content space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left 2 Cols: Form -->
+            <div class="lg:col-span-2 p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-5 h-5 text-brand-500"></i>
+                        Live Database-Configured SMTP Settings
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        All values stored securely in SQLite with AES-Fernet encryption for passwords. Outgoing messages pick up changes immediately without restarting Django.
+                    </p>
+                </div>
+
+                <form method="post" class="space-y-5">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_smtp_config">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="sm:col-span-2 space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">SMTP Host</label>
+                            <input type="text" name="host" value="{{ smtp_config.host }}" placeholder="smtp.gmail.com or mail.yourdomain.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Port</label>
+                            <input type="number" name="port" value="{{ smtp_config.port }}" placeholder="587" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Username / Auth Account</label>
+                            <input type="text" name="username" value="{{ smtp_config.username }}" placeholder="notifications@beaconsofhope.org" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                Password / App Password
+                                {% if smtp_config.password_encrypted %}
+                                    <span class="text-[10px] text-emerald-600 font-normal">(Encrypted password active)</span>
+                                {% endif %}
+                            </label>
+                            <input type="password" name="password" placeholder="{% if smtp_config.password_encrypted %}•••••••••••••••• (Leave blank to keep current){% else %}Enter SMTP password{% endif %}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <!-- Security Mode & Timeout -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="space-y-1.5 sm:col-span-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Transport Security Protocol</label>
+                            <div class="flex items-center gap-4 pt-1">
+                                <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                    <input type="radio" name="security_mode" value="tls" {% if smtp_config.use_tls or not smtp_config.use_ssl %}checked{% endif %} class="text-brand-500">
+                                    <span>STARTTLS (Recommended • Port 587)</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                                    <input type="radio" name="security_mode" value="ssl" {% if smtp_config.use_ssl %}checked{% endif %} class="text-brand-500">
+                                    <span>SSL / TLS (Port 465)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Timeout (Seconds)</label>
+                            <input type="number" name="timeout" value="{{ smtp_config.timeout|default:10 }}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <!-- From Name, From Email, Reply-to -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">From Name</label>
+                            <input type="text" name="from_name" value="{{ smtp_config.from_name }}" placeholder="Beacons of Hope" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">From Email Address</label>
+                            <input type="email" name="from_email" value="{{ smtp_config.from_email }}" placeholder="notifications@beaconsofhope.org" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Reply-To Address</label>
+                            <input type="email" name="reply_to" value="{{ smtp_config.reply_to }}" placeholder="info@beaconsofhope.org" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_active" {% if smtp_config.is_active %}checked{% endif %} class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500">
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Enable Custom SMTP Gateway (Active)</span>
+                        </label>
+
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors">
+                            Save Gateway Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right 1 Col: Diagnostic Test Card -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="stethoscope" class="w-4 h-4 text-hope-500"></i>
+                        Gateway Diagnostic Test
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Dispatch a live test transmission to verify credentials, DNS resolution, port connectivity, and TLS handshake.
+                    </p>
+                </div>
+
+                <form id="testEmailForm" onsubmit="runDiagnosticTest(event)" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Test Recipient Address</label>
+                        <input type="email" id="testRecipientInput" name="test_recipient" value="{{ request.user.email|default:'admin@beaconsofhope.org' }}" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+
+                    <button type="submit" id="testEmailSubmitBtn" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-hope-600 text-white font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+                        <span>Execute Diagnostic Test</span>
+                    </button>
+                </form>
+
+                <!-- Diagnostic Output Result Box -->
+                <div id="diagnosticResultBox" class="hidden p-4 rounded-2xl border text-xs leading-relaxed space-y-1">
+                    <p id="diagnosticTitle" class="font-bold"></p>
+                    <p id="diagnosticMessage" class="font-mono text-[11px]"></p>
+                </div>
+
+                <!-- Guidance Note -->
+                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-2 text-xs text-amber-800 dark:text-amber-200">
+                    <p class="font-bold flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-500"></i>
+                        Provider Specifics:
+                    </p>
+                    <ul class="list-disc pl-4 space-y-1 text-[11px] text-amber-700 dark:text-amber-300">
+                        <li><strong>Gmail / Google Workspace:</strong> Requires 2-Step Verification and a dedicated 16-character <em>App Password</em> (standard Google passwords will be rejected).</li>
+                        <li><strong>Standard Port:</strong> Use port 587 with STARTTLS.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: COMPOSE & BROADCAST -->
+    <div id="composeTab" class="mailer-tab-content hidden space-y-8">
+        <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div class="border-b border-slate-100 dark:border-slate-800 pb-4 flex items-center justify-between">
+                <div>
+                    <h2 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="send" class="w-5 h-5 text-brand-500"></i>
+                        Direct Member Broadcast Composer
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Dispatches responsive, branded HTML emails to cohorts, volunteers, or individual addresses in a non-blocking background queue.
+                    </p>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="send_broadcast">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Target Audience *</label>
+                        <select name="recipient_type" id="broadcastAudienceSelect" onchange="handleAudienceChange(this.value)" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="all_approved">All Approved Community Members</option>
+                            <option value="all_staff">All Administrators & Staff Members</option>
+                            <option value="newsletter">Active Newsletter Subscribers ({{ subscribers_count }})</option>
+                            <option value="role">Filter By Specific Role</option>
+                            <option value="single">Single Recipient Address</option>
+                        </select>
+                    </div>
+
+                    <!-- Dynamic Single Recipient -->
+                    <div id="singleRecipientField" class="hidden space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Target Email Address *</label>
+                        <input type="email" name="single_email" placeholder="recipient@example.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                    </div>
+
+                    <!-- Dynamic Role Selector -->
+                    <div id="roleFilterField" class="hidden space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Role Filter</label>
+                        <select name="role_filter" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                            <option value="user">Registered Users</option>
+                            <option value="admin">Administrators</option>
+                            <option value="super_admin">Super Admins</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Subject Line *</label>
+                    <input type="text" name="subject" required placeholder="e.g. Program Intake Announcement: Kisii Innovation Cohort 2026" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Message Content (Plain-English Visual Editor) *</label>
+                    {% include 'dashboard/partials/_wysiwyg_editor.html' with editor_id='broadcastEditor' field_name='body' initial_html='' placeholder='Write your announcement or message in plain English...' min_height='200px' %}
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">File Attachments (Optional)</label>
+                    <input type="file" name="attachments" multiple class="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                    <p class="text-[11px] text-slate-400">Attach PDFs, images, or documents (multiple selections allowed).</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <button type="button" onclick="previewBroadcast()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors flex items-center gap-2">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>Live Preview</span>
+                    </button>
+
+                    <button type="submit" class="px-8 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-colors flex items-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Queue & Dispatch Broadcast</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TAB 3: SYSTEM AUTOMATED TEMPLATES -->
+    <div id="templatesTab" class="mailer-tab-content hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for tmpl in templates %}
+                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-mono">
+                                {{ tmpl.template_key }}
+                            </span>
+                            <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">
+                            {{ tmpl.name }}
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <strong>Subject:</strong> {{ tmpl.subject }}
+                        </p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                        <button type="button" onclick="openTemplateEditor({{ tmpl.id }}, '{{ tmpl.name|escapejs }}', '{{ tmpl.subject|escapejs }}', `{{ tmpl.body_html|escapejs }}`)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors text-center">
+                            Edit Template
+                        </button>
+                        <a href="{% url 'dashboard:preview_email_template' tmpl.id %}" target="_blank" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-brand-600 transition-colors" title="Preview Rendered HTML">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-span-full py-12 text-center text-slate-400">
+                    No templates seeded.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- TAB 4: DELIVERY AUDIT LOGS & SUBSCRIBERS -->
+    <div id="logsTab" class="mailer-tab-content hidden space-y-8">
+        
+        <!-- Logs Table Card -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-brand-500"></i>
+                        Live Transmission Audit Trail
+                    </h2>
+                    <p class="text-xs text-slate-400">All outbound emails dispatched via automated signals, reset tokens, or direct broadcasts.</p>
+                </div>
+
+                <!-- Search and Filter Form -->
+                <form method="get" class="flex items-center gap-2">
+                    <input type="text" name="log_q" value="{{ log_query }}" placeholder="Search recipient or subject..." class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <select name="status_filter" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="">All Statuses</option>
+                        <option value="sent" {% if status_filter == 'sent' %}selected{% endif %}>Sent</option>
+                        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs">Filter</button>
+                </form>
+            </div>
+
+            <form method="post" action="{% url 'dashboard:email_log_manage' %}" id="emailLogsBulkForm" class="space-y-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="emailLogsAction" value="delete_selected">
+                <input type="hidden" name="log_id" id="emailSingleLogId" value="">
+                {% if is_super_admin %}
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="submit" onclick="document.getElementById('emailLogsAction').value='delete_selected'; return confirm('Delete selected email logs?');" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors">
+                            Delete Selected Logs
+                        </button>
+                    </div>
+                {% endif %}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-950/60 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                        <tr>
+                            <th class="px-4 py-3 w-8"><input type="checkbox" onclick="document.querySelectorAll('.email-log-cb').forEach(c=>c.checked=this.checked)" class="rounded"></th>
+                            <th class="px-4 py-3">Timestamp</th>
+                            <th class="px-4 py-3">Recipient</th>
+                            <th class="px-4 py-3">Subject</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Sent By</th>
+                            <th class="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        {% for log in logs %}
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="px-4 py-3"><input type="checkbox" name="selected_ids" value="{{ log.id }}" class="email-log-cb rounded"></td>
+                                <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">{{ log.sent_at|date:"M d, H:i" }}</td>
+                                <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ log.recipient }}</td>
+                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">{{ log.subject }}</td>
+                                <td class="px-4 py-3">
+                                    {% if log.status == 'sent' %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Sent</span>
+                                    {% elif log.status == 'failed' %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" title="{{ log.error_message }}">Failed</span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-slate-400">{{ log.sent_by.username|default:"System Signal" }}</td>
+                                <td class="px-4 py-3 text-right flex items-center justify-end gap-1.5">
+                                    {% if log.status == 'failed' %}
+                                        <a href="{% url 'dashboard:resend_failed_email' log.id %}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold transition-colors">
+                                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                            <span>Retry ({{ log.resend_count }})</span>
+                                        </a>
+                                    {% endif %}
+                                    {% if is_super_admin %}
+                                        <button type="submit" onclick="document.getElementById('emailLogsAction').value='delete_single'; document.getElementById('emailSingleLogId').value='{{ log.id }}'; return confirm('Delete this email log?');" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Delete Log">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="px-4 py-8 text-center text-slate-400">No email logs matching query.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            </form>
+        </div>
+
+        <!-- Newsletter Subscribers Card -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="users" class="w-4 h-4 text-hope-500"></i>
+                        Newsletter Subscribers ({{ subscribers_count }})
+                    </h2>
+                    <p class="text-xs text-slate-400">Public visitors enrolled via the homepage and footer newsletter forms.</p>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-950/60 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                        <tr>
+                            <th class="px-4 py-3">Email Address</th>
+                            <th class="px-4 py-3">Name</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Subscribed At</th>
+                            <th class="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        {% for sub in subscribers %}
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ sub.email }}</td>
+                                <td class="px-4 py-3 text-slate-500">{{ sub.name|default:"—" }}</td>
+                                <td class="px-4 py-3">
+                                    {% if sub.is_active %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Active</span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Paused</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">{{ sub.subscribed_at|date:"M d, Y" }}</td>
+                                <td class="px-4 py-3 text-right flex items-center justify-end gap-2">
+                                    {% if can_edit_general %}
+                                    <button type="button" onclick="openEditSubscriberModal({{ sub.id }}, '{{ sub.email|escapejs }}', '{{ sub.name|escapejs }}', {{ sub.is_active|yesno:'true,false' }})" class="p-1 rounded-lg text-slate-500 hover:text-brand-600" title="Edit Subscriber">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    {% endif %}
+                                    <a href="{% url 'dashboard:toggle_subscriber' sub.id %}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold">
+                                        {% if sub.is_active %}Pause{% else %}Activate{% endif %}
+                                    </a>
+                                    <a href="{% url 'dashboard:delete_subscriber' sub.id %}" onclick="return confirm('Remove subscriber {{ sub.email|escapejs }}?')" class="p-1 rounded-lg text-slate-400 hover:text-red-600">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="px-4 py-8 text-center text-slate-400">No subscribers enrolled yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- TEMPLATE EDIT MODAL -->
+<div id="templateEditModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 id="modalTemplateName" class="font-heading font-bold text-lg text-slate-900 dark:text-white">Edit Template</h3>
+            <button type="button" onclick="closeTemplateEditor()" class="text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="templateEditForm" method="post" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Subject Line</label>
+                <input type="text" id="modalSubjectInput" name="subject" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">HTML Body (Use &#123;&#123; name &#125;&#125;, &#123;&#123; reset_link &#125;&#125;, &#123;&#123; site_name &#125;&#125;)</label>
+                <textarea id="modalBodyHtmlInput" name="body_html" rows="9" required class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3">
+                <button type="button" onclick="closeTemplateEditor()" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Cancel</button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs">Save Template</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT SUBSCRIBER MODAL -->
+<div id="editSubscriberModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Edit Newsletter Subscriber</h3>
+            <button type="button" onclick="document.getElementById('editSubscriberModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700">✕</button>
+        </div>
+        <form method="post" action="{% url 'dashboard:email_log_manage' %}" class="space-y-3 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="op" value="edit_subscriber">
+            <input type="hidden" name="_sub_form_present" value="1">
+            <input type="hidden" name="sub_id" id="editSubId">
+            <div>
+                <label class="block font-bold mb-1">Email Address *</label>
+                <input type="email" name="email" id="editSubEmail" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            </div>
+            <div>
+                <label class="block font-bold mb-1">Full Name</label>
+                <input type="text" name="name" id="editSubName" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            </div>
+            <label class="inline-flex items-center gap-2 font-bold cursor-pointer">
+                <input type="checkbox" name="is_active" id="editSubActive" class="rounded">
+                <span>Active Subscription</span>
+            </label>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('editSubscriberModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-500 text-white font-bold">Save Subscriber</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function openEditSubscriberModal(id, email, name, isActive) {
+    document.getElementById('editSubId').value = id;
+    document.getElementById('editSubEmail').value = email;
+    document.getElementById('editSubName').value = name;
+    document.getElementById('editSubActive').checked = Boolean(isActive);
+    document.getElementById('editSubscriberModal').classList.remove('hidden');
+}
+</script>
+
+<script>
+    function switchMailerTab(tabId) {
+        document.querySelectorAll('.mailer-tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.mailer-tab-btn').forEach(btn => {
+            btn.classList.remove('border-brand-500', 'text-brand-600', 'dark:text-brand-400', 'bg-brand-50/50', 'dark:bg-brand-950/20');
+            btn.classList.add('border-transparent', 'text-slate-500');
+        });
+
+        const target = document.getElementById(tabId);
+        const btn = document.getElementById('btn-' + tabId);
+        if (target) target.classList.remove('hidden');
+        if (btn) {
+            btn.classList.remove('border-transparent', 'text-slate-500');
+            btn.classList.add('border-brand-500', 'text-brand-600', 'dark:text-brand-400', 'bg-brand-50/50', 'dark:bg-brand-950/20');
+        }
+    }
+
+    function handleAudienceChange(val) {
+        const single = document.getElementById('singleRecipientField');
+        const role = document.getElementById('roleFilterField');
+        single.classList.add('hidden');
+        role.classList.add('hidden');
+        if (val === 'single') single.classList.remove('hidden');
+        if (val === 'role') role.classList.remove('hidden');
+    }
+
+    function runDiagnosticTest(e) {
+        e.preventDefault();
+        const btn = document.getElementById('testEmailSubmitBtn');
+        const resBox = document.getElementById('diagnosticResultBox');
+        const titleEl = document.getElementById('diagnosticTitle');
+        const msgEl = document.getElementById('diagnosticMessage');
+        const email = document.getElementById('testRecipientInput').value;
+
+        btn.disabled = true;
+        btn.innerHTML = 'Testing Connection...';
+        resBox.classList.add('hidden');
+
+        const formData = new FormData();
+        formData.append('test_recipient', email);
+
+        fetch("{% url 'dashboard:test_smtp_connection' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData
+        }).then(r => r.json()).then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="play-circle" class="w-4 h-4"></i><span>Execute Diagnostic Test</span>';
+            resBox.classList.remove('hidden');
+
+            if (data.status === 'success') {
+                resBox.className = 'p-4 rounded-2xl border text-xs leading-relaxed space-y-1 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
+                titleEl.textContent = 'Connection Verified Successfully!';
+            } else {
+                resBox.className = 'p-4 rounded-2xl border text-xs leading-relaxed space-y-1 bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-800 text-red-800 dark:text-red-200';
+                titleEl.textContent = 'Diagnostic Verification Error';
+            }
+            msgEl.textContent = data.message;
+            if (window.lucide) lucide.createIcons();
+        }).catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="play-circle" class="w-4 h-4"></i><span>Execute Diagnostic Test</span>';
+            resBox.classList.remove('hidden');
+            resBox.className = 'p-4 rounded-2xl border text-xs leading-relaxed space-y-1 bg-red-50 text-red-800';
+            titleEl.textContent = 'Network or Script Error';
+            msgEl.textContent = err.toString();
+        });
+    }
+
+    function openTemplateEditor(id, name, subject, bodyHtml) {
+        document.getElementById('modalTemplateName').textContent = 'Edit: ' + name;
+        document.getElementById('modalSubjectInput').value = subject;
+        document.getElementById('modalBodyHtmlInput').value = bodyHtml;
+        document.getElementById('templateEditForm').action = `/dashboard/mailer/templates/${id}/edit/`;
+        document.getElementById('templateEditModal').classList.remove('hidden');
+    }
+
+    function closeTemplateEditor() {
+        document.getElementById('templateEditModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

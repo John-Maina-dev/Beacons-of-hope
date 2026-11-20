@@ -1,0 +1,600 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Member Communications & Portal — Beacons of Hope Admin{% endblock %}
+{% block page_title %}Member Communications & Portal Command Center{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="space-y-1">
+            <h2 class="font-heading text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="megaphone" class="w-6 h-6 text-brand-500"></i>
+                <span>Member Portal Communications & Content</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Author and target announcements, publish community workshops with RSVP tracking, and manage members-only document downloads.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="document.getElementById('newAnnouncementModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>New Announcement</span>
+            </button>
+            <button type="button" onclick="document.getElementById('newEventModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                <span>Schedule Event</span>
+            </button>
+            <button type="button" onclick="document.getElementById('newResourceModal').classList.remove('hidden')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition-all">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Add Resource</span>
+            </button>
+            <a href="{% url 'accounts:portal' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 transition-colors">
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-brand-500"></i>
+                <span>Preview Portal</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Announcements</span>
+            <div class="text-2xl font-black text-slate-900 dark:text-white">{{ announcements|length }}</div>
+            <p class="text-[11px] text-slate-400">Targeted bulletins and urgent alerts</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Member Events & Workshops</span>
+            <div class="text-2xl font-black text-slate-900 dark:text-white">{{ events|length }}</div>
+            <p class="text-[11px] text-slate-400">Orientation, clinics, and community sessions</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Exclusive Downloads</span>
+            <div class="text-2xl font-black text-slate-900 dark:text-white">{{ resources|length }}</div>
+            <p class="text-[11px] text-slate-400">Handbooks, guidelines & cohort materials</p>
+        </div>
+    </div>
+
+    <!-- 1. ANNOUNCEMENTS SECTION -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="megaphone" class="w-5 h-5 text-brand-500"></i>
+                    Published Announcements & Notices
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Broadcasted to approved members filtered by audience (volunteers, trainees, donors, partners).
+                </p>
+            </div>
+            <button type="button" onclick="document.getElementById('newAnnouncementModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/60 text-brand-600 dark:text-brand-400 text-xs font-bold transition-colors">
+                + Add Announcement
+            </button>
+        </div>
+
+        {% if announcements %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 uppercase tracking-wider text-[11px] font-bold text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        <th class="px-4 py-3">Title & Summary</th>
+                        <th class="px-4 py-3">Category</th>
+                        <th class="px-4 py-3">Priority</th>
+                        <th class="px-4 py-3">Audience</th>
+                        <th class="px-4 py-3">Publish Date</th>
+                        <th class="px-4 py-3">Read Tracking</th>
+                        <th class="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for ann in announcements %}
+                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3.5 max-w-sm">
+                            <div class="flex items-center gap-2">
+                                {% if ann.is_pinned %}
+                                    <i data-lucide="pin" class="w-3.5 h-3.5 text-purple-500 shrink-0" title="Pinned"></i>
+                                {% endif %}
+                                <span class="font-bold text-slate-900 dark:text-white truncate">{{ ann.title }}</span>
+                            </div>
+                            {% if ann.summary %}
+                                <div class="text-[11px] text-slate-400 truncate mt-0.5">{{ ann.summary }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                                {{ ann.get_category_display }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {% if ann.importance == 'urgent' %}bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300{% elif ann.importance == 'important' %}bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300{% else %}bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300{% endif %}">
+                                {{ ann.get_importance_display }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="font-semibold text-slate-700 dark:text-slate-300">{{ ann.get_audience_display }}</span>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-slate-500">
+                            {{ ann.publish_at|date:"M d, Y" }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <button type="button" onclick="showReadModal('{{ ann.id }}', '{{ ann.title|escapejs }}', [{% for r in ann.reads.all %}{'user': '{{ r.user.get_full_name|default:r.user.username|escapejs }}', 'date': '{{ r.read_at|date:"M d, Y H:i" }}'}{% if not forloop.last %},{% endif %}{% endfor %}])" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition-colors">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-brand-500"></i>
+                                <span>{{ ann.reads.count }} reads</span>
+                            </button>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <form method="post" onsubmit="return confirm('Delete announcement: {{ ann.title|escapejs }}?');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_announcement">
+                                    <input type="hidden" name="announcement_id" value="{{ ann.id }}">
+                                    <button type="submit" class="p-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors" title="Delete Announcement">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-slate-400 text-xs">
+            No member announcements created yet.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 2. MEMBER EVENTS & RSVP TRACKING SECTION -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-5 h-5 text-hope-500"></i>
+                    Member Events, Sessions & RSVPs
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Track confirmed attendee RSVPs and issue attendance/certificate records.
+                </p>
+            </div>
+            <button type="button" onclick="document.getElementById('newEventModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-hope-50 hover:bg-hope-100 dark:bg-hope-950/60 dark:hover:bg-hope-900/60 text-hope-600 dark:text-hope-400 text-xs font-bold transition-colors">
+                + Schedule Event
+            </button>
+        </div>
+
+        {% if events %}
+        <div class="space-y-6">
+            {% for ev in events %}
+            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/60 dark:border-slate-700/60 pb-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-hope-100 text-hope-700 dark:bg-hope-950 dark:text-hope-300 text-[10px] font-bold uppercase tracking-wider">
+                                {{ ev.get_category_display }}
+                            </span>
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">{{ ev.title }}</h4>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Date: <strong>{{ ev.event_date|date:"M d, Y H:i" }} EAT</strong> &bull; Location: <strong>{{ ev.location }}</strong> &bull; Audience: <strong>{{ ev.get_audience_display }}</strong>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <form method="post" onsubmit="return confirm('Delete event: {{ ev.title|escapejs }}?');" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_event">
+                            <input type="hidden" name="event_id" value="{{ ev.id }}">
+                            <button type="submit" class="p-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors" title="Delete Event">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RSVPs list -->
+                <div>
+                    <h5 class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between">
+                        <span>Attendee RSVPs ({{ ev.registrations.count }} total)</span>
+                        <span class="text-[11px] text-slate-400 font-normal">Toggle attendance & certificate</span>
+                    </h5>
+                    {% if ev.registrations.all %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        {% for reg in ev.registrations.all %}
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-slate-900 dark:text-white">{{ reg.user.get_full_name|default:reg.user.username }}</div>
+                                <div class="text-[10px] text-slate-400 capitalize">RSVP: {{ reg.status }}</div>
+                            </div>
+                            <form method="post" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_attendance">
+                                <input type="hidden" name="registration_id" value="{{ reg.id }}">
+                                <button type="submit" class="px-2 py-1 rounded-lg text-[10px] font-bold transition-colors {% if reg.attended %}bg-emerald-100 text-emerald-700 border border-emerald-300{% else %}bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700{% endif %}" title="Toggle Attended / Certificate">
+                                    {% if reg.attended %}&check; Attended{% else %}Mark Attended{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[11px] text-slate-400 italic">No member registrations submitted for this session yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-slate-400 text-xs">
+            No member events scheduled.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 3. MEMBERS-ONLY RESOURCES SECTION -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+                <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="folder-down" class="w-5 h-5 text-purple-500"></i>
+                    Members-Only Resources & Downloads
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Gated documents, handbooks, forms, and curriculum guides accessible strictly to logged-in approved members.
+                </p>
+            </div>
+            <button type="button" onclick="document.getElementById('newResourceModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 text-purple-600 dark:text-purple-400 text-xs font-bold transition-colors">
+                + Upload Resource
+            </button>
+        </div>
+
+        {% if resources %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 uppercase tracking-wider text-[11px] font-bold text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        <th class="px-4 py-3">Document Title</th>
+                        <th class="px-4 py-3">Category</th>
+                        <th class="px-4 py-3">Audience</th>
+                        <th class="px-4 py-3">Uploaded Date</th>
+                        <th class="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for res in resources %}
+                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3.5">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ res.title }}</div>
+                            {% if res.description %}
+                                <div class="text-[11px] text-slate-400 truncate max-w-sm">{{ res.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                                {{ res.get_category_display }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap font-semibold text-slate-700 dark:text-slate-300">
+                            {{ res.get_audience_display }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-slate-500">
+                            {{ res.created_at|date:"M d, Y" }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <a href="{% url 'accounts:member_resource_download' res.id %}" class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition-colors" title="Download">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                </a>
+                                <form method="post" onsubmit="return confirm('Delete resource: {{ res.title|escapejs }}?');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_resource">
+                                    <input type="hidden" name="resource_id" value="{{ res.id }}">
+                                    <button type="submit" class="p-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-600 hover:bg-red-50 transition-colors" title="Delete Resource">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-slate-400 text-xs">
+            No member documents uploaded yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- MODAL: NEW ANNOUNCEMENT -->
+<div id="newAnnouncementModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full my-auto shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Create Member Announcement</h3>
+            <button type="button" onclick="document.getElementById('newAnnouncementModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_announcement">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Title</label>
+                    <input type="text" name="title" required placeholder="Announcement headline" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Brief Summary</label>
+                    <input type="text" name="summary" placeholder="One-line snippet for cards and push notifications" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Category</label>
+                        <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for c_code, c_name in ann_category_choices %}
+                                <option value="{{ c_code }}">{{ c_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Priority</label>
+                        <select name="importance" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for i_code, i_name in importance_choices %}
+                                <option value="{{ i_code }}">{{ i_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Target Audience</label>
+                        <select name="audience" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for a_code, a_name in audience_choices %}
+                                <option value="{{ a_code }}">{{ a_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Full Message Content</label>
+                    <textarea name="content" rows="5" required placeholder="Detailed message for members..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white leading-relaxed placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Attachment (Optional File)</label>
+                    <input type="file" name="attachment" class="w-full text-xs text-slate-500 dark:text-slate-400">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="is_pinned" class="rounded border-slate-300 text-brand-600">
+                        <span>Pin to top</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="is_published" checked class="rounded border-slate-300 text-brand-600">
+                        <span>Publish immediately</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="send_email_copy" checked class="rounded border-slate-300 text-brand-600">
+                        <span>Send email alert to target audience</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-end gap-3 shrink-0">
+                <button type="button" onclick="document.getElementById('newAnnouncementModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md">
+                    Publish Announcement
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: NEW EVENT -->
+<div id="newEventModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full my-auto shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Schedule Member Event or Session</h3>
+            <button type="button" onclick="document.getElementById('newEventModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_event">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Session Title</label>
+                    <input type="text" name="title" required placeholder="e.g. Tailoring Mentorship Orientation & Practical Clinic" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Date & Time</label>
+                        <input type="datetime-local" name="event_date" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Registration Deadline</label>
+                        <input type="date" name="registration_deadline" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Location</label>
+                        <input type="text" name="location" value="Kisii Training Center / Online" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Category</label>
+                        <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for c_code, c_name in event_category_choices %}
+                                <option value="{{ c_code }}">{{ c_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Target Audience</label>
+                        <select name="audience" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for a_code, a_name in audience_choices %}
+                                <option value="{{ a_code }}">{{ a_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Associated Program</label>
+                        <select name="program" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            <option value="">General / None</option>
+                            {% for p in programs %}
+                                <option value="{{ p.id }}">{{ p.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Max Attendees (0 = Unlimited)</label>
+                        <input type="number" name="max_attendees" value="0" min="0" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Session Description & Agenda</label>
+                    <textarea name="description" rows="4" required placeholder="Event details..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="allow_rsvp" checked class="rounded border-slate-300 text-brand-600">
+                        <span>Allow RSVPs</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="is_published" checked class="rounded border-slate-300 text-brand-600">
+                        <span>Publish immediately</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-end gap-3 shrink-0">
+                <button type="button" onclick="document.getElementById('newEventModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 rounded-xl bg-hope-600 hover:bg-hope-700 text-white font-bold text-xs shadow-md">
+                    Schedule Event
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: NEW RESOURCE -->
+<div id="newResourceModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full my-auto shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <h3 class="font-heading font-bold text-lg text-slate-900 dark:text-white">Upload Members-Only Resource</h3>
+            <button type="button" onclick="document.getElementById('newResourceModal').classList.add('hidden')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="Close modal">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_resource">
+
+            <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Document Title</label>
+                    <input type="text" name="title" required placeholder="e.g. 2026 Vocational Trainee Handbook" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Category</label>
+                        <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for c_code, c_name in resource_category_choices %}
+                                <option value="{{ c_code }}">{{ c_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Audience</label>
+                        <select name="audience" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white">
+                            {% for a_code, a_name in audience_choices %}
+                                <option value="{{ a_code }}">{{ a_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Description</label>
+                    <textarea name="description" rows="3" placeholder="Brief description of the document contents..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">File Document</label>
+                    <input type="file" name="file" required class="w-full text-xs text-slate-500 dark:text-slate-400">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-end gap-3 shrink-0">
+                <button type="button" onclick="document.getElementById('newResourceModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </button>
+                <button type="submit" class="px-6 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md">
+                    Upload Resource
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: READ TRACKING INSPECTOR -->
+<div id="readTrackingModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white" id="readModalTitle">Read Receipt Inspector</h3>
+            <button type="button" onclick="document.getElementById('readTrackingModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div id="readModalBody" class="space-y-2 text-xs divide-y divide-slate-100 dark:divide-slate-800">
+            <!-- Populated via JS -->
+        </div>
+        <div class="pt-2 text-right">
+            <button type="button" onclick="document.getElementById('readTrackingModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function showReadModal(id, title, reads) {
+    document.getElementById('readModalTitle').innerText = 'Read Tracking: ' + title;
+    var body = document.getElementById('readModalBody');
+    body.innerHTML = '';
+    if (!reads || reads.length === 0) {
+        body.innerHTML = '<div class="py-4 text-center text-slate-400">No members have read this announcement yet.</div>';
+    } else {
+        reads.forEach(function(r) {
+            var el = document.createElement('div');
+            el.className = 'py-2 flex items-center justify-between';
+            el.innerHTML = '<span class="font-bold text-slate-800 dark:text-slate-200">' + r.user + '</span><span class="text-slate-400 text-[11px]">' + r.date + '</span>';
+            body.appendChild(el);
+        });
+    }
+    document.getElementById('readTrackingModal').classList.remove('hidden');
+}
+</script>
+{% endblock %}
+

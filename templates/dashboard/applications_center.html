@@ -1,0 +1,310 @@
+{% extends "dashboard/admin_base.html" %}
+
+{% block title %}Applications Center — Admin Dashboard{% endblock %}
+
+{% block page_title %}Applications Center{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-bold mb-2">
+                <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+                Unified Intake, Routing &amp; Smart Placement Hub
+            </span>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Applications Center
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Review, approve, waitlist, reclassify, and export every student, volunteer, mentor, intern, partnership, equipment, and sponsor submission in one place.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'dashboard:automation_settings' %}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-colors">
+                <i data-lucide="workflow" class="w-4 h-4"></i>
+                <span>Automation Settings</span>
+            </a>
+            <a href="{% url 'dashboard:applications_center_export' fmt='csv' %}?type={{ active_tab }}&q={{ search_q }}&status={{ status_filter }}&cohort={{ cohort_filter }}&date_from={{ date_from }}&date_to={{ date_to }}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export CSV</span>
+            </a>
+            <a href="{% url 'dashboard:applications_center_export' fmt='xlsx' %}?type={{ active_tab }}&q={{ search_q }}&status={{ status_filter }}&cohort={{ cohort_filter }}&date_from={{ date_from }}&date_to={{ date_to }}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Export Excel</span>
+            </a>
+        </div>
+    </div>
+
+    {% if counts.needs_review > 0 %}
+    <!-- Needs Review Alert Banner -->
+    <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-amber-900 dark:text-amber-200">
+                <p class="font-bold">{{ counts.needs_review }} submission(s) are in the "Needs Review" queue</p>
+                <p class="text-amber-700 dark:text-amber-300 mt-0.5">
+                    These items had ambiguous support types, unallocated cohorts, or contact form messages with application intent. Click "Needs Review" to classify them with one click.
+                </p>
+            </div>
+        </div>
+        <a href="?type=needs_review" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0">
+            <span>Open Needs Review ({{ counts.needs_review }})</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Application Type Tabs -->
+    <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <a href="?type=all"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'all' %}bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            All <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.all }}</span>
+        </a>
+        <a href="?type=student"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'student' %}bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Students / Trainees <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.student }}</span>
+        </a>
+        <a href="?type=volunteer"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'volunteer' %}bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Volunteers <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.volunteer }}</span>
+        </a>
+        <a href="?type=mentor"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'mentor' %}bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Mentors <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.mentor }}</span>
+        </a>
+        <a href="?type=intern"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'intern' %}bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Interns <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.intern }}</span>
+        </a>
+        <a href="?type=partner"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'partner' %}bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Partners <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.partner }}</span>
+        </a>
+        <a href="?type=equipment"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'equipment' %}bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Equipment Proposals <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.equipment }}</span>
+        </a>
+        <a href="?type=sponsor"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'sponsor' %}bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Sponsors / Supporters <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.sponsor }}</span>
+        </a>
+        <a href="?type=enquiry"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'enquiry' %}bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900{% endif %}">
+            Enquiries <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px]">{{ counts.enquiry }}</span>
+        </a>
+        <a href="?type=needs_review"
+           class="px-3 py-2 rounded-xl text-xs font-bold transition-colors {% if active_tab == 'needs_review' %}bg-amber-500 text-white shadow-sm{% else %}text-amber-700 dark:text-amber-400 hover:bg-amber-500/10{% endif %}">
+            Needs Review <span class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-100 text-[10px]">{{ counts.needs_review }}</span>
+        </a>
+    </div>
+
+    <!-- Search, Filters & Sort Bar -->
+    <form method="get" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <input type="hidden" name="type" value="{{ active_tab }}">
+        <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Search</label>
+            <input type="text" name="q" value="{{ search_q }}"
+                   placeholder="Name, email, phone, reference, organization..."
+                   class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+        </div>
+        <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Status</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Submitted / Pending</option>
+                <option value="under_review" {% if status_filter == 'under_review' %}selected{% endif %}>Under Review</option>
+                <option value="more_info" {% if status_filter == 'more_info' %}selected{% endif %}>More Info Requested</option>
+                <option value="waitlisted" {% if status_filter == 'waitlisted' %}selected{% endif %}>Waitlisted</option>
+                <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Accepted / Approved</option>
+                <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Declined / Rejected</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Cohort</label>
+            <select name="cohort" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="">All Cohorts</option>
+                {% for c in cohorts %}
+                <option value="{{ c.id }}" {% if cohort_filter == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Sort By</label>
+            <select name="sort" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                <option value="-date" {% if sort_by == '-date' %}selected{% endif %}>Newest First</option>
+                <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Oldest First</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Applicant Name (A–Z)</option>
+                <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+            </select>
+        </div>
+        <div class="flex items-end gap-2">
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors">
+                Apply Filters
+            </button>
+            <a href="?type={{ active_tab }}" class="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">
+                Reset
+            </a>
+        </div>
+    </form>
+
+    <!-- Bulk Action Form + Table -->
+    <form method="post" action="{% url 'dashboard:applications_center_bulk_action' %}" id="bulkApplicationsForm"
+          onsubmit="return confirmBulkApplicationAction();"
+          class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+        <!-- Bulk Action Toolbar -->
+        <div class="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="selectAllApps" onclick="toggleSelectAllApps(this)"
+                       class="rounded border-slate-300 dark:border-slate-700 text-brand-500 focus:ring-brand-500">
+                <label for="selectAllApps" class="text-xs font-bold text-slate-700 dark:text-slate-300">Select All on Page</label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select name="bulk_action" id="bulkActionSelect"
+                        onchange="document.getElementById('bulkReclassifyType').classList.toggle('hidden', this.value !== 'reclassify')"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <option value="">Bulk Action...</option>
+                    <option value="approve">Approve / Accept Selected</option>
+                    <option value="waitlist">Waitlist Selected</option>
+                    <option value="reject">Reject / Decline Selected</option>
+                    <option value="reclassify">Reclassify Selected To...</option>
+                </select>
+                <select name="bulk_reclassify_type" id="bulkReclassifyType"
+                        class="hidden px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    {% for k, lbl in reclassify_choices %}
+                    <option value="{{ k }}">{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="bulk_feedback" placeholder="Optional note / feedback..."
+                       class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200">
+                <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-brand-600 hover:bg-slate-800 text-white text-xs font-bold">
+                    Apply to Selected
+                </button>
+            </div>
+        </div>
+
+        <!-- Applications Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
+                        <th class="py-3 px-4 w-10"></th>
+                        <th class="py-3 px-4">Reference &amp; Type</th>
+                        <th class="py-3 px-4">Applicant &amp; Account</th>
+                        <th class="py-3 px-4">Context / Cohort / Organization</th>
+                        <th class="py-3 px-4">Status &amp; Invite</th>
+                        <th class="py-3 px-4">Submitted</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    {% for item in page_obj %}
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="py-3.5 px-4">
+                            <input type="checkbox" name="selected_applications" value="{{ item.composite_id }}"
+                                   class="app-row-checkbox rounded border-slate-300 dark:border-slate-700 text-brand-500">
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <a href="{{ item.detail_url }}" class="font-mono font-bold text-slate-900 dark:text-white hover:text-brand-600 underline">
+                                {{ item.reference_no }}
+                            </a>
+                            <div class="mt-1 flex flex-wrap items-center gap-1">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {{ item.type_label }}
+                                </span>
+                                {% if item.needs_review %}
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                                      title="{{ item.review_reason }}">
+                                    Needs Review
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900 dark:text-white">{{ item.name }}</div>
+                            <div class="text-slate-500 dark:text-slate-400">{{ item.email|default:"No email" }}</div>
+                            {% if item.phone %}<div class="text-[11px] text-slate-400">{{ item.phone }}</div>{% endif %}
+                            {% if item.user %}
+                            <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                @{{ item.user.username }} ({{ item.user.profile.get_status_display }})
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-slate-800 dark:text-slate-200">{{ item.context_title }}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.context_subtitle }}</div>
+                            {% if item.review_reason %}
+                            <div class="mt-1 text-[11px] text-amber-700 dark:text-amber-300 font-medium">{{ item.review_reason }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            {% if item.is_accepted %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold">
+                                {{ item.status_display }}
+                            </span>
+                            {% elif item.status in 'rejected,declined' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 text-[11px] font-bold">
+                                {{ item.status_display }}
+                            </span>
+                            {% elif item.status == 'waitlisted' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 text-[11px] font-bold">
+                                {{ item.status_display }}
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
+                                {{ item.status_display }}
+                            </span>
+                            {% endif %}
+                            {% if item.invitation_email_status %}
+                            <div class="text-[10px] text-slate-400 mt-1">Invite: {{ item.invitation_email_status }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            {{ item.submitted_at|date:"M d, Y H:i" }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <a href="{{ item.detail_url }}"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors">
+                                <span>Manage &amp; Dossier</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-12 text-center text-slate-500 dark:text-slate-400">
+                            No applications match the current tab or filter criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleSelectAllApps(master) {
+    document.querySelectorAll('.app-row-checkbox').forEach(cb => { cb.checked = master.checked; });
+}
+function confirmBulkApplicationAction() {
+    const action = document.getElementById('bulkActionSelect').value;
+    const checked = document.querySelectorAll('.app-row-checkbox:checked').length;
+    if (!action) {
+        alert('Please choose a bulk action first.');
+        return false;
+    }
+    if (!checked) {
+        alert('Please select at least one application.');
+        return false;
+    }
+    return confirm('Apply "' + action.toUpperCase() + '" to ' + checked + ' selected application(s)?');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Contact | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-14 text-white">
+    <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Contact</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">We would love to hear from you</h1>
+        <p class="mt-4 text-lg text-emerald-50">Funders, parents, volunteers and young people: message us any way that suits you.</p>
+    </div>
+</section>
+
+<section class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-5 lg:px-8">
+    <div class="space-y-6 lg:col-span-2">
+        <a href="{{ site.whatsapp_url }}?text=Hello%20{{ site.short_name|urlencode }}" target="_blank" rel="noopener" class="flex items-center gap-4 rounded-3xl bg-green-500 p-6 text-white shadow-lg hover:bg-green-600">
+            <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20"><i data-lucide="message-circle" class="h-7 w-7"></i></span>
+            <span><span class="block text-lg font-extrabold">Chat on WhatsApp</span><span class="text-sm text-green-50">Fastest way to reach our team</span></span>
+        </a>
+        <ul class="space-y-4 rounded-3xl bg-slate-50 p-6 ring-1 ring-slate-200">
+            <li class="flex gap-3"><i data-lucide="mail" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"></i><a href="mailto:{{ site.email }}" class="break-all font-semibold text-slate-800 hover:text-emerald-800">{{ site.email }}</a></li>
+            <li class="flex gap-3"><i data-lucide="phone" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"></i><a href="tel:{{ site.phone|cut:' ' }}" class="font-semibold text-slate-800 hover:text-emerald-800">{{ site.phone }}</a></li>
+            <li class="flex gap-3"><i data-lucide="map-pin" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"></i><span class="font-semibold text-slate-800">{{ site.location }}</span></li>
+        </ul>
+        <div class="overflow-hidden rounded-3xl ring-1 ring-slate-200">
+            <iframe title="Map of Kisii, Kenya" src="https://maps.google.com/maps?q=Kisii%2C%20Kenya&z=11&output=embed" class="h-72 w-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <form method="post" class="space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:col-span-3" novalidate>
+        {% csrf_token %}
+        {% include 'network/_form_extras.html' %}
+        <h2 class="font-display text-2xl font-bold text-slate-900">Send us a message</h2>
+        <div class="grid gap-5 sm:grid-cols-2">
+            {% include 'network/_field.html' with field=form.name %}
+            {% include 'network/_field.html' with field=form.email %}
+        </div>
+        {% include 'network/_field.html' with field=form.subject %}
+        {% include 'network/_field.html' with field=form.message %}
+        <button type="submit" class="w-full rounded-full bg-emerald-800 px-8 py-4 text-base font-extrabold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">Send message</button>
+    </form>
+</section>
+{% endblock %}
+

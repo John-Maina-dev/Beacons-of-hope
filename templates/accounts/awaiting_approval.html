@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Account Status — Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="min-h-[70vh] flex items-center justify-center py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-brand-50/40 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors">
+    <div class="w-full max-w-lg text-center space-y-6 p-8 sm:p-10 rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-xl">
+        {% if status_type == 'rejected' %}
+            <div class="inline-flex w-16 h-16 rounded-3xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 items-center justify-center">
+                <i data-lucide="x-circle" class="w-8 h-8 stroke-[2.2]"></i>
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Registration Not Approved
+            </h1>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Unfortunately, your registration request for {% if account_username %}<strong>{{ account_username }}</strong>{% else %}your account{% endif %} could not be approved at this time.
+            </p>
+            {% if rejection_reason %}
+                <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300 text-left">
+                    <span class="font-bold block mb-1">Administrator Note:</span>
+                    {{ rejection_reason }}
+                </div>
+            {% endif %}
+        {% elif status_type == 'suspended' %}
+            <div class="inline-flex w-16 h-16 rounded-3xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 items-center justify-center">
+                <i data-lucide="shield-alert" class="w-8 h-8 stroke-[2.2]"></i>
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Account Suspended
+            </h1>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Your account access is currently suspended by an administrator. Please reach out to our team if you need assistance or believe this was in error.
+            </p>
+        {% else %}
+            <div class="inline-flex w-16 h-16 rounded-3xl bg-amber-100 dark:bg-amber-950/60 text-brand-600 dark:text-brand-400 items-center justify-center shadow-glow">
+                <i data-lucide="hourglass" class="w-8 h-8 stroke-[2.2]"></i>
+            </div>
+            <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                Awaiting Administrator Approval
+            </h1>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Thank you for joining <strong>Beacons of Hope</strong>! To protect our community, every new registration is verified by an administrator before login access is activated.
+            </p>
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
+                You will receive an automatic email notification as soon as your account is approved.
+            </div>
+        {% endif %}
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="{% url 'home' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition-all">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                Return Home
+            </a>
+            <a href="{% url 'contact' %}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+                Contact Support
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

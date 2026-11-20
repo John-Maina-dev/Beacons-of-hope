@@ -1,0 +1,50 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Transparency Hub | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-16 text-white">
+    <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Transparency hub</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">Nothing to hide</h1>
+        <p class="mx-auto mt-5 max-w-2xl text-lg text-emerald-50">Funders and supporters deserve to see how we are governed, how money is spent and how we protect the people we serve. Download any document below.</p>
+    </div>
+</section>
+
+<section class="mx-auto max-w-5xl space-y-14 px-4 py-14 sm:px-6">
+    {% for section in sections %}
+    <div>
+        <h2 class="flex items-center gap-3 font-display text-2xl font-bold text-slate-900">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                <i data-lucide="{% if section.key == 'annual_report' %}book-open{% elif section.key == 'audited_financials' %}calculator{% elif section.key == 'project_budget' %}pie-chart{% elif section.key == 'safeguarding_policy' %}shield-check{% else %}badge-check{% endif %}" class="h-5 w-5"></i>
+            </span>
+            {{ section.label }}
+        </h2>
+        {% if section.documents %}
+        <div class="mt-6 grid gap-5 sm:grid-cols-2">
+            {% for doc in section.documents %}
+            <article class="flex flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">{{ doc.fiscal_year }}</span>
+                    <time datetime="{{ doc.published_date|date:'Y-m-d' }}" class="text-xs text-slate-500">Published {{ doc.published_date|date:"j M Y" }}</time>
+                </div>
+                <h3 class="mt-3 text-lg font-extrabold text-slate-900">{{ doc.title }}</h3>
+                <p class="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{{ doc.summary }}</p>
+                <a href="{{ doc.file.url }}" target="_blank" rel="noopener" download class="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"><i data-lucide="download" class="h-4 w-4"></i> Download</a>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="mt-4 rounded-2xl bg-slate-50 p-6 text-sm text-slate-500">No documents have been published in this category yet.</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="rounded-3xl bg-slate-900 p-8 text-center text-slate-200">
+        <p class="font-display text-xl font-bold text-white">Can't find what you need?</p>
+        <p class="mt-2 text-sm">Funders and partners can request any further documentation.</p>
+        <a href="{% url 'contact' %}" class="mt-5 inline-flex rounded-full bg-amber-500 px-6 py-3 text-sm font-extrabold text-slate-900 hover:bg-amber-400">Contact us</a>
+    </div>
+</section>
+{% endblock %}
+

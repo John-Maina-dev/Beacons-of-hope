@@ -1,0 +1,163 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Command Center Overview &amp; Analytics{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8">
+    <!-- Top KPI Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <!-- Card 1: Pending Approvals -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">User Approvals</span>
+                <span class="p-2 rounded-xl bg-amber-50 text-amber-700"><i data-lucide="user-check" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ pending_users }}</p>
+            <p class="mt-1 text-xs text-slate-400">Awaiting admin review</p>
+            {% if pending_users > 0 %}
+            <a href="{% url 'admin_users_list' %}?status=pending" class="mt-3 inline-block text-[11px] font-bold text-amber-600 hover:underline">Review Pending &rarr;</a>
+            {% endif %}
+        </div>
+
+        <!-- Card 2: Total Completed Donations -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Total Gifts</span>
+                <span class="p-2 rounded-xl bg-emerald-50 text-emerald-800"><i data-lucide="heart" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-2xl font-extrabold text-slate-900">
+                {% if total_donations_kes > 0 %}KES {{ total_donations_kes|floatformat:0 }}{% else %}${{ total_donations_usd|floatformat:0 }}{% endif %}
+            </p>
+            <p class="mt-1 text-xs text-slate-400">{{ total_donations_count }} completed gifts</p>
+            <a href="{% url 'admin_content_manager' %}?tab=donations" class="mt-3 inline-block text-[11px] font-bold text-emerald-800 hover:underline">View Ledger &rarr;</a>
+        </div>
+
+        <!-- Card 3: Active Trainees -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Active Trainees</span>
+                <span class="p-2 rounded-xl bg-blue-50 text-blue-700"><i data-lucide="graduation-cap" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ active_trainees }}</p>
+            <p class="mt-1 text-xs text-slate-400">Accepted into cohorts</p>
+            <a href="{% url 'admin_content_manager' %}?tab=trainees" class="mt-3 inline-block text-[11px] font-bold text-blue-600 hover:underline">Manage Cohorts &rarr;</a>
+        </div>
+
+        <!-- Card 4: Unread Messages -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-600">Inquiries</span>
+                <span class="p-2 rounded-xl bg-purple-50 text-purple-700"><i data-lucide="inbox" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ unread_messages }}</p>
+            <p class="mt-1 text-xs text-slate-400">Contact form messages</p>
+            <a href="{% url 'admin_content_manager' %}?tab=messages" class="mt-3 inline-block text-[11px] font-bold text-purple-600 hover:underline">View Inbox &rarr;</a>
+        </div>
+
+        <!-- Card 5: Email Delivery Rate -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600">Email Delivery</span>
+                <span class="p-2 rounded-xl bg-teal-50 text-teal-700"><i data-lucide="send" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ delivery_rate }}%</p>
+            <p class="mt-1 text-xs text-slate-400">SMTP delivery status</p>
+            <a href="{% url 'admin_communications_manager' %}?tab=logs" class="mt-3 inline-block text-[11px] font-bold text-teal-700 hover:underline">Inspect Logs &rarr;</a>
+        </div>
+
+        <!-- Card 6: Flagship Programs -->
+        <div class="rounded-3xl bg-white p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Active Programs</span>
+                <span class="p-2 rounded-xl bg-slate-100 text-slate-700"><i data-lucide="layers" class="h-4 w-4"></i></span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-slate-900">{{ active_programs }}</p>
+            <p class="mt-1 text-xs text-slate-400">Operating in Kisii</p>
+            <a href="{% url 'admin_content_manager' %}?tab=programs" class="mt-3 inline-block text-[11px] font-bold text-slate-700 hover:underline">Program Detail &rarr;</a>
+        </div>
+    </div>
+
+    <!-- Quick Action Launchpad -->
+    <div class="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-950 p-6 sm:p-8 text-white shadow-xl">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-400">Operational Quick Actions</h2>
+        <p class="mt-1 text-xs text-slate-400">Frequently used administration workflows for Kisii field operations.</p>
+        <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <a href="{% url 'admin_users_list' %}?status=pending" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-center group">
+                <i data-lucide="user-plus" class="h-5 w-5 text-amber-300 group-hover:scale-110 transition"></i>
+                <span class="mt-2 text-xs font-bold text-white">Approve Users</span>
+            </a>
+            <a href="{% url 'admin_communications_manager' %}?tab=broadcast" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-center group">
+                <i data-lucide="megaphone" class="h-5 w-5 text-emerald-400 group-hover:scale-110 transition"></i>
+                <span class="mt-2 text-xs font-bold text-white">Email Broadcast</span>
+            </a>
+            <a href="{% url 'admin_media_manager' %}" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-center group">
+                <i data-lucide="upload-cloud" class="h-5 w-5 text-sky-400 group-hover:scale-110 transition"></i>
+                <span class="mt-2 text-xs font-bold text-white">Upload Media</span>
+            </a>
+            <a href="{% url 'admin_communications_manager' %}?tab=smtp" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-center group">
+                <i data-lucide="server" class="h-5 w-5 text-purple-400 group-hover:scale-110 transition"></i>
+                <span class="mt-2 text-xs font-bold text-white">SMTP Settings</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Data Tables Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Recent Trainee Enrolment Applications -->
+        <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="h-4 w-4 text-emerald-700"></i> Recent Trainee Applications
+                </h3>
+                <a href="{% url 'admin_content_manager' %}?tab=trainees" class="text-xs font-bold text-emerald-800 hover:underline">View All</a>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                {% for app in recent_applications %}
+                <div class="py-3 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-slate-900">{{ app.full_name }}</p>
+                        <p class="text-slate-500 text-[11px]">{{ app.program.title }} &bull; {{ app.sub_county_ward }}</p>
+                    </div>
+                    <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider
+                        {% if app.status == 'accepted' %}bg-emerald-100 text-emerald-800{% elif app.status == 'waitlisted' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                        {{ app.get_status_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <p class="py-4 text-center text-slate-400 text-xs">No trainee applications yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recent Donations -->
+        <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="heart" class="h-4 w-4 text-amber-500"></i> Recent Donations Received
+                </h3>
+                <a href="{% url 'admin_content_manager' %}?tab=donations" class="text-xs font-bold text-emerald-800 hover:underline">View All</a>
+            </div>
+            <div class="divide-y divide-slate-100 text-xs">
+                {% for d in recent_donations %}
+                <div class="py-3 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-slate-900">{{ d.donor_name }} ({{ d.donor_country }})</p>
+                        <p class="text-slate-500 text-[11px]">{{ d.currency }} {{ d.amount|floatformat:2 }} &bull; {{ d.get_payment_method_display }}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider
+                            {% if d.status == 'completed' %}bg-emerald-100 text-emerald-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                            {{ d.get_status_display }}
+                        </span>
+                        <p class="text-[10px] text-slate-400 mt-1 font-mono">{{ d.transaction_reference }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="py-4 text-center text-slate-400 text-xs">No donation records yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

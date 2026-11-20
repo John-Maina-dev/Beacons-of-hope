@@ -1,0 +1,46 @@
+{% extends 'network/base.html' %}
+
+{% block title %}Enrol as a Trainee | {{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-br from-emerald-900 to-emerald-950 py-14 text-white">
+    <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <p class="text-sm font-bold uppercase tracking-wider text-amber-300">Programme enrolment</p>
+        <h1 class="mt-3 font-display text-4xl font-bold sm:text-5xl">Apply to join a cohort</h1>
+        <p class="mt-4 text-lg text-emerald-50">Open to young people aged 14 to 35 in Kisii County. Parents and guardians are welcome to complete this form with their child.</p>
+    </div>
+</section>
+
+<section class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <form method="post" class="space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-10" novalidate>
+        {% csrf_token %}
+        {% include 'network/_form_extras.html' %}
+
+        <fieldset class="space-y-5">
+            <legend class="font-display text-xl font-bold text-slate-900">About the applicant</legend>
+            {% include 'network/_field.html' with field=form.full_name %}
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.phone_whatsapp %}
+                {% include 'network/_field.html' with field=form.email %}
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+                {% include 'network/_field.html' with field=form.age %}
+                {% include 'network/_field.html' with field=form.gender %}
+            </div>
+            {% include 'network/_field.html' with field=form.sub_county_ward %}
+            {% include 'network/_field.html' with field=form.guardian_name_contact %}
+        </fieldset>
+
+        <fieldset class="space-y-5 border-t border-slate-200 pt-6">
+            <legend class="font-display text-xl font-bold text-slate-900">Your programme</legend>
+            {% include 'network/_field.html' with field=form.program %}
+            {% include 'network/_field.html' with field=form.education_background %}
+            {% include 'network/_field.html' with field=form.motivation_statement %}
+        </fieldset>
+
+        <button type="submit" class="w-full rounded-full bg-emerald-800 px-8 py-4 text-base font-extrabold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">Submit my application</button>
+        <p class="text-center text-xs text-slate-500">We use your details only to process your application. Questions? <a href="{{ site.whatsapp_url }}" class="font-semibold text-emerald-800 underline" target="_blank" rel="noopener">Chat with us on WhatsApp</a>.</p>
+    </form>
+</section>
+{% endblock %}
+

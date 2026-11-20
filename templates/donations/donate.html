@@ -1,0 +1,851 @@
+{% extends 'base.html' %}
+
+{% block title %}Donate & Support Youth — Beacons of Hope{% endblock %}
+
+{% block content %}
+<!-- Header Hero -->
+<section class="py-14 sm:py-18 bg-gradient-to-b from-brand-50/70 via-white to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold ring-1 ring-emerald-300 dark:ring-emerald-800">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            100% Subsidized Education &bull; Audited Financials
+        </span>
+        <h1 class="font-heading text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Invest in Kisii's Young Change-Makers
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Your generous gift funds laptops, high-speed fiber internet, greenhouse shade nets, and micro-drip irrigation kits for rural youth and women farmers across Kisii County.
+        </p>
+    </div>
+</section>
+
+<!-- Donation Form Section -->
+<section class="py-12 bg-slate-50 dark:bg-slate-950 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
+        <!-- Main Form (2 Cols) -->
+        <div class="lg:col-span-2">
+            <div class="p-8 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-8">
+                <form method="POST" id="donationForm" class="space-y-8">
+                    {% csrf_token %}
+                    {{ form.bot_honey }}
+                    {{ form.idempotency_key }}
+
+                    {% if form.errors %}
+                        <div class="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-1">
+                            <p class="font-bold">Please check the following errors:</p>
+                            <ul class="list-disc list-inside">
+                                {% for field, errors in form.errors.items %}
+                                    <li>{{ field|title }}: {{ errors|join:", " }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <!-- Step 1: Amount & Currency -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center">1</span>
+                                Choose Gift Amount & Currency
+                            </h3>
+                            <div class="w-32">
+                                {{ form.currency }}
+                            </div>
+                        </div>
+
+                        <!-- Presets (KES and USD dynamic) -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="presetButtons">
+                            <button type="button" onclick="setAmount(1000, this)" class="preset-btn py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white hover:border-brand-500 transition-colors">
+                                1,000
+                            </button>
+                            <button type="button" onclick="setAmount(2500, this)" class="preset-btn py-3 rounded-2xl border-2 border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 text-xs font-bold text-brand-700 dark:text-brand-300">
+                                2,500
+                            </button>
+                            <button type="button" onclick="setAmount(5000, this)" class="preset-btn py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white hover:border-brand-500 transition-colors">
+                                5,000
+                            </button>
+                            <button type="button" onclick="setAmount(10000, this)" class="preset-btn py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white hover:border-brand-500 transition-colors">
+                                10,000
+                            </button>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Custom Amount *</label>
+                            {{ form.amount }}
+                            <p id="amountHintText" class="text-[11px] text-slate-400">Minimum M-Pesa contribution: KES {{ payment_config.mpesa_min_kes_amount|default:10 }} (whole shillings for M-Pesa).</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Frequency</label>
+                                {{ form.frequency }}
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Dedicate Gift (Optional)</label>
+                                {{ form.dedicated_program }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Payment Method -->
+                    <div class="space-y-4">
+                        <div class="pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center">2</span>
+                                Payment Method & Phone / Details
+                            </h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Payment Channel *</label>
+                                {{ form.payment_method }}
+                            </div>
+                            <div class="space-y-1" id="mpesaPhoneField">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">M-Pesa Phone Number *</label>
+                                {{ form.mpesa_phone }}
+                                <p class="text-[11px] text-slate-400">Prompt sent to this Safaricom number instantly.</p>
+                            </div>
+                            <div class="hidden space-y-2 p-3.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900" id="paypalInfoPanel">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold text-blue-900 dark:text-blue-200">PayPal Currency (USD / EUR)</span>
+                                    <div class="inline-flex rounded-lg bg-white dark:bg-slate-900 p-0.5 border border-blue-200 dark:border-blue-800">
+                                        <button type="button" data-pp-currency="USD" class="pp-curr-btn px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors">USD ($)</button>
+                                        <button type="button" data-pp-currency="EUR" class="pp-curr-btn px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors">EUR (€)</button>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-blue-800 dark:text-blue-300 leading-relaxed">
+                                    PayPal does not process KES directly. Choose <strong>USD</strong> or <strong>EUR</strong> (or switch to M-Pesa for KES). Card details are handled securely by PayPal — never stored here.
+                                </p>
+                            </div>
+                        </div>
+
+                        {% if show_card_coming_soon %}
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+                            <i data-lucide="credit-card" class="w-4 h-4 text-brand-500 shrink-0"></i>
+                            <span><strong>Card payments coming soon.</strong> In the meantime, please give via any active payment method above.</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Step 3: Donor Details -->
+                    <div class="space-y-4">
+                        <div class="pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-500 text-white text-xs flex items-center justify-center">3</span>
+                                Donor Details for Official Receipt
+                            </h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Full Name *</label>
+                                {{ form.donor_name }}
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Email Address (for instant receipt) *</label>
+                                {{ form.donor_email }}
+                            </div>
+                            <div class="sm:col-span-2 space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Country of Residence *</label>
+                                {{ form.donor_country }}
+                            </div>
+                            <div class="sm:col-span-2 space-y-1">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Words of Encouragement (Optional)</label>
+                                {{ form.donor_message }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inline Payment Error (populated strictly from structured JSON message) -->
+                    <div id="paymentErrorBox" class="hidden p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-sm text-red-800 dark:text-red-200 flex items-start gap-2.5" role="alert">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400"></i>
+                        <div class="space-y-1">
+                            <span id="paymentErrorText"></span>
+                            {% if debug_mode or is_admin_viewer %}
+                                <p id="paymentDetailText" class="hidden text-xs font-mono text-red-700/85 dark:text-red-300/85 break-words"></p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Inline Payment Info / Cancellation Notice -->
+                    <div id="paymentInfoBox" class="hidden p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-sm text-blue-900 dark:text-blue-200 flex items-start gap-2.5" role="status">
+                        <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400"></i>
+                        <span id="paymentInfoText"></span>
+                    </div>
+
+                    <!-- PayPal Smart Payment Buttons Area (shown when PayPal is selected & configured) -->
+                    <div id="paypalCheckoutSection" class="hidden pt-5 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">PayPal Gift Summary</p>
+                                <p id="paypalSummaryText" class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">USD 25.00 • One-Time Gift</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                Server-verified PayPal capture &amp; PDF receipt
+                            </span>
+                        </div>
+                        {% if paypal_active %}
+                            <div id="paypalButtonsStatus" class="text-xs text-slate-500 dark:text-slate-400 text-center py-2">Loading secure PayPal buttons...</div>
+                            <div id="paypal-button-container" class="max-w-md mx-auto"></div>
+                            <div id="paypalFallbackWrap" class="hidden text-center pt-1">
+                                <button type="submit" class="px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition-all inline-flex items-center justify-center gap-2">
+                                    <span>Continue to PayPal Checkout</span>
+                                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        {% else %}
+                            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+                                PayPal checkout is currently unavailable. Please choose M-Pesa or another active payment channel.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Standard Submit Button (M-Pesa, Bank) -->
+                    <div id="standardSubmitBar" class="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                        <p class="text-xs text-slate-500">
+                            <i data-lucide="lock" class="w-3.5 h-3.5 inline text-emerald-500"></i>
+                            Encrypted 256-bit SSL transaction.
+                        </p>
+                        <button type="submit" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2">
+                            <span>Complete Donation</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Side: Admin-Configured Channels & Transparency (1 Col) -->
+        <div class="space-y-6">
+            {% if payment_config.has_manual_mpesa_details %}
+            <!-- M-Pesa Direct Details (configured in Dashboard -> Integrations) -->
+            <div class="p-6 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 shadow-sm space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">M</span>
+                    <h4 class="font-heading font-bold text-sm text-emerald-950 dark:text-emerald-200">Direct M-Pesa PayBill / Till</h4>
+                </div>
+                <div class="space-y-2 text-xs text-emerald-900 dark:text-emerald-300">
+                    {% if payment_config.manual_paybill_number %}
+                    <div class="p-2.5 rounded-xl bg-white/70 dark:bg-emerald-900/40 flex justify-between">
+                        <span class="font-semibold">Paybill Number:</span>
+                        <span class="font-mono font-extrabold text-emerald-800 dark:text-emerald-200">{{ payment_config.manual_paybill_number }}</span>
+                    </div>
+                    {% endif %}
+                    {% if payment_config.manual_paybill_account %}
+                    <div class="p-2.5 rounded-xl bg-white/70 dark:bg-emerald-900/40 flex justify-between">
+                        <span class="font-semibold">Account Number:</span>
+                        <span class="font-mono font-extrabold text-emerald-800 dark:text-emerald-200">{{ payment_config.manual_paybill_account }}</span>
+                    </div>
+                    {% endif %}
+                    {% if payment_config.manual_till_number %}
+                    <div class="p-2.5 rounded-xl bg-white/70 dark:bg-emerald-900/40 flex justify-between">
+                        <span class="font-semibold">Buy Goods Till:</span>
+                        <span class="font-mono font-extrabold text-emerald-800 dark:text-emerald-200">{{ payment_config.manual_till_number }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if payment_config.has_bank_details %}
+            <!-- Wire Transfer Details (configured in Dashboard -> Integrations) -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="landmark" class="w-4 h-4 text-brand-500"></i>
+                    Bank Wire Details ({{ payment_config.bank_name }})
+                </h4>
+                <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                    <p><strong>Bank:</strong> {{ payment_config.bank_name }}</p>
+                    {% if payment_config.bank_branch %}
+                        <p><strong>Branch:</strong> {{ payment_config.bank_branch }}</p>
+                    {% endif %}
+                    {% if payment_config.bank_account_name %}
+                        <p><strong>Account Name:</strong> {{ payment_config.bank_account_name }}</p>
+                    {% endif %}
+                    <p><strong>Account No:</strong> <span class="font-mono font-bold">{{ payment_config.bank_account_number }}</span></p>
+                    {% if payment_config.bank_swift_code %}
+                        <p><strong>Swift Code:</strong> <span class="font-mono font-bold">{{ payment_config.bank_swift_code }}</span></p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not payment_config.has_manual_mpesa_details and not payment_config.has_bank_details %}
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+                    Verified Digital Checkout
+                </h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    All contributions submitted here issue real-time payment verification and an official downloadable PDF receipt upon settlement.
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Transparency Hub Callout -->
+            <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-hope-600 dark:text-hope-400">Open Books Guarantee</span>
+                <h4 class="font-heading font-bold text-base text-slate-900 dark:text-white">Audited Financial Stewardship</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Download our certified annual activity reports, project budgets, and external audits anytime.
+                </p>
+                <a href="{% url 'donations:transparency' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                    <span>View Financial Transparency Hub</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const CURRENCY_PRESETS = {
+    KES: [
+        { val: 1000, label: 'KES 1,000' },
+        { val: 2500, label: 'KES 2,500' },
+        { val: 5000, label: 'KES 5,000' },
+        { val: 10000, label: 'KES 10,000' },
+    ],
+    USD: [
+        { val: 10, label: '$10' },
+        { val: 25, label: '$25' },
+        { val: 50, label: '$50' },
+        { val: 100, label: '$100' },
+    ],
+    EUR: [
+        { val: 10, label: '€10' },
+        { val: 25, label: '€25' },
+        { val: 50, label: '€50' },
+        { val: 100, label: '€100' },
+    ],
+    GBP: [
+        { val: 10, label: '£10' },
+        { val: 25, label: '£25' },
+        { val: 50, label: '£50' },
+        { val: 100, label: '£100' },
+    ],
+};
+
+function setAmount(val, clickedBtn) {
+    const amountInput = document.querySelector('input[name="amount"]');
+    if (amountInput) {
+        amountInput.value = val;
+        amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-brand-500', 'bg-brand-50/60', 'dark:bg-brand-950/40', 'text-brand-700', 'dark:text-brand-300');
+        btn.classList.add('border-slate-200', 'dark:border-slate-700', 'bg-slate-50', 'dark:bg-slate-800');
+    });
+    if (clickedBtn) {
+        clickedBtn.classList.add('border-2', 'border-brand-500', 'bg-brand-50/60', 'dark:bg-brand-950/40', 'text-brand-700', 'dark:text-brand-300');
+    }
+}
+
+(function () {
+    const form = document.getElementById('donationForm');
+    if (!form) return;
+
+    const btn = form.querySelector('#standardSubmitBar button[type="submit"]');
+    const errBox = document.getElementById('paymentErrorBox');
+    const errText = document.getElementById('paymentErrorText');
+    const infoBox = document.getElementById('paymentInfoBox');
+    const infoText = document.getElementById('paymentInfoText');
+    const methodSelect = form.querySelector('select[name="payment_method"]');
+    const currencySelect = form.querySelector('select[name="currency"]');
+    const frequencySelect = form.querySelector('select[name="frequency"]');
+    const amountInput = form.querySelector('input[name="amount"]');
+    const mpesaPhoneField = document.getElementById('mpesaPhoneField');
+    const paypalInfoPanel = document.getElementById('paypalInfoPanel');
+    const paypalCheckoutSection = document.getElementById('paypalCheckoutSection');
+    const standardSubmitBar = document.getElementById('standardSubmitBar');
+    const paypalSummaryText = document.getElementById('paypalSummaryText');
+    const paypalButtonsStatus = document.getElementById('paypalButtonsStatus');
+    const paypalFallbackWrap = document.getElementById('paypalFallbackWrap');
+    const amountHintText = document.getElementById('amountHintText');
+    const presetContainer = document.getElementById('presetButtons');
+
+    const PAYPAL_CONFIG = {
+        active: {{ paypal_active|yesno:"true,false" }},
+        clientId: "{{ paypal_client_id|escapejs }}",
+        defaultCurrency: "{{ paypal_currency|default:'USD'|escapejs }}",
+        createOrderUrl: "{% url 'donations:paypal_create_order' %}",
+        captureOrderUrl: "{% url 'donations:paypal_capture_order' %}",
+        cancelOrderUrl: "{% url 'donations:paypal_cancel_order' %}",
+        createSubscriptionUrl: "{% url 'donations:paypal_create_subscription' %}",
+        activateSubscriptionUrl: "{% url 'donations:paypal_activate_subscription' %}",
+        minMpesaKes: "{{ payment_config.mpesa_min_kes_amount|default:10 }}",
+    };
+
+    let submitting = false;
+    let activePayPalSdkKey = '';
+    let activePayPalOrderRef = '';
+    let activePayPalOrderId = '';
+
+    function getCsrfToken() {
+        const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+        return csrfInput ? csrfInput.value : '';
+    }
+
+    function resetSubmitBtn() {
+        submitting = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('opacity-70', 'cursor-wait');
+        }
+    }
+
+    function refreshIdempotencyKey() {
+        const keyInput = form.querySelector('input[name="idempotency_key"]');
+        if (keyInput) {
+            keyInput.value = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID().replace(/-/g, '')
+                : (Date.now().toString(16) + Math.random().toString(16).slice(2));
+        }
+    }
+
+    function hideAlerts() {
+        if (errBox) errBox.classList.add('hidden');
+        if (infoBox) infoBox.classList.add('hidden');
+        if (errText) errText.textContent = '';
+        if (infoText) infoText.textContent = '';
+        const detailEl = document.getElementById('paymentDetailText');
+        if (detailEl) {
+            detailEl.textContent = '';
+            detailEl.classList.add('hidden');
+        }
+    }
+
+    function showPaymentError(msg, detail) {
+        if (infoBox) infoBox.classList.add('hidden');
+        if (errText) errText.textContent = msg;
+        const detailEl = document.getElementById('paymentDetailText');
+        if (detailEl) {
+            if (detail) {
+                detailEl.textContent = detail;
+                detailEl.classList.remove('hidden');
+            } else {
+                detailEl.textContent = '';
+                detailEl.classList.add('hidden');
+            }
+        }
+        if (errBox) {
+            errBox.classList.remove('hidden');
+            errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function showPaymentInfo(msg) {
+        if (errBox) errBox.classList.add('hidden');
+        if (infoText) infoText.textContent = msg;
+        if (infoBox) {
+            infoBox.classList.remove('hidden');
+            infoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function renderPresets(currencyCode, selectDefaultIfNeeded) {
+        if (!presetContainer) return;
+        const list = CURRENCY_PRESETS[currencyCode] || CURRENCY_PRESETS.USD;
+        const currentVal = parseFloat(amountInput ? amountInput.value : '0');
+        presetContainer.innerHTML = '';
+        list.forEach((item, idx) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            const isSelected = currentVal === item.val;
+            b.className = isSelected
+                ? 'preset-btn py-3 rounded-2xl border-2 border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 text-xs font-bold text-brand-700 dark:text-brand-300'
+                : 'preset-btn py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white hover:border-brand-500 transition-colors';
+            b.textContent = item.label;
+            b.addEventListener('click', function () { setAmount(item.val, b); });
+            presetContainer.appendChild(b);
+            if (selectDefaultIfNeeded && idx === 1) {
+                setAmount(item.val, b);
+            }
+        });
+    }
+
+    function updatePayPalCurrencyPills(curr) {
+        document.querySelectorAll('.pp-curr-btn').forEach(b => {
+            const active = b.getAttribute('data-pp-currency') === curr;
+            b.classList.toggle('bg-blue-600', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-slate-600', !active);
+            b.classList.toggle('dark:text-slate-300', !active);
+        });
+    }
+
+    function updatePayPalSummary() {
+        if (!paypalSummaryText) return;
+        const curr = currencySelect ? currencySelect.value : PAYPAL_CONFIG.defaultCurrency;
+        const rawAmt = parseFloat(amountInput ? amountInput.value : '0');
+        const amtStr = isNaN(rawAmt) || rawAmt <= 0 ? '0.00' : rawAmt.toFixed(2);
+        const freq = frequencySelect ? frequencySelect.value : 'one_time';
+        const freqLabel = freq === 'monthly' ? 'Monthly Subscription' : 'One-Time Donation';
+        const sym = curr === 'EUR' ? '€' : (curr === 'GBP' ? '£' : '$');
+        paypalSummaryText.textContent = `${curr} ${amtStr} (${sym}${amtStr}) • ${freqLabel}`;
+    }
+
+    function collectFormPayload() {
+        const fd = new FormData(form);
+        const obj = {};
+        fd.forEach((v, k) => { obj[k] = v; });
+        return obj;
+    }
+
+    function validateDonorBasicsForPayPal() {
+        const nameEl = form.querySelector('input[name="donor_name"]');
+        const emailEl = form.querySelector('input[name="donor_email"]');
+        const rawAmt = parseFloat(amountInput ? amountInput.value : '0');
+        if (isNaN(rawAmt) || rawAmt < 1) {
+            showPaymentError('Please enter a PayPal donation amount of at least 1.00.');
+            if (amountInput) amountInput.focus();
+            return false;
+        }
+        if (!nameEl || !nameEl.value.trim()) {
+            showPaymentError('Please enter your Full Name for your official receipt before clicking PayPal.');
+            if (nameEl) nameEl.focus();
+            return false;
+        }
+        if (!emailEl || !emailEl.value.trim() || !emailEl.checkValidity()) {
+            showPaymentError('Please enter a valid Email Address so we can email your official PDF receipt.');
+            if (emailEl) emailEl.focus();
+            return false;
+        }
+        if (currencySelect && currencySelect.value === 'KES') {
+            showPaymentError('PayPal does not support KES directly. Please select USD or EUR.');
+            return false;
+        }
+        return true;
+    }
+
+    function loadAndRenderPayPalButtons() {
+        if (!PAYPAL_CONFIG.active || !PAYPAL_CONFIG.clientId) return;
+        const container = document.getElementById('paypal-button-container');
+        if (!container) return;
+
+        const curr = (currencySelect && currencySelect.value !== 'KES') ? currencySelect.value : PAYPAL_CONFIG.defaultCurrency;
+        const isMonthly = frequencySelect && frequencySelect.value === 'monthly';
+        const sdkKey = `${curr}:${isMonthly ? 'subscription' : 'capture'}`;
+
+        if (activePayPalSdkKey === sdkKey && window.paypal && container.children.length > 0) {
+            return;
+        }
+        activePayPalSdkKey = sdkKey;
+        container.innerHTML = '';
+        if (paypalButtonsStatus) {
+            paypalButtonsStatus.textContent = `Loading PayPal ${isMonthly ? 'Monthly Giving' : 'Checkout'} (${curr})...`;
+            paypalButtonsStatus.classList.remove('hidden');
+        }
+        if (paypalFallbackWrap) paypalFallbackWrap.classList.add('hidden');
+
+        // Remove any prior PayPal SDK script so currency/intent matches cleanly
+        document.querySelectorAll('script[data-bohn-paypal-sdk="1"]').forEach(s => s.remove());
+        try { delete window.paypal; } catch (e) { window.paypal = undefined; }
+
+        const sdkParams = new URLSearchParams({
+            'client-id': PAYPAL_CONFIG.clientId,
+            'currency': curr,
+            'intent': isMonthly ? 'subscription' : 'capture',
+        });
+        if (isMonthly) {
+            sdkParams.set('vault', 'true');
+        }
+
+        const script = document.createElement('script');
+        script.src = `https://www.paypal.com/sdk/js?${sdkParams.toString()}`;
+        script.setAttribute('data-bohn-paypal-sdk', '1');
+        script.async = true;
+
+        script.onload = function () {
+            if (!window.paypal || typeof window.paypal.Buttons !== 'function') {
+                if (paypalButtonsStatus) paypalButtonsStatus.textContent = 'PayPal button could not initialize. Use the button below to continue.';
+                if (paypalFallbackWrap) paypalFallbackWrap.classList.remove('hidden');
+                return;
+            }
+            if (paypalButtonsStatus) paypalButtonsStatus.classList.add('hidden');
+
+            const buttonConfig = {
+                style: { layout: 'vertical', color: 'gold', shape: 'rect', label: isMonthly ? 'subscribe' : 'donate' },
+                onClick: function (data, actions) {
+                    hideAlerts();
+                    if (!validateDonorBasicsForPayPal()) {
+                        return actions.reject();
+                    }
+                    return actions.resolve();
+                },
+                onCancel: async function (data) {
+                    const orderId = (data && (data.orderID || data.subscriptionID)) || activePayPalOrderId;
+                    try {
+                        await fetch(PAYPAL_CONFIG.cancelOrderUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRFToken': getCsrfToken(),
+                            },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({ order_id: orderId, reference: activePayPalOrderRef }),
+                        });
+                    } catch (e) { /* non-fatal */ }
+                    refreshIdempotencyKey();
+                    showPaymentInfo('PayPal checkout was cancelled. No funds were captured.');
+                },
+                onError: function (err) {
+                    console.error('PayPal SDK error:', err);
+                    showPaymentError('We could not complete your PayPal donation right now. No funds were captured — please try again or choose another payment method.');
+                },
+            };
+
+            if (isMonthly) {
+                buttonConfig.createSubscription = async function () {
+                    hideAlerts();
+                    const payload = collectFormPayload();
+                    const resp = await fetch(PAYPAL_CONFIG.createSubscriptionUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload),
+                    });
+                    const res = await resp.json();
+                    if (!resp.ok || !res.ok || !res.subscription_id) {
+                        showPaymentError(res.message || 'Could not start PayPal monthly giving.', res.detail || '');
+                        throw new Error(res.code || 'subscription_create_failed');
+                    }
+                    activePayPalOrderRef = res.reference || '';
+                    activePayPalOrderId = res.subscription_id || '';
+                    return res.subscription_id;
+                };
+                buttonConfig.onApprove = async function (data) {
+                    showPaymentInfo('Activating your PayPal monthly giving subscription with our server...');
+                    const resp = await fetch(PAYPAL_CONFIG.activateSubscriptionUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            subscription_id: data.subscriptionID,
+                            reference: activePayPalOrderRef,
+                        }),
+                    });
+                    const res = await resp.json();
+                    if (resp.ok && res.ok) {
+                        window.location.href = res.receipt_url || res.pending_url;
+                        return;
+                    }
+                    showPaymentError(res.message || 'Could not verify your PayPal monthly subscription.', res.detail || '');
+                };
+            } else {
+                buttonConfig.createOrder = async function () {
+                    hideAlerts();
+                    const payload = collectFormPayload();
+                    const resp = await fetch(PAYPAL_CONFIG.createOrderUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload),
+                    });
+                    const res = await resp.json();
+                    if (!resp.ok || !res.ok || !res.order_id) {
+                        showPaymentError(res.message || 'Could not create PayPal order.', res.detail || '');
+                        refreshIdempotencyKey();
+                        throw new Error(res.code || 'order_create_failed');
+                    }
+                    activePayPalOrderRef = res.reference || '';
+                    activePayPalOrderId = res.order_id || '';
+                    return res.order_id;
+                };
+                buttonConfig.onApprove = async function (data) {
+                    showPaymentInfo('Verifying and capturing your PayPal payment on our server...');
+                    const resp = await fetch(PAYPAL_CONFIG.captureOrderUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            order_id: data.orderID,
+                            reference: activePayPalOrderRef,
+                        }),
+                    });
+                    const res = await resp.json();
+                    if (resp.ok && res.ok && res.receipt_url) {
+                        window.location.href = res.receipt_url;
+                        return;
+                    }
+                    if (res.code === 'pending' && res.pending_url) {
+                        window.location.href = res.pending_url;
+                        return;
+                    }
+                    refreshIdempotencyKey();
+                    showPaymentError(res.message || 'PayPal could not complete this payment.', res.detail || '');
+                };
+            }
+
+            window.paypal.Buttons(buttonConfig).render('#paypal-button-container').catch(function () {
+                if (paypalButtonsStatus) paypalButtonsStatus.textContent = 'Continue with PayPal using the button below.';
+                if (paypalFallbackWrap) paypalFallbackWrap.classList.remove('hidden');
+            });
+        };
+
+        script.onerror = function () {
+            if (paypalButtonsStatus) paypalButtonsStatus.textContent = 'PayPal inline buttons could not load in this browser. You can still continue safely via PayPal Checkout below.';
+            if (paypalFallbackWrap) paypalFallbackWrap.classList.remove('hidden');
+        };
+
+        document.head.appendChild(script);
+    }
+
+    function syncPaymentUI(triggerPresetReset) {
+        const method = methodSelect ? methodSelect.value : 'mpesa';
+        const isPayPal = method === 'paypal';
+        const isMpesa = method === 'mpesa';
+
+        if (isPayPal && currencySelect && currencySelect.value === 'KES') {
+            currencySelect.value = PAYPAL_CONFIG.defaultCurrency || 'USD';
+            triggerPresetReset = true;
+        } else if (isMpesa && currencySelect && currencySelect.value !== 'KES') {
+            currencySelect.value = 'KES';
+            triggerPresetReset = true;
+        }
+
+        const curr = currencySelect ? currencySelect.value : 'KES';
+        renderPresets(curr, !!triggerPresetReset);
+
+        if (mpesaPhoneField) mpesaPhoneField.classList.toggle('hidden', !isMpesa);
+        if (paypalInfoPanel) paypalInfoPanel.classList.toggle('hidden', !isPayPal);
+        if (paypalCheckoutSection) paypalCheckoutSection.classList.toggle('hidden', !isPayPal);
+        if (standardSubmitBar) standardSubmitBar.classList.toggle('hidden', isPayPal);
+
+        if (amountHintText) {
+            if (isPayPal) {
+                amountHintText.textContent = 'PayPal supports USD & EUR (minimum 1.00). Your exact amount is verified server-side before capture.';
+            } else if (isMpesa) {
+                amountHintText.textContent = `Minimum M-Pesa contribution: KES ${PAYPAL_CONFIG.minMpesaKes} (whole shillings for M-Pesa).`;
+            } else {
+                amountHintText.textContent = 'Enter your chosen contribution amount. Official PDF receipt issued upon verified settlement.';
+            }
+        }
+
+        if (isPayPal) {
+            updatePayPalCurrencyPills(curr);
+            updatePayPalSummary();
+            loadAndRenderPayPalButtons();
+        }
+    }
+
+    document.querySelectorAll('.pp-curr-btn').forEach(b => {
+        b.addEventListener('click', function () {
+            const targetCurr = b.getAttribute('data-pp-currency');
+            if (currencySelect && targetCurr) {
+                const changed = currencySelect.value !== targetCurr;
+                currencySelect.value = targetCurr;
+                syncPaymentUI(changed);
+            }
+        });
+    });
+
+    if (methodSelect) {
+        methodSelect.addEventListener('change', function () {
+            hideAlerts();
+            syncPaymentUI(true);
+        });
+    }
+    if (currencySelect) {
+        currencySelect.addEventListener('change', function () {
+            hideAlerts();
+            const isPayPal = methodSelect && methodSelect.value === 'paypal';
+            if (isPayPal && currencySelect.value === 'KES') {
+                showPaymentError('PayPal does not support KES directly. Switched back to USD — or choose M-Pesa for KES.');
+                currencySelect.value = PAYPAL_CONFIG.defaultCurrency || 'USD';
+            }
+            syncPaymentUI(true);
+        });
+    }
+    if (frequencySelect) {
+        frequencySelect.addEventListener('change', function () {
+            if (methodSelect && methodSelect.value === 'paypal') {
+                updatePayPalSummary();
+                loadAndRenderPayPalButtons();
+            }
+        });
+    }
+    if (amountInput) {
+        amountInput.addEventListener('input', updatePayPalSummary);
+    }
+
+    syncPaymentUI(false);
+
+    form.addEventListener('submit', async function (event) {
+        if (!window.fetch || !window.FormData) return;
+        event.preventDefault();
+        if (submitting) return;
+        submitting = true;
+        hideAlerts();
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('opacity-70', 'cursor-wait');
+        }
+
+        let resp;
+        let rawBody = '';
+        try {
+            resp = await fetch(form.getAttribute('action') || window.location.pathname, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    ...(getCsrfToken() ? { 'X-CSRFToken': getCsrfToken() } : {}),
+                },
+                credentials: 'same-origin',
+                body: new FormData(form),
+            });
+            rawBody = await resp.text();
+        } catch (netErr) {
+            console.error('Payment request network error:', netErr);
+            showPaymentError('We could not start the payment, please try again.');
+            resetSubmitBtn();
+            return;
+        }
+
+        let data = null;
+        try {
+            data = JSON.parse(rawBody);
+        } catch (parseErr) {
+            console.error('Payment request returned non-JSON response:', resp.status, rawBody);
+            showPaymentError('We could not start the payment, please try again.');
+            resetSubmitBtn();
+            return;
+        }
+
+        if (data && data.ok) {
+            if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+                return;
+            }
+        }
+
+        const serverMessage = data && data.message ? String(data.message) : 'We could not start the payment, please try again.';
+        const serverDetail = data && data.detail ? String(data.detail) : '';
+        showPaymentError(serverMessage, serverDetail);
+        refreshIdempotencyKey();
+        resetSubmitBtn();
+    });
+})();
+</script>
+{% endblock %}
+

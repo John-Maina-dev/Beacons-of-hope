@@ -1,0 +1,96 @@
+{% extends 'network/base.html' %}
+
+{% block title %}{{ program.title }} | {{ site.name }}{% endblock %}
+{% block meta_description %}{{ program.summary|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 to-emerald-950 text-white">
+    {% if program.cover_image %}
+    <img src="{{ program.cover_image.url }}" alt="" class="absolute inset-0 h-full w-full object-cover opacity-25">
+    {% endif %}
+    <div class="relative mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
+        <a href="{% url 'program_list' %}" class="text-sm font-semibold text-amber-300 hover:text-amber-200">&larr; All programmes</a>
+        <h1 class="mt-4 font-display text-4xl font-bold leading-tight sm:text-5xl">{{ program.title }}</h1>
+        <p class="mt-4 flex items-center gap-2 text-emerald-100"><i data-lucide="map-pin" class="h-4 w-4"></i> {{ program.location }}</p>
+        <p class="mt-6 max-w-3xl text-lg leading-relaxed text-emerald-50">{{ program.summary }}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            <a href="#enrol" class="rounded-full bg-amber-500 px-7 py-3 font-extrabold text-slate-900 hover:bg-amber-400">Enrol Now</a>
+            <a href="{% url 'donate' %}?program={{ program.slug }}" class="rounded-full border-2 border-white/60 px-7 py-3 font-bold text-white hover:bg-white/10">Fund this programme</a>
+        </div>
+    </div>
+</section>
+
+<div class="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-3 lg:px-8">
+    <div class="space-y-14 lg:col-span-2">
+        {% if program.objectives_list %}
+        <section>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Objectives</h2>
+            <ul class="mt-5 space-y-3">
+                {% for item in program.objectives_list %}
+                <li class="flex gap-3 text-slate-700"><i data-lucide="target" class="mt-1 h-5 w-5 shrink-0 text-emerald-700"></i> <span>{{ item }}</span></li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
+        {% if program.curriculum_list %}
+        <section>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Curriculum &amp; pathways</h2>
+            <ol class="mt-6 space-y-4 border-l-2 border-emerald-200 pl-6">
+                {% for step in program.curriculum_list %}
+                <li class="relative">
+                    <span class="absolute -left-[2.15rem] flex h-7 w-7 items-center justify-center rounded-full bg-emerald-800 text-xs font-extrabold text-white">{{ forloop.counter }}</span>
+                    <p class="rounded-2xl bg-slate-50 p-4 text-slate-700 ring-1 ring-slate-200">{{ step }}</p>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endif %}
+
+        {% if program.outcomes_list %}
+        <section>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Outcomes achieved</h2>
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                {% for item in program.outcomes_list %}
+                <div class="flex gap-3 rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-100">
+                    <i data-lucide="trending-up" class="mt-0.5 h-6 w-6 shrink-0 text-emerald-700"></i>
+                    <p class="font-semibold text-emerald-950">{{ item }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if stories %}
+        <section>
+            <h2 class="font-display text-2xl font-bold text-slate-900">Stories from this programme</h2>
+            <div class="mt-6 space-y-6">
+                {% for story in stories %}{% include 'network/_story_card.html' %}{% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <aside id="enrol" class="scroll-mt-24 lg:col-span-1">
+        <div class="rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200 lg:sticky lg:top-24">
+            <h2 class="font-display text-2xl font-bold text-slate-900">Apply to enrol</h2>
+            <p class="mt-1 text-sm text-slate-600">Takes about five minutes. A parent or guardian contact is required for applicants under 18.</p>
+            <form action="{% url 'enrol' %}" method="post" class="mt-6 space-y-4" novalidate>
+                {% csrf_token %}
+                {% include 'network/_form_extras.html' %}
+                {% include 'network/_field.html' with field=form.full_name %}
+                {% include 'network/_field.html' with field=form.phone_whatsapp %}
+                {% include 'network/_field.html' with field=form.age %}
+                {% include 'network/_field.html' with field=form.gender %}
+                {% include 'network/_field.html' with field=form.sub_county_ward %}
+                {% include 'network/_field.html' with field=form.guardian_name_contact %}
+                <input type="hidden" name="program" value="{{ program.pk }}">
+                {% include 'network/_field.html' with field=form.education_background %}
+                {% include 'network/_field.html' with field=form.motivation_statement %}
+                <button type="submit" class="w-full rounded-full bg-emerald-800 px-6 py-3.5 text-base font-extrabold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">Submit application</button>
+            </form>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+

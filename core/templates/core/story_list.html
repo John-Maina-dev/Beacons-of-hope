@@ -1,0 +1,56 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Stories | Beacons of Hope{% endblock %}
+
+{% block content %}
+<section class="bg-gradient-to-b from-amber-100/70 to-transparent">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-6 text-center">
+        <h1 class="text-4xl font-bold font-serif text-slate-900">Stories of Hope</h1>
+        <p class="mx-auto mt-3 max-w-2xl text-slate-600">Read, reflect, and be reminded that brighter days are possible.</p>
+    </div>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <!-- Category filter pills -->
+    <div class="flex flex-wrap justify-center gap-2 py-6" role="navigation" aria-label="Filter stories by category">
+        <a href="{% url 'story_list' %}" class="rounded-full px-5 py-2 text-sm font-semibold transition-colors {% if not active_category %}bg-teal-600 text-white shadow{% else %}bg-white text-slate-600 ring-1 ring-slate-300 hover:bg-teal-50 hover:text-teal-700{% endif %}">All</a>
+        {% for category in categories %}
+            <a href="{% url 'story_list' %}?category={{ category.slug }}" class="rounded-full px-5 py-2 text-sm font-semibold transition-colors {% if active_category == category.slug %}bg-teal-600 text-white shadow{% else %}bg-white text-slate-600 ring-1 ring-slate-300 hover:bg-teal-50 hover:text-teal-700{% endif %}">{{ category.name }}</a>
+        {% endfor %}
+    </div>
+
+    {% if stories %}
+        <div class="mt-4 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {% for story in stories %}
+                {% include 'core/_story_card.html' %}
+            {% endfor %}
+        </div>
+
+        {% if is_paginated %}
+            <nav class="mt-14 flex items-center justify-center gap-2" aria-label="Pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?{% if active_category %}category={{ active_category }}&{% endif %}page={{ page_obj.previous_page_number }}" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">&larr; Previous</a>
+                {% endif %}
+
+                {% for num in paginator.page_range %}
+                    {% if num == page_obj.number %}
+                        <span class="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white" aria-current="page">{{ num }}</span>
+                    {% else %}
+                        <a href="?{% if active_category %}category={{ active_category }}&{% endif %}page={{ num }}" class="hidden sm:inline rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                    <a href="?{% if active_category %}category={{ active_category }}&{% endif %}page={{ page_obj.next_page_number }}" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Next &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="mt-8 rounded-2xl bg-white p-12 text-center ring-1 ring-slate-200">
+            <p class="text-lg font-semibold text-slate-700">No stories found in this category yet.</p>
+            <a href="{% url 'story_list' %}" class="mt-4 inline-block text-sm font-semibold text-teal-700 hover:text-teal-900">View all stories &rarr;</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+

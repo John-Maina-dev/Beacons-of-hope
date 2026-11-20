@@ -1,0 +1,208 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Proposal {{ proposal.reference_no }} — {{ proposal.organization_name }}{% endblock %}
+{% block page_title %}Proposal Detail: {{ proposal.reference_no }}{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+    <!-- Top Navigation & Actions -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{% url 'dashboard:partnerships' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to Partnerships &amp; Proposals</span>
+        </a>
+        <div class="flex items-center gap-2">
+            {% if proposal.is_deleted %}
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                    Archived in Trash
+                </span>
+            {% endif %}
+            {% if can_delete_partnerships and not proposal.is_deleted %}
+                <form method="POST" action="{% url 'dashboard:partnership_delete' proposal.id %}" onsubmit="return confirm('Move proposal {{ proposal.reference_no }} from \'{{ proposal.organization_name|escapejs }}\' to Trash & Archive?');">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 font-bold text-xs transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Move to Trash</span>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Proposal Summary Card -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                        {{ proposal.reference_no }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        {{ proposal.get_org_type_display }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-hope-50 dark:bg-hope-950 text-hope-700 dark:text-hope-300">
+                        {{ proposal.get_support_type_display }}
+                    </span>
+                </div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white pt-1">
+                    {{ proposal.organization_name }}
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Submitted {{ proposal.submitted_at|date:"F d, Y • H:i" }}
+                    {% if proposal.reviewed_at %}
+                        &bull; Last reviewed {{ proposal.reviewed_at|date:"M d, Y H:i" }}
+                        {% if proposal.reviewed_by %}by {{ proposal.reviewed_by.username }}{% endif %}
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Current Status Badge -->
+            <div>
+                {% if proposal.status == 'partner_onboarded' or proposal.status == 'accepted' or proposal.status == 'completed' %}
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        {{ proposal.get_status_display }}
+                    </span>
+                {% elif proposal.status == 'under_review' %}
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                        <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+                        {{ proposal.get_status_display }}
+                    </span>
+                {% elif proposal.status == 'declined' %}
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        {{ proposal.get_status_display }}
+                    </span>
+                {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        {{ proposal.get_status_display }}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Submitted Details Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Contact Person</span>
+                <span class="font-bold text-sm text-slate-900 dark:text-white mt-0.5 block">{{ proposal.contact_person }}</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Email Address</span>
+                <a href="mailto:{{ proposal.email }}" class="font-bold text-sm text-brand-600 dark:text-brand-400 hover:underline mt-0.5 block break-all">{{ proposal.email }}</a>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Phone / WhatsApp</span>
+                <span class="font-bold text-sm text-slate-900 dark:text-white mt-0.5 block">{{ proposal.phone|default:"Not provided" }}</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Organization Website</span>
+                {% if proposal.website %}
+                    <a href="{{ proposal.website }}" target="_blank" rel="noopener" class="font-bold text-sm text-brand-600 dark:text-brand-400 hover:underline mt-0.5 block truncate">{{ proposal.website }}</a>
+                {% else %}
+                    <span class="text-sm text-slate-400 mt-0.5 block">—</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Full Proposal Narrative -->
+        <div class="space-y-2">
+            <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">Submitted Proposal &amp; Equipment / Support Scope</h3>
+            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-sm text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed">
+                {{ proposal.proposal_details }}
+            </div>
+        </div>
+
+        {% if proposal.admin_notes %}
+        <div class="space-y-2">
+            <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-amber-600 dark:text-amber-400">Internal Admin Notes</h3>
+            <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-line">
+                {{ proposal.admin_notes }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if can_edit_partnerships %}
+    <!-- Full Edit & Status Workflow Form -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h2 class="font-heading font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="edit-3" class="w-5 h-5 text-brand-500"></i>
+                Edit Proposal, Contact Details &amp; Status Workflow
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Update the proposal status (New, In Review, Accepted, Partner Onboarded, Declined, Completed), record internal notes, or correct any submitted organization details.
+            </p>
+        </div>
+
+        <form method="POST" action="{% url 'dashboard:partnership_detail' proposal.id %}" class="space-y-5 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="op" value="edit">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Organization Name *</label>
+                    <input type="text" name="organization_name" value="{{ proposal.organization_name }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Contact Person *</label>
+                    <input type="text" name="contact_person" value="{{ proposal.contact_person }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Contact Email *</label>
+                    <input type="email" name="email" value="{{ proposal.email }}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone / WhatsApp</label>
+                    <input type="text" name="phone" value="{{ proposal.phone }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Organization Type</label>
+                    <select name="org_type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                        {% for val, label in org_type_choices %}
+                            <option value="{{ val }}" {% if proposal.org_type == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="detailSupportType" class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Support / Collaboration Type *</label>
+                    {% include 'partials/_typed_combobox_widget.html' with field_name='support_type' input_id='detailSupportType' datalist_id='dl_detailSupportType' value=proposal.get_support_type_display input_class='w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white' placeholder='Type a support type or pick a suggestion...' maxlength='100' required=True suggestions=support_suggestions scope='partnership_support' %}
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Website URL</label>
+                    <input type="url" name="website" value="{{ proposal.website }}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Workflow Status *</label>
+                    <select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
+                        {% for val, label in status_choices %}
+                            <option value="{{ val }}" {% if proposal.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Proposal Scope &amp; Details *</label>
+                    <textarea name="proposal_details" rows="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">{{ proposal.proposal_details }}</textarea>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Internal Admin Notes (Review Committee Feedback &amp; Next Steps)</label>
+                    <textarea name="admin_notes" rows="3" placeholder="Add internal notes, follow-up dates, or equipment inspection notes..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">{{ proposal.admin_notes }}</textarea>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
+                <a href="{% url 'dashboard:partnerships' %}" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300">
+                    Cancel
+                </a>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold shadow-md shadow-brand-500/25">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>Save Proposal Updates</span>
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,184 @@
+<!-- Admin Sidebar -->
+<aside id="admin-sidebar" class="admin-sidebar w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex flex-col shrink-0 min-h-screen transition-all duration-200">
+    <!-- Brand Header: Top-Left Logo + Collapse Toggle -->
+    <div class="h-20 px-4 flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/50">
+        <div class="sidebar-logo-expanded min-w-0 flex-1">
+            {% include "partials/_logo.html" with target="dashboard" variant="dark" max_height="42px" subtitle="Admin Center" %}
+        </div>
+        <div class="sidebar-logo-collapsed hidden">
+            {% include "partials/_logo.html" with target="dashboard" variant="icon" %}
+        </div>
+        <button type="button"
+                onclick="toggleSidebarCollapse()"
+                title="Collapse or expand sidebar"
+                aria-label="Toggle sidebar width"
+                class="p-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60 transition-colors shrink-0">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- Navigation Menu -->
+    <div class="flex-1 px-4 py-6 space-y-6 overflow-y-auto">
+        <!-- Main Section -->
+        <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Core Command</p>
+            <nav class="mt-2 space-y-1">
+                <a href="{% url 'dashboard:overview' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'overview' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Overview & KPIs</span>
+                </a>
+                <a href="{% url 'dashboard:applications_center' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name in 'applications_center,application_center_detail' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="inbox" class="w-4 h-4"></i>
+                    <span>Applications Center</span>
+                </a>
+                <a href="{% url 'dashboard:automation_settings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'automation_settings' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="workflow" class="w-4 h-4"></i>
+                    <span>Automation Settings</span>
+                </a>
+                <a href="{% url 'dashboard:users' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'users' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>Manage Users</span>
+                    </div>
+                    {% if pending_users_count %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            {{ pending_users_count }}
+                        </span>
+                    {% endif %}
+                </a>
+            </nav>
+        </div>
+
+        <!-- Education & Programs Section -->
+        <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Education & Impact</p>
+            <nav class="mt-2 space-y-1">
+                <a href="{% url 'dashboard:programs' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if 'program' in request.resolver_match.url_name %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Programs & Pathways</span>
+                </a>
+                <a href="{% url 'dashboard:admissions' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold {% if 'admissions' in request.resolver_match.url_name %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>Cohort Admissions</span>
+                    </div>
+                </a>
+                <a href="{% url 'dashboard:volunteers' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'volunteers' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                    <span>Volunteers</span>
+                </a>
+                <a href="{% url 'dashboard:mentors' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'mentors' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                    <span>Mentors</span>
+                </a>
+                <a href="{% url 'dashboard:donations' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if 'donation' in request.resolver_match.url_name %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                    <span>Donations & Transparency</span>
+                </a>
+                <a href="{% url 'dashboard:integrations' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name in 'integrations,mpesa_integrations' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                    <span>Integrations &rarr; M-Pesa</span>
+                </a>
+                <a href="{% url 'dashboard:partnerships' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if 'partnership' in request.resolver_match.url_name %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>Partnerships & Proposals</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Customizer Section -->
+        <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Site Configuration</p>
+            <nav class="mt-2 space-y-1">
+                <a href="{% url 'dashboard:site_settings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'site_settings' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Site Settings (Global)</span>
+                </a>
+                <a href="{% url 'dashboard:home_settings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'home_settings' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                    <span>Homepage & Slider</span>
+                </a>
+                <a href="{% url 'dashboard:content' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'content' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="file-edit" class="w-4 h-4"></i>
+                    <span>Content & Stories</span>
+                </a>
+                <a href="{% url 'dashboard:gallery' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name in 'gallery,album_manage' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="images" class="w-4 h-4"></i>
+                    <span>Gallery & Media</span>
+                </a>
+                {% if can_manage_categories %}
+                <a href="{% url 'dashboard:categories_manage' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'categories_manage' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="tags" class="w-4 h-4"></i>
+                    <span>Categories &amp; Types</span>
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+
+        <!-- Communications Section -->
+        <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Communications</p>
+            <nav class="mt-2 space-y-1">
+                <a href="{% url 'dashboard:member_communications' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'member_communications' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="megaphone" class="w-4 h-4"></i>
+                    <span>Member Communications</span>
+                </a>
+                <a href="{% url 'dashboard:mailer' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'mailer' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                    <span>Email & SMTP Engine</span>
+                </a>
+                <a href="{% url 'dashboard:notifications' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'notifications' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="inbox" class="w-4 h-4"></i>
+                        <span>Contact Inbox & Alerts</span>
+                    </div>
+                    {% if unread_messages_count %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-hope-500/20 text-hope-300 border border-hope-500/30">
+                            {{ unread_messages_count }}
+                        </span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'dashboard:audit' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'audit' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>Audit Trail</span>
+                </a>
+                <a href="{% url 'dashboard:trash' %}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'trash' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Trash &amp; Archive</span>
+                    </div>
+                    {% if trash_items_count %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                            {{ trash_items_count }}
+                        </span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'dashboard:backups' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold {% if request.resolver_match.url_name == 'backups' %}bg-brand-500/15 text-brand-400 border border-brand-500/30{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %} transition-colors">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Backups & Storage</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- User / Return & Sign Out Controls -->
+    <div class="p-4 border-t border-slate-800 bg-slate-950/60 space-y-2">
+        <a href="{% url 'accounts:portal' %}" class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors">
+            <i data-lucide="user-circle" class="w-3.5 h-3.5 text-hope-400"></i>
+            <span>My Member Portal</span>
+        </a>
+        <a href="{% url 'home' %}" class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-brand-400"></i>
+            <span>Back to Public Site</span>
+        </a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="w-full">
+            {% csrf_token %}
+            <button type="submit"
+                    data-no-loading="true"
+                    class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300 hover:text-red-200 transition-colors">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                <span>Sign out</span>
+            </button>
+        </form>
+    </div>
+</aside>

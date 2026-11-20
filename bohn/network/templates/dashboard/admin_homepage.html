@@ -1,0 +1,171 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Homepage &amp; Hero Slider Manager{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-8" x-data="{ activeTab: 'slides' }">
+
+    <!-- Nav Switcher -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <button type="button" @click="activeTab = 'slides'" :class="activeTab === 'slides' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-5 py-2 text-xs font-bold transition">
+            Hero Slider Manager ({{ slides.count }})
+        </button>
+        <button type="button" @click="activeTab = 'settings'" :class="activeTab === 'settings' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100'" class="rounded-full px-5 py-2 text-xs font-bold transition">
+            Site Branding &amp; Urgent Appeal Banner
+        </button>
+    </div>
+
+    <!-- Tab 1: Hero Slides -->
+    <div x-show="activeTab === 'slides'" class="space-y-8">
+        <!-- Add New Slide Card -->
+        <div class="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm" x-data="{ openForm: false }">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Add New Animated Hero Slide</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Slides rotate on the homepage carousel with Swiper.js fade animations.</p>
+                </div>
+                <button type="button" @click="openForm = !openForm" class="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                    <span x-text="openForm ? 'Close Form' : '+ Add Slide'"></span>
+                </button>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4 border-t border-slate-100 pt-6" x-show="openForm" x-cloak>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_slide">
+                {% include 'network/_form_extras.html' with form=slide_form %}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=slide_form.title %}
+                    {% include 'network/_field.html' with field=slide_form.badge_text %}
+                </div>
+
+                {% include 'network/_field.html' with field=slide_form.subtitle %}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=slide_form.background_image %}
+                    {% include 'network/_field.html' with field=slide_form.background_image_url %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=slide_form.primary_button_text %}
+                    {% include 'network/_field.html' with field=slide_form.primary_button_url %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=slide_form.secondary_button_text %}
+                    {% include 'network/_field.html' with field=slide_form.secondary_button_url %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include 'network/_field.html' with field=slide_form.display_order %}
+                    {% include 'network/_field.html' with field=slide_form.is_active %}
+                </div>
+
+                <div class="text-right pt-2">
+                    <button type="submit" class="rounded-xl bg-emerald-800 px-6 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                        Publish Hero Slide
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Slides List -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for slide in slides %}
+            <div class="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div>
+                    <div class="aspect-[16/9] w-full overflow-hidden bg-slate-100 relative">
+                        <img src="{{ slide.display_background }}" alt="{{ slide.title }}" class="h-full w-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+                        <span class="absolute top-3 left-3 rounded-full bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-extrabold text-white border border-white/20">
+                            Order: {{ slide.display_order }}
+                        </span>
+                        <span class="absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase
+                            {% if slide.is_active %}bg-emerald-500 text-white{% else %}bg-slate-500 text-white{% endif %}">
+                            {% if slide.is_active %}Active{% else %}Hidden{% endif %}
+                        </span>
+                        <div class="absolute bottom-3 left-3 right-3">
+                            <span class="text-[10px] font-bold text-amber-300">{{ slide.badge_text }}</span>
+                            <h4 class="text-sm font-bold text-white line-clamp-1">{{ slide.title }}</h4>
+                        </div>
+                    </div>
+
+                    <div class="p-5 text-xs text-slate-600">
+                        <p class="line-clamp-2 leading-relaxed">{{ slide.subtitle }}</p>
+                        <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-400">
+                            <span>CTA: <strong>{{ slide.primary_button_text }}</strong> &rarr; {{ slide.primary_button_url }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                    <form action="{% url 'admin_hero_slide_toggle' slide.pk %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="text-xs font-bold text-slate-700 hover:text-emerald-800">
+                            {% if slide.is_active %}Hide Slide{% else %}Show Slide{% endif %}
+                        </button>
+                    </form>
+
+                    <form action="{% url 'admin_hero_slide_delete' slide.pk %}" method="post" onsubmit="return confirm('Delete this hero slide?');">
+                        {% csrf_token %}
+                        <button type="submit" class="text-xs font-bold text-red-600 hover:underline">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <p class="col-span-full py-12 text-center text-slate-400 text-xs">No hero slides created yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tab 2: Site Settings & Urgent Appeal -->
+    <div x-show="activeTab === 'settings'" x-cloak class="rounded-3xl bg-white p-6 sm:p-10 border border-slate-200/80 shadow-sm max-w-4xl">
+        <h3 class="text-base font-extrabold text-slate-900">Site Settings, Branding &amp; Urgent Appeal Banner</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Control the top urgent notification bar, mission statement, contact numbers, and social links in real time.</p>
+
+        <form method="post" class="mt-8 space-y-5" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_settings">
+            {% include 'network/_form_extras.html' with form=settings_form %}
+
+            <div class="rounded-2xl bg-amber-50 p-5 border border-amber-200 space-y-4">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Urgent Appeal Top Notification Bar</h4>
+                {% include 'network/_field.html' with field=settings_form.show_urgent_appeal_banner %}
+                {% include 'network/_field.html' with field=settings_form.urgent_appeal_text %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {% include 'network/_field.html' with field=settings_form.site_name %}
+                {% include 'network/_field.html' with field=settings_form.tagline %}
+            </div>
+
+            {% include 'network/_field.html' with field=settings_form.mission_statement %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {% include 'network/_field.html' with field=settings_form.contact_email %}
+                {% include 'network/_field.html' with field=settings_form.contact_phone %}
+                {% include 'network/_field.html' with field=settings_form.whatsapp_number %}
+            </div>
+
+            {% include 'network/_field.html' with field=settings_form.office_address %}
+            {% include 'network/_field.html' with field=settings_form.show_impact_counter %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {% include 'network/_field.html' with field=settings_form.facebook_url %}
+                {% include 'network/_field.html' with field=settings_form.twitter_url %}
+                {% include 'network/_field.html' with field=settings_form.instagram_url %}
+                {% include 'network/_field.html' with field=settings_form.youtube_url %}
+            </div>
+
+            <div class="pt-4 text-right">
+                <button type="submit" class="rounded-xl bg-emerald-800 px-7 py-3 text-xs font-bold text-white hover:bg-emerald-700 transition shadow">
+                    Save Site Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
