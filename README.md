@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Beacons of Hope Network (BoHN) Platform — Production Deployment & Operations Guide
 
 Production-hardened Django community empowerment platform for **Beacons of Hope Network (Kisii County, Kenya)** featuring youth digital skills & smart agriculture management, admissions, volunteer fellowships, financial transparency, and live **Safaricom M-Pesa Daraja STK Push**, **PayPal Orders v2 & Subscriptions**, **ReportLab Official PDF Receipts**, and **Africa's Talking SMS** integrations.
@@ -159,3 +160,6 @@ tar -xzf backups/bohn_media_YYYYMMDD_HHMMSS.tar.gz -C /app/
 - **`CommandError: seed_demo is strictly disabled when DEBUG=False`:** Expected protection in production. Use `python manage.py seed_initial`.
 - **Gmail SMTP Authentication Error:** Google requires a 16-character App Password when 2-Step Verification is enabled on the sending mailbox.
 
+=======
+# Beacons-of-hope
+>>>>>>> b3bdff2ab9d6d351e9b2fd55d32881ffa638c520
