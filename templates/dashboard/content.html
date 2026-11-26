@@ -183,7 +183,22 @@
                         </a>
                         {% if can_edit_content %}
                         <button type="button"
-                                onclick="loadStoryIntoForm('{{ st.id }}', '{{ st.title|escapejs }}', '{{ st.author|escapejs }}', '{{ st.program_id|default:'' }}', '{{ st.category_id|default:'' }}', '{{ st.location|escapejs }}', '{{ st.summary|escapejs }}', '{{ st.before_situation|escapejs }}', '{{ st.after_outcome|escapejs }}', '{{ st.content|escapejs }}', '{{ st.status }}', '{{ st.consent_name|escapejs }}', {{ st.consent_given|yesno:'true,false' }}, {{ st.is_featured|yesno:'true,false' }})"
+                                onclick="loadStoryIntoForm(this)"
+                                data-id="{{ st.id }}"
+                                data-save-url="{% url 'dashboard:story_edit' st.id %}"
+                                data-title="{{ st.title }}"
+                                data-author="{{ st.author }}"
+                                data-program-id="{{ st.program_id|default:'' }}"
+                                data-category-id="{{ st.category_id|default:'' }}"
+                                data-location="{{ st.location }}"
+                                data-summary="{{ st.summary }}"
+                                data-before="{{ st.before_situation }}"
+                                data-after="{{ st.after_outcome }}"
+                                data-content="{{ st.content }}"
+                                data-status="{{ st.status }}"
+                                data-consent-name="{{ st.consent_name }}"
+                                data-consent-given="{{ st.consent_given|yesno:'true,false' }}"
+                                data-is-featured="{{ st.is_featured|yesno:'true,false' }}"
                                 class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
                             Edit Story
                         </button>
@@ -463,9 +478,27 @@ function closeNewsModal() {
     m.classList.add('hidden');
     m.classList.remove('flex');
 }
-function loadStoryIntoForm(id, title, author, progId, catId, loc, summary, beforeHtml, afterHtml, contentHtml, status, consentName, consentGiven, isFeatured) {
+function loadStoryIntoForm(btnOrId, title, author, progId, catId, loc, summary, beforeHtml, afterHtml, contentHtml, status, consentName, consentGiven, isFeatured) {
     var form = document.getElementById('guidedStoryForm');
-    form.action = '/dashboard/content/stories/' + id + '/save/';
+    if (btnOrId && btnOrId.dataset) {
+        var d = btnOrId.dataset;
+        form.action = d.saveUrl || ('/dashboard/content/stories/' + d.id + '/save/');
+        title = d.title || '';
+        author = d.author || '';
+        progId = d.programId || '';
+        catId = d.categoryId || '';
+        loc = d.location || '';
+        summary = d.summary || '';
+        beforeHtml = d.before || '';
+        afterHtml = d.after || '';
+        contentHtml = d.content || '';
+        status = d.status || 'draft';
+        consentName = d.consentName || '';
+        consentGiven = d.consentGiven === 'true';
+        isFeatured = d.isFeatured === 'true';
+    } else {
+        form.action = '/dashboard/content/stories/' + btnOrId + '/save/';
+    }
     document.getElementById('storyFormHeading').textContent = 'Editing Story: ' + title;
     document.getElementById('storySubmitBtn').textContent = 'Update Story';
     document.getElementById('resetStoryFormBtn').classList.remove('hidden');
