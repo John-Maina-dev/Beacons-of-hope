@@ -33,7 +33,8 @@
                     <span>Delete Selected (<span id="selectedErrorsCountBadge">0</span>)</span>
                 </button>
                 <button type="button"
-                        onclick="openDeletePaymentErrorsModal('clear_all', null, '', {{ total_matching }})"
+                        data-total-count="{{ total_matching|default:0 }}"
+                        onclick="openDeletePaymentErrorsModal('clear_all', null, '', Number(this.dataset.totalCount || 0))"
                         class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                     <span>Clear All Errors</span>

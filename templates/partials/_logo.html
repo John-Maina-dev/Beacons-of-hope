@@ -33,8 +33,9 @@ Parameters:
     {% if dark_url %}
       <img src="{{ dark_url }}"
            alt="{{ brand_name }} logo"
-           class="bohn-logo-img bohn-logo-dark-img"
-           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
+           class="bohn-logo-img bohn-logo-dark-img max-h-[{{ height }}]"
+           data-max-height="{{ height }}"
+           style="width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}">
       <span class="bohn-logo-fallback-mark" style="display:none;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
         {{ brand_name|slice:":1"|upper }}
@@ -55,8 +56,9 @@ Parameters:
     {% if light_url %}
       <img src="{{ light_url }}"
            alt="{{ brand_name }} logo"
-           class="bohn-logo-img bohn-logo-light-img"
-           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
+           class="bohn-logo-img bohn-logo-light-img max-h-[{{ height }}]"
+           data-max-height="{{ height }}"
+           style="width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;"
            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}">
       <span class="bohn-logo-fallback-mark" style="display:none;width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary,#d97706),#f59e0b);color:#fff;font-weight:800;font-size:1.05rem;align-items:center;justify-content:center;flex-shrink:0;">
         {{ brand_name|slice:":1"|upper }}
@@ -78,14 +80,16 @@ Parameters:
     {% if light_url or dark_url %}
       <img src="{{ light_url|default:dark_url }}"
            alt="{{ brand_name }} logo"
-           class="bohn-logo-img bohn-logo-theme-light"
-           style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;flex-shrink:0;"
+           class="bohn-logo-img bohn-logo-theme-light max-h-[{{ height }}]"
+           data-max-height="{{ height }}"
+           style="width:auto;max-width:190px;object-fit:contain;flex-shrink:0;"
            onerror="this.style.display='none';">
       {% if dark_url and dark_url != light_url %}
         <img src="{{ dark_url }}"
              alt="{{ brand_name }} logo"
-             class="bohn-logo-img bohn-logo-theme-dark"
-             style="max-height:{{ height }};width:auto;max-width:190px;object-fit:contain;flex-shrink:0;display:none;"
+             class="bohn-logo-img bohn-logo-theme-dark max-h-[{{ height }}]"
+             data-max-height="{{ height }}"
+             style="width:auto;max-width:190px;object-fit:contain;flex-shrink:0;display:none;"
              onerror="this.style.display='none';">
       {% endif %}
     {% else %}

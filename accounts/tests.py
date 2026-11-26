@@ -727,6 +727,126 @@ class TemplateUrlIntegrityAndPortalResilienceTests(TestCase):
         self.assertEqual(unresolved, [], f'Unresolved template URL names found: {unresolved}')
         self.assertEqual(arg_errors, [], f'Template URL argument mismatches found: {arg_errors}')
 
+    def test_no_raw_django_syntax_breaking_inline_js_or_css(self):
+        """
+        Scan every HTML template under templates/ to ensure Django template tags ({{ ... }} / {% ... %})
+        are never placed raw inside <script>, inline on*="..." JS handlers, inline style="...", or <style>
+        blocks in ways that break JS/CSS syntax parsers or cause nested-quote bugs.
+        """
+        import os
+        import re
+        from django.conf import settings
+
+        templates_root = os.path.join(str(settings.BASE_DIR), 'templates')
+        script_re = re.compile(r'<script\b([^>]*)>(.*?)</script>', re.DOTALL | re.IGNORECASE)
+        style_block_re = re.compile(r'<style\b[^>]*>(.*?)</style>', re.DOTALL | re.IGNORECASE)
+        handler_re = re.compile(
+            r'\b(on(?:click|submit|change|input|keyup|keydown|focus|blur|error|load))\s*=\s*"([^"]*)"',
+            re.IGNORECASE,
+        )
+        style_attr_re = re.compile(r'\bstyle\s*=\s*"([^"]*)"', re.IGNORECASE)
+
+        issues = []
+        for root, _, files in os.walk(templates_root):
+            for fn in sorted(files):
+                if not fn.endswith('.html'):
+                    continue
+                fp = os.path.join(root, fn)
+                rel = os.path.relpath(fp, templates_root)
+                with open(fp, encoding='utf-8', errors='replace') as f:
+                    text = f.read()
+
+                # 1. Check <script> blocks (skip non-JS script types like application/json)
+                for m in script_re.finditer(text):
+                    attrs = m.group(1) or ''
+                    if re.search(r'type\s*=\s*["\']application/(?:ld\+)?json["\']', attrs, re.IGNORECASE):
+                        continue
+                    base_line = text[:m.start(2)].count('\n') + 1
+                    for idx, line in enumerate(m.group(2).splitlines()):
+                        if '{{' not in line and '{%' not in line:
+                            continue
+                        in_q = None
+                        escaped = False
+                        i = 0
+                        n = len(line)
+                        while i < n:
+                            ch = line[i]
+                            if escaped:
+                                escaped = False
+                                i += 1
+                                continue
+                            if ch == '\\' and in_q:
+                                escaped = True
+                                i += 1
+                                continue
+                            if in_q:
+                                if ch == in_q:
+                                    in_q = None
+                                i += 1
+                                continue
+                            if ch in ('"', "'", '`'):
+                                in_q = ch
+                                i += 1
+                                continue
+                            if line[i:i + 2] in ('{{', '{%'):
+                                issues.append(
+                                    f'{rel}:{base_line + idx} [SCRIPT_UNQUOTED_DJANGO] -> {line.strip()[:120]}'
+                                )
+                                break
+                            i += 1
+
+                # 2. Check inline JS event handlers on*="..."
+                for m in handler_re.finditer(text):
+                    attr, val = m.group(1), m.group(2)
+                    if '{{' not in val and '{%' not in val:
+                        continue
+                    ln = text[:m.start()].count('\n') + 1
+                    in_s = False
+                    i = 0
+                    n = len(val)
+                    flagged = False
+                    while i < n:
+                        ch = val[i]
+                        if ch == '\\' and in_s:
+                            i += 2
+                            continue
+                        if ch == "'":
+                            in_s = not in_s
+                            i += 1
+                            continue
+                        if not in_s and val[i:i + 2] in ('{{', '{%'):
+                            issues.append(f'{rel}:{ln} [HANDLER_UNQUOTED_{attr}] -> {val[:120]}')
+                            flagged = True
+                            break
+                        i += 1
+                    if not flagged and (
+                        re.search(r"'[^']*\{\{[^}]*'[^}]*\}\}", val)
+                        or re.search(r"'[^']*\{%[^%]*'[^%]*%\}", val)
+                    ):
+                        issues.append(f'{rel}:{ln} [HANDLER_NESTED_QUOTE_{attr}] -> {val[:120]}')
+
+                # 3. Check inline style="..." attributes
+                for m in style_attr_re.finditer(text):
+                    val = m.group(1)
+                    if '{{' in val or '{%' in val:
+                        ln = text[:m.start()].count('\n') + 1
+                        issues.append(f'{rel}:{ln} [STYLE_ATTR_DJANGO] -> {val[:120]}')
+
+                # 4. Check <style>...</style> blocks
+                for m in style_block_re.finditer(text):
+                    base_line = text[:m.start(1)].count('\n') + 1
+                    for idx, line in enumerate(m.group(1).splitlines()):
+                        if '{{' in line or '{%' in line:
+                            issues.append(
+                                f'{rel}:{base_line + idx} [STYLE_BLOCK_DJANGO] -> {line.strip()[:120]}'
+                            )
+
+        self.assertEqual(
+            issues,
+            [],
+            'Found raw Django template syntax breaking inline JS/CSS:\n' + '\n'.join(issues),
+        )
+
     def test_safe_url_tag_returns_empty_string_for_missing_optional_route(self):
         from core.templatetags.bohn_tags import safe_url
         self.assertEqual(safe_url('partnerships:list'), reverse('partnerships:list'))

@@ -21,7 +21,7 @@
                 {% else %}
                     <div class="absolute inset-0 bg-gradient-to-r from-brand-900 via-amber-950 to-slate-950"></div>
                 {% endif %}
-                <div class="absolute inset-0 bg-slate-950" style="opacity: {{ slide.overlay_opacity|default:50 }}%;"></div>
+                <div class="hero-slide-overlay absolute inset-0 bg-slate-950 opacity-50" data-overlay-opacity="{{ slide.overlay_opacity|default:50 }}"></div>
 
                 <!-- Slide Content -->
                 <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-center {% if slide.text_position == 'left' %}items-start text-left{% elif slide.text_position == 'right' %}items-end text-right{% else %}items-center text-center{% endif %}">
@@ -77,7 +77,7 @@
             <!-- Dots -->
             <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
                 {% for slide in hero_slides %}
-                    <button type="button" onclick="goToSlide({{ forloop.counter0 }})" class="carousel-dot w-3 h-3 rounded-full transition-all {% if forloop.first %}bg-brand-500 w-8{% else %}bg-white/40{% endif %}" data-index="{{ forloop.counter0 }}"></button>
+                    <button type="button" onclick="goToSlide(Number(this.dataset.index))" class="carousel-dot w-3 h-3 rounded-full transition-all {% if forloop.first %}bg-brand-500 w-8{% else %}bg-white/40{% endif %}" data-index="{{ forloop.counter0 }}"></button>
                 {% endfor %}
             </div>
         {% endif %}
@@ -307,6 +307,14 @@
 {% endif %}
 
 <script>
+    // Apply per-slide configurable overlay opacity without inline Django CSS syntax
+    document.querySelectorAll('.hero-slide-overlay[data-overlay-opacity]').forEach((el) => {
+        const pct = Number(el.dataset.overlayOpacity);
+        if (!Number.isNaN(pct)) {
+            el.style.opacity = Math.max(0, Math.min(100, pct)) / 100;
+        }
+    });
+
     // Hero Slider Carousel logic
     let currentSlide = 0;
     const slides = document.querySelectorAll('.hero-slide');

@@ -222,7 +222,19 @@
                                     </form>
                                     {% if can_edit_people %}
                                     <button type="button"
-                                            onclick="openEditVolModal('{{ app.id }}', '{{ app.full_name|escapejs }}', '{{ app.email|escapejs }}', '{{ app.phone|escapejs }}', '{{ app.country_of_origin|escapejs }}', '{{ app.applicant_type }}', '{{ app.get_area_of_interest_display|escapejs }}', '{{ app.available_start_date|date:'Y-m-d' }}', '{{ app.available_end_date|date:'Y-m-d' }}', '{{ app.status }}', '{{ app.skills_summary|escapejs }}', '{{ app.admin_notes|escapejs }}')"
+                                            data-id="{{ app.id }}"
+                                            data-full-name="{{ app.full_name }}"
+                                            data-email="{{ app.email }}"
+                                            data-phone="{{ app.phone }}"
+                                            data-country="{{ app.country_of_origin }}"
+                                            data-type="{{ app.applicant_type }}"
+                                            data-area="{{ app.get_area_of_interest_display }}"
+                                            data-start="{{ app.available_start_date|date:'Y-m-d' }}"
+                                            data-end="{{ app.available_end_date|date:'Y-m-d' }}"
+                                            data-status="{{ app.status }}"
+                                            data-skills="{{ app.skills_summary }}"
+                                            data-notes="{{ app.admin_notes }}"
+                                            onclick="openEditVolModal(this)"
                                             class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
                                         Edit
                                     </button>
@@ -274,7 +286,17 @@
                     <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200/60 dark:border-slate-700/60">
                         {% if can_edit_people %}
                         <button type="button"
-                                onclick="openEditOppModal('{{ opp.id }}', '{{ opp.title|escapejs }}', '{{ opp.get_category_display|escapejs }}', '{{ opp.location|escapejs }}', '{{ opp.time_commitment|escapejs }}', '{{ opp.description|escapejs }}', '{{ opp.responsibilities|escapejs }}', '{{ opp.requirements|escapejs }}', {{ opp.order|default:0 }}, {{ opp.is_active|yesno:'true,false' }})"
+                                data-id="{{ opp.id }}"
+                                data-title="{{ opp.title }}"
+                                data-category="{{ opp.get_category_display }}"
+                                data-location="{{ opp.location }}"
+                                data-time="{{ opp.time_commitment }}"
+                                data-desc="{{ opp.description }}"
+                                data-resp="{{ opp.responsibilities }}"
+                                data-req="{{ opp.requirements }}"
+                                data-order="{{ opp.order|default:0 }}"
+                                data-active="{{ opp.is_active|yesno:'true,false' }}"
+                                onclick="openEditOppModal(this)"
                                 class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
                             Edit
                         </button>
@@ -580,7 +602,23 @@
 </div>
 
 <script>
-function openEditVolModal(id, name, email, phone, country, type, area, start, end, status, skills, notes) {
+function openEditVolModal(idOrBtn, name, email, phone, country, type, area, start, end, status, skills, notes) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        name = d.fullName || '';
+        email = d.email || '';
+        phone = d.phone || '';
+        country = d.country || '';
+        type = d.type || '';
+        area = d.area || '';
+        start = d.start || '';
+        end = d.end || '';
+        status = d.status || '';
+        skills = d.skills || '';
+        notes = d.notes || '';
+    }
     document.getElementById('editVolForm').action = '/dashboard/volunteers/' + id + '/edit/';
     document.getElementById('evFullName').value = name;
     document.getElementById('evEmail').value = email;
@@ -595,7 +633,21 @@ function openEditVolModal(id, name, email, phone, country, type, area, start, en
     document.getElementById('evNotes').value = notes;
     document.getElementById('editVolModal').classList.remove('hidden');
 }
-function openEditOppModal(id, title, cat, loc, time, desc, resp, req, order, active) {
+function openEditOppModal(idOrBtn, title, cat, loc, time, desc, resp, req, order, active) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        title = d.title || '';
+        cat = d.category || '';
+        loc = d.location || '';
+        time = d.time || '';
+        desc = d.desc || '';
+        resp = d.resp || '';
+        req = d.req || '';
+        order = d.order || '0';
+        active = d.active === 'true';
+    }
     document.getElementById('editOppForm').action = '/dashboard/volunteers/opportunities/' + id + '/edit/';
     document.getElementById('eoTitle').value = title;
     if (document.getElementById('eoCategory')) document.getElementById('eoCategory').value = cat;

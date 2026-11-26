@@ -201,7 +201,19 @@
                                     <!-- Edit Proposal Modal Trigger -->
                                     <button type="button"
                                         title="Edit Proposal & Status"
-                                        onclick="openEditProposalModal({{ prop.id }}, '{{ prop.reference_no|escapejs }}', '{{ prop.organization_name|escapejs }}', '{{ prop.contact_person|escapejs }}', '{{ prop.email|escapejs }}', '{{ prop.phone|escapejs }}', '{{ prop.website|escapejs }}', '{{ prop.org_type|escapejs }}', '{{ prop.get_support_type_display|escapejs }}', `{{ prop.proposal_details|escapejs }}`, '{{ prop.status|escapejs }}', `{{ prop.admin_notes|escapejs }}`)"
+                                        data-id="{{ prop.id }}"
+                                        data-ref="{{ prop.reference_no }}"
+                                        data-org="{{ prop.organization_name }}"
+                                        data-contact="{{ prop.contact_person }}"
+                                        data-email="{{ prop.email }}"
+                                        data-phone="{{ prop.phone }}"
+                                        data-website="{{ prop.website }}"
+                                        data-org-type="{{ prop.org_type }}"
+                                        data-support-type="{{ prop.get_support_type_display }}"
+                                        data-details="{{ prop.proposal_details }}"
+                                        data-status="{{ prop.status }}"
+                                        data-notes="{{ prop.admin_notes }}"
+                                        onclick="openEditProposalModal(this)"
                                         class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 hover:bg-brand-100">
                                         <i data-lucide="edit-3" class="w-4 h-4"></i>
                                     </button>
@@ -263,7 +275,14 @@
                                 </form>
                                 <button type="button"
                                     title="Edit Partner Organization"
-                                    onclick="openEditPartnerOrgModal({{ partner.id }}, '{{ partner.name|escapejs }}', '{{ partner.tier|escapejs }}', '{{ partner.website_url|escapejs }}', `{{ partner.description|escapejs }}`, {{ partner.order }}, {{ partner.is_active|yesno:'true,false' }})"
+                                    data-id="{{ partner.id }}"
+                                    data-name="{{ partner.name }}"
+                                    data-tier="{{ partner.tier }}"
+                                    data-website="{{ partner.website_url }}"
+                                    data-desc="{{ partner.description }}"
+                                    data-order="{{ partner.order }}"
+                                    data-active="{{ partner.is_active|yesno:'true,false' }}"
+                                    onclick="openEditPartnerOrgModal(this)"
                                     class="p-1 rounded-lg text-slate-500 hover:text-brand-600">
                                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -513,7 +532,23 @@
 </div>
 
 <script>
-function openEditProposalModal(id, refNo, org, contact, email, phone, website, orgType, supportType, details, status, notes) {
+function openEditProposalModal(idOrBtn, refNo, org, contact, email, phone, website, orgType, supportType, details, status, notes) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        refNo = d.ref || '';
+        org = d.org || '';
+        contact = d.contact || '';
+        email = d.email || '';
+        phone = d.phone || '';
+        website = d.website || '';
+        orgType = d.orgType || '';
+        supportType = d.supportType || '';
+        details = d.details || '';
+        status = d.status || '';
+        notes = d.notes || '';
+    }
     document.getElementById('editPropId').value = id;
     document.getElementById('editPropRefBadge').textContent = refNo;
     document.getElementById('editPropOrg').value = org;
@@ -529,7 +564,18 @@ function openEditProposalModal(id, refNo, org, contact, email, phone, website, o
     document.getElementById('editProposalModal').classList.remove('hidden');
 }
 
-function openEditPartnerOrgModal(id, name, tier, website, desc, order, isActive) {
+function openEditPartnerOrgModal(idOrBtn, name, tier, website, desc, order, isActive) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        name = d.name || '';
+        tier = d.tier || '';
+        website = d.website || '';
+        desc = d.desc || '';
+        order = d.order || '0';
+        isActive = d.active === 'true';
+    }
     document.getElementById('editOrgId').value = id;
     document.getElementById('editOrgName').value = name;
     document.getElementById('editOrgTier').value = tier;

@@ -367,7 +367,7 @@ function setAmount(val, clickedBtn) {
     const presetContainer = document.getElementById('presetButtons');
 
     const PAYPAL_CONFIG = {
-        active: {{ paypal_active|yesno:"true,false" }},
+        active: "{{ paypal_active|yesno:'true,false' }}" === "true",
         clientId: "{{ paypal_client_id|escapejs }}",
         defaultCurrency: "{{ paypal_currency|default:'USD'|escapejs }}",
         createOrderUrl: "{% url 'donations:paypal_create_order' %}",

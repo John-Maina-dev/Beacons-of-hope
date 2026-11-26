@@ -298,7 +298,13 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-                        <button type="button" onclick="openTemplateEditor({{ tmpl.id }}, '{{ tmpl.name|escapejs }}', '{{ tmpl.subject|escapejs }}', `{{ tmpl.body_html|escapejs }}`)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors text-center">
+                        <button type="button"
+                                data-id="{{ tmpl.id }}"
+                                data-name="{{ tmpl.name }}"
+                                data-subject="{{ tmpl.subject }}"
+                                data-body="{{ tmpl.body_html }}"
+                                onclick="openTemplateEditor(this)"
+                                class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors text-center">
                             Edit Template
                         </button>
                         <a href="{% url 'dashboard:preview_email_template' tmpl.id %}" target="_blank" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-brand-600 transition-colors" title="Preview Rendered HTML">
@@ -445,7 +451,14 @@
                                 <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">{{ sub.subscribed_at|date:"M d, Y" }}</td>
                                 <td class="px-4 py-3 text-right flex items-center justify-end gap-2">
                                     {% if can_edit_general %}
-                                    <button type="button" onclick="openEditSubscriberModal({{ sub.id }}, '{{ sub.email|escapejs }}', '{{ sub.name|escapejs }}', {{ sub.is_active|yesno:'true,false' }})" class="p-1 rounded-lg text-slate-500 hover:text-brand-600" title="Edit Subscriber">
+                                    <button type="button"
+                                            data-id="{{ sub.id }}"
+                                            data-email="{{ sub.email }}"
+                                            data-name="{{ sub.name|default:'' }}"
+                                            data-active="{{ sub.is_active|yesno:'true,false' }}"
+                                            onclick="openEditSubscriberModal(this)"
+                                            class="p-1 rounded-lg text-slate-500 hover:text-brand-600"
+                                            title="Edit Subscriber">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                     </button>
                                     {% endif %}
@@ -532,7 +545,15 @@
     </div>
 </div>
 <script>
-function openEditSubscriberModal(id, email, name, isActive) {
+function openEditSubscriberModal(idOrBtn, email, name, isActive) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        email = d.email || '';
+        name = d.name || '';
+        isActive = d.active === 'true';
+    }
     document.getElementById('editSubId').value = id;
     document.getElementById('editSubEmail').value = email;
     document.getElementById('editSubName').value = name;
@@ -613,7 +634,15 @@ function openEditSubscriberModal(id, email, name, isActive) {
         });
     }
 
-    function openTemplateEditor(id, name, subject, bodyHtml) {
+    function openTemplateEditor(idOrBtn, name, subject, bodyHtml) {
+        let id = idOrBtn;
+        if (idOrBtn && idOrBtn.dataset) {
+            const d = idOrBtn.dataset;
+            id = d.id || '';
+            name = d.name || '';
+            subject = d.subject || '';
+            bodyHtml = d.body || '';
+        }
         document.getElementById('modalTemplateName').textContent = 'Edit: ' + name;
         document.getElementById('modalSubjectInput').value = subject;
         document.getElementById('modalBodyHtmlInput').value = bodyHtml;

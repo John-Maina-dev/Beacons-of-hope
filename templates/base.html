@@ -71,6 +71,15 @@
                     document.documentElement.classList.remove('dark');
                 }
             } catch (e) {}
+            var primaryColor = "{{ site_settings.primary_color|default:'#d97706'|escapejs }}";
+            var secondaryColor = "{{ site_settings.secondary_color|default:'#059669'|escapejs }}";
+            if (primaryColor) document.documentElement.style.setProperty('--primary', primaryColor);
+            if (secondaryColor) document.documentElement.style.setProperty('--secondary', secondaryColor);
+            document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('.bohn-logo-img[data-max-height]').forEach(function(img) {
+                    if (img.dataset.maxHeight) img.style.maxHeight = img.dataset.maxHeight;
+                });
+            });
         })();
     </script>
 
@@ -83,9 +92,10 @@
     {% endif %}
     <style>
         :root {
-            --primary: {{ site_settings.primary_color|default:"#d97706" }};
-            --secondary: {{ site_settings.secondary_color|default:"#059669" }};
+            --primary: #d97706;
+            --secondary: #059669;
         }
+        .bohn-logo-img { max-height: 44px; }
         html.dark .bohn-logo-theme-light { display: none !important; }
         html.dark .bohn-logo-theme-dark { display: block !important; }
         [x-cloak] { display: none !important; }

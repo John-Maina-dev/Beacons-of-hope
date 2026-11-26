@@ -79,6 +79,7 @@
     <script defer src="https://unpkg.com/lucide@latest"></script>
 
     <style>
+        .bohn-logo-img { max-height: 44px; }
         html.dark .bohn-logo-theme-light { display: none !important; }
         html.dark .bohn-logo-theme-dark { display: block !important; }
         body.sidebar-collapsed #admin-sidebar { width: 76px !important; }
@@ -119,6 +120,9 @@
     <!-- Global Scripts -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.bohn-logo-img[data-max-height]').forEach(function (img) {
+                if (img.dataset.maxHeight) img.style.maxHeight = img.dataset.maxHeight;
+            });
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }

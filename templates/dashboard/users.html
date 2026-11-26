@@ -339,7 +339,18 @@
                                     {% endif %}
                                     {% if can_edit_people %}
                                         <button type="button"
-                                                onclick="openEditUserModal('{{ u.id }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.first_name|escapejs }}', '{{ u.last_name|escapejs }}', '{{ u.profile.phone|escapejs }}', '{{ u.profile.role }}', '{{ u.profile.status }}', '{{ u.profile.user_type|default:'supporter' }}', {{ u.profile.is_volunteer|yesno:'true,false' }}, {{ u.profile.is_mentor|yesno:'true,false' }})"
+                                                data-id="{{ u.id }}"
+                                                data-username="{{ u.username }}"
+                                                data-email="{{ u.email }}"
+                                                data-first-name="{{ u.first_name }}"
+                                                data-last-name="{{ u.last_name }}"
+                                                data-phone="{{ u.profile.phone }}"
+                                                data-role="{{ u.profile.role }}"
+                                                data-status="{{ u.profile.status }}"
+                                                data-user-type="{{ u.profile.user_type|default:'supporter' }}"
+                                                data-is-volunteer="{{ u.profile.is_volunteer|yesno:'true,false' }}"
+                                                data-is-mentor="{{ u.profile.is_mentor|yesno:'true,false' }}"
+                                                onclick="openEditUserModal(this)"
                                                 class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
                                             Quick Edit
                                         </button>
@@ -541,7 +552,22 @@
     </div>
 </div>
 <script>
-function openEditUserModal(id, username, email, first, last, phone, role, status, userType, isVol, isMnt) {
+function openEditUserModal(idOrBtn, username, email, first, last, phone, role, status, userType, isVol, isMnt) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        username = d.username || '';
+        email = d.email || '';
+        first = d.firstName || '';
+        last = d.lastName || '';
+        phone = d.phone || '';
+        role = d.role || '';
+        status = d.status || '';
+        userType = d.userType || 'supporter';
+        isVol = d.isVolunteer === 'true';
+        isMnt = d.isMentor === 'true';
+    }
     var form = document.getElementById('editUserForm');
     form.action = '/dashboard/users/' + id + '/edit/';
     document.getElementById('editUserUsername').value = username;

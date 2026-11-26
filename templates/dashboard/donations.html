@@ -225,7 +225,16 @@
                                         <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
                                     </button>
                                     {% if is_super_admin or can_edit_donations %}
-                                        <button type="button" onclick="openEditDonationModal('{{ d.id }}', '{{ d.donor_name|escapejs }}', '{{ d.donor_email|escapejs }}', '{{ d.donor_country|escapejs }}', '{{ d.dedicated_program_id|default:'' }}', '{{ d.reconciliation_reason|escapejs }}')" title="Edit Donor Info / Program / Notes" class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 hover:bg-brand-100">
+                                        <button type="button"
+                                                data-id="{{ d.id }}"
+                                                data-donor-name="{{ d.donor_name }}"
+                                                data-donor-email="{{ d.donor_email }}"
+                                                data-donor-country="{{ d.donor_country }}"
+                                                data-program-id="{{ d.dedicated_program_id|default:'' }}"
+                                                data-notes="{{ d.reconciliation_reason }}"
+                                                onclick="openEditDonationModal(this)"
+                                                title="Edit Donor Info / Program / Notes"
+                                                class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 hover:bg-brand-100">
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         </button>
                                     {% endif %}
@@ -285,7 +294,8 @@
                         <span>Delete Selected (<span id="selectedErrorsCountBadge">0</span>)</span>
                     </button>
                     <button type="button"
-                            onclick="openDeletePaymentErrorsModal('clear_all', null, '', {{ total_payment_errors_count|default:0 }})"
+                            data-total-count="{{ total_payment_errors_count|default:0 }}"
+                            onclick="openDeletePaymentErrorsModal('clear_all', null, '', Number(this.dataset.totalCount || 0))"
                             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-colors">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         <span>Clear All Errors</span>
@@ -681,7 +691,17 @@
 </div>
 
 <script>
-function openEditDonationModal(id, name, email, country, prog, notes) {
+function openEditDonationModal(idOrBtn, name, email, country, prog, notes) {
+    var id = idOrBtn;
+    if (idOrBtn && idOrBtn.dataset) {
+        var d = idOrBtn.dataset;
+        id = d.id || '';
+        name = d.donorName || '';
+        email = d.donorEmail || '';
+        country = d.donorCountry || '';
+        prog = d.programId || '';
+        notes = d.notes || '';
+    }
     document.getElementById('ed_donor_name').value = name;
     document.getElementById('ed_donor_email').value = email;
     document.getElementById('ed_donor_country').value = country;

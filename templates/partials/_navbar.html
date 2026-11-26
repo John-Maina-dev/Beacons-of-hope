@@ -254,8 +254,9 @@
             });
         }
     })();
-
-    {% if user.is_authenticated %}
+</script>
+{% if user.is_authenticated %}
+<script>
     (function() {
         function pollNotificationCount() {
             fetch("{% url 'notifications:unread_count_ajax' %}")
@@ -275,5 +276,5 @@
         }
         setInterval(pollNotificationCount, 30000);
     })();
-    {% endif %}
 </script>
+{% endif %}
