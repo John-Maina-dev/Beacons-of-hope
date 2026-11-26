@@ -371,7 +371,7 @@
     });
 
     // AJAX Drag & Drop Parallel Upload Pipeline (3x concurrent, browser 2400px optimization, Cancel & Retry)
-    const KEEP_ORIGINALS = {% if site_settings.keep_original_gallery_photos %}true{% else %}false{% endif %};
+    const KEEP_ORIGINALS = "{% if site_settings.keep_original_gallery_photos %}true{% else %}false{% endif %}" === "true";
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     const queueContainer = document.getElementById('uploadQueueContainer');

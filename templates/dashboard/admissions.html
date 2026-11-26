@@ -180,7 +180,22 @@
                                     </a>
                                     {% if can_edit_people %}
                                     <button type="button"
-                                            onclick="openEditTraineeModal('{{ app.id }}', '{{ app.full_name|escapejs }}', '{{ app.email|escapejs }}', '{{ app.phone_whatsapp|escapejs }}', '{{ app.age }}', '{{ app.gender }}', '{{ app.sub_county_ward|escapejs }}', '{{ app.guardian_name_contact|escapejs }}', '{{ app.program_id }}', '{{ app.cohort_id|default:'' }}', '{{ app.status }}', '{{ app.education_background|escapejs }}', '{{ app.motivation_statement|escapejs }}', '{{ app.admin_feedback|escapejs }}')"
+                                            onclick="openEditTraineeModal(this)"
+                                            data-id="{{ app.id }}"
+                                            data-edit-url="{% url 'dashboard:admissions_edit' app.id %}"
+                                            data-full-name="{{ app.full_name }}"
+                                            data-email="{{ app.email }}"
+                                            data-phone="{{ app.phone_whatsapp }}"
+                                            data-age="{{ app.age }}"
+                                            data-gender="{{ app.gender }}"
+                                            data-ward="{{ app.sub_county_ward }}"
+                                            data-guardian="{{ app.guardian_name_contact }}"
+                                            data-program-id="{{ app.program_id }}"
+                                            data-cohort-id="{{ app.cohort_id|default:'' }}"
+                                            data-status="{{ app.status }}"
+                                            data-edu="{{ app.education_background }}"
+                                            data-motivation="{{ app.motivation_statement }}"
+                                            data-feedback="{{ app.admin_feedback }}"
                                             class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-[11px]">
                                         Edit
                                     </button>
@@ -279,7 +294,18 @@
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200/60 dark:border-slate-700/60">
                     {% if can_edit_people %}
                     <button type="button"
-                            onclick="openEditCohortModal('{{ c.id }}', '{{ c.program_id }}', '{{ c.name|escapejs }}', '{{ c.status }}', '{{ c.start_date|date:'Y-m-d' }}', '{{ c.end_date|date:'Y-m-d' }}', '{{ c.application_opens_date|date:'Y-m-d'|default:'' }}', '{{ c.application_deadline|date:'Y-m-d'|default:'' }}', '{{ c.capacity }}', {{ c.is_active|yesno:'true,false' }})"
+                            onclick="openEditCohortModal(this)"
+                            data-id="{{ c.id }}"
+                            data-edit-url="{% url 'dashboard:cohort_edit' c.id %}"
+                            data-program-id="{{ c.program_id }}"
+                            data-name="{{ c.name }}"
+                            data-status="{{ c.status }}"
+                            data-start="{{ c.start_date|date:'Y-m-d' }}"
+                            data-end="{{ c.end_date|date:'Y-m-d' }}"
+                            data-opens="{{ c.application_opens_date|date:'Y-m-d'|default:'' }}"
+                            data-closes="{{ c.application_deadline|date:'Y-m-d'|default:'' }}"
+                            data-capacity="{{ c.capacity }}"
+                            data-active="{{ c.is_active|yesno:'true,false' }}"
                             class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-[11px]">
                         Edit Cohort
                     </button>
@@ -394,19 +420,36 @@ function deleteSingleTrainee(id, name) {
         f.submit();
     }
 }
-function openEditTraineeModal(id, name, email, phone, age, gender, ward, guardian, prog, cohort, status, edu, mot, feed) {
-    document.getElementById('editTraineeForm').action = '/dashboard/admissions/' + id + '/edit/';
-    document.getElementById('etFullName').value = name;
-    document.getElementById('etEmail').value = email;
-    document.getElementById('etPhone').value = phone;
-    document.getElementById('etAge').value = age;
-    document.getElementById('etWard').value = ward;
-    document.getElementById('etGuardian').value = guardian;
-    document.getElementById('etProgram').value = prog;
-    document.getElementById('etStatus').value = status;
-    document.getElementById('etEdu').value = edu;
-    document.getElementById('etMot').value = mot;
-    document.getElementById('etFeed').value = feed;
+function openEditTraineeModal(btnOrId, name, email, phone, age, gender, ward, guardian, prog, cohort, status, edu, mot, feed) {
+    var form = document.getElementById('editTraineeForm');
+    if (btnOrId && btnOrId.dataset) {
+        var d = btnOrId.dataset;
+        form.action = d.editUrl || ('/dashboard/admissions/' + d.id + '/edit/');
+        document.getElementById('etFullName').value = d.fullName || '';
+        document.getElementById('etEmail').value = d.email || '';
+        document.getElementById('etPhone').value = d.phone || '';
+        document.getElementById('etAge').value = d.age || '';
+        document.getElementById('etWard').value = d.ward || '';
+        document.getElementById('etGuardian').value = d.guardian || '';
+        document.getElementById('etProgram').value = d.programId || '';
+        document.getElementById('etStatus').value = d.status || 'pending';
+        document.getElementById('etEdu').value = d.edu || '';
+        document.getElementById('etMot').value = d.motivation || '';
+        document.getElementById('etFeed').value = d.feedback || '';
+    } else {
+        form.action = '/dashboard/admissions/' + btnOrId + '/edit/';
+        document.getElementById('etFullName').value = name || '';
+        document.getElementById('etEmail').value = email || '';
+        document.getElementById('etPhone').value = phone || '';
+        document.getElementById('etAge').value = age || '';
+        document.getElementById('etWard').value = ward || '';
+        document.getElementById('etGuardian').value = guardian || '';
+        document.getElementById('etProgram').value = prog || '';
+        document.getElementById('etStatus').value = status || 'pending';
+        document.getElementById('etEdu').value = edu || '';
+        document.getElementById('etMot').value = mot || '';
+        document.getElementById('etFeed').value = feed || '';
+    }
     document.getElementById('editTraineeModal').classList.remove('hidden');
 }
 </script>
@@ -592,18 +635,32 @@ function openEditTraineeModal(id, name, email, phone, age, gender, ward, guardia
     </div>
 </div>
 <script>
-function openEditCohortModal(id, progId, name, status, start, end, opens, closes, cap, isActive) {
+function openEditCohortModal(btnOrId, progId, name, status, start, end, opens, closes, cap, isActive) {
     var form = document.getElementById('editCohortForm');
-    form.action = '/dashboard/cohorts/' + id + '/edit/';
-    document.getElementById('ecProgram').value = progId;
-    document.getElementById('ecName').value = name;
-    document.getElementById('ecStatus').value = status;
-    document.getElementById('ecStart').value = start;
-    document.getElementById('ecEnd').value = end;
-    document.getElementById('ecOpens').value = opens || '';
-    document.getElementById('ecCloses').value = closes || '';
-    document.getElementById('ecCapacity').value = cap;
-    document.getElementById('ecActive').checked = !!isActive;
+    if (btnOrId && btnOrId.dataset) {
+        var d = btnOrId.dataset;
+        form.action = d.editUrl || ('/dashboard/admissions/cohorts/' + d.id + '/edit/');
+        document.getElementById('ecProgram').value = d.programId || '';
+        document.getElementById('ecName').value = d.name || '';
+        document.getElementById('ecStatus').value = d.status || 'open';
+        document.getElementById('ecStart').value = d.start || '';
+        document.getElementById('ecEnd').value = d.end || '';
+        document.getElementById('ecOpens').value = d.opens || '';
+        document.getElementById('ecCloses').value = d.closes || '';
+        document.getElementById('ecCapacity').value = d.capacity || '';
+        document.getElementById('ecActive').checked = d.active === 'true';
+    } else {
+        form.action = '/dashboard/admissions/cohorts/' + btnOrId + '/edit/';
+        document.getElementById('ecProgram').value = progId;
+        document.getElementById('ecName').value = name;
+        document.getElementById('ecStatus').value = status;
+        document.getElementById('ecStart').value = start;
+        document.getElementById('ecEnd').value = end;
+        document.getElementById('ecOpens').value = opens || '';
+        document.getElementById('ecCloses').value = closes || '';
+        document.getElementById('ecCapacity').value = cap;
+        document.getElementById('ecActive').checked = !!isActive;
+    }
     document.getElementById('editCohortModal').classList.remove('hidden');
 }
 </script>
