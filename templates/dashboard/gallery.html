@@ -61,6 +61,9 @@
                             <span>{{ album.date|date:"F Y" }}</span>
                             <span>{{ album.location }}</span>
                         </div>
+                        {% if album.category %}
+                            <span class="inline-block mb-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300">{{ album.category }}</span>
+                        {% endif %}
                         <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
                             {{ album.title }}
                         </h3>
@@ -123,6 +126,11 @@
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Location</label>
                         <input type="text" name="location" value="Kisii, Kenya" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white">
                     </div>
+                </div>
+
+                <div>
+                    <label for="albumAddCategory" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Album Category</label>
+                    {% include 'partials/_typed_combobox_widget.html' with field_name='category' input_id='albumAddCategory' datalist_id='dl_albumAddCategory' value='Community Chronicles' input_class='w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white' placeholder='Pick or type album category...' maxlength='100' required=True suggestions=gallery_category_suggestions scope='gallery_category' %}
                 </div>
 
                 <div>

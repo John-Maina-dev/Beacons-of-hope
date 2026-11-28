@@ -157,6 +157,17 @@ class VolunteerListView(ListView):
     template_name = 'volunteers/volunteer_list.html'
     context_object_name = 'opportunities'
 
+    def get(self, request, *args, **kwargs):
+        from core.taxonomy import resolve_redirect_slug_for_scope
+        category = (request.GET.get('category') or '').strip()
+        if category and category.lower() != 'all':
+            new_slug = resolve_redirect_slug_for_scope(TypedOption.SCOPE_OPPORTUNITY_CATEGORY, category)
+            if new_slug and new_slug != category:
+                params = request.GET.copy()
+                params['category'] = new_slug
+                return redirect(f'{request.path}?{params.urlencode()}')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = VolunteerOpportunity.objects.filter(is_active=True).order_by('order', 'title')
         category = (self.request.GET.get('category') or '').strip()

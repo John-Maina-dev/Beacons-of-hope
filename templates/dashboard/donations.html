@@ -665,8 +665,8 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type</label>
-                        <input type="text" name="doc_type" id="edoc_type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white">
+                        <label for="edoc_type" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                        {% include 'partials/_typed_combobox_widget.html' with field_name='doc_type' input_id='edoc_type' datalist_id='dl_edoc_type' value='' input_class='w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white' placeholder='Pick or type document category...' maxlength='100' required=True suggestions=doc_category_suggestions scope='document_category' %}
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fiscal Year</label>

@@ -89,6 +89,20 @@ class PartnershipProposalForm(forms.ModelForm):
 
 
 class PartnerOrganizationForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tier'].required = True
+        self.fields['tier'].max_length = 100
+
+    def clean_tier(self):
+        return normalize_typed_value(
+            TypedOption.SCOPE_PARTNER_TIER,
+            self.cleaned_data.get('tier'),
+            field_label='Partner Organization Tier / Type',
+            max_length=100,
+            required=True,
+        )
+
     class Meta:
         model = PartnerOrganization
         fields = ['name', 'tier', 'website_url', 'description', 'logo', 'order', 'is_active']
@@ -97,9 +111,14 @@ class PartnerOrganizationForm(forms.ModelForm):
                 'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
                 'placeholder': 'e.g. Safaricom Foundation, Equity Group, Kisii County Govt',
             }),
-            'tier': forms.Select(attrs={
-                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
-            }),
+            'tier': TypedComboboxWidget(
+                scope=TypedOption.SCOPE_PARTNER_TIER,
+                placeholder='Pick a partner tier or type a new one...',
+                attrs={
+                    'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
+                    'maxlength': '100',
+                },
+            ),
             'website_url': forms.URLInput(attrs={
                 'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
                 'placeholder': 'https://...',

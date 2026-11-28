@@ -39,6 +39,17 @@ class ProgramListView(ListView):
     template_name = 'programs/program_list.html'
     context_object_name = 'programs'
 
+    def get(self, request, *args, **kwargs):
+        from core.taxonomy import resolve_redirect_slug_for_scope
+        track = (request.GET.get('track') or '').strip()
+        if track and track.lower() != 'all':
+            new_slug = resolve_redirect_slug_for_scope(TypedOption.SCOPE_PROGRAM_TRACK, track)
+            if new_slug and new_slug != track:
+                params = request.GET.copy()
+                params['track'] = new_slug
+                return redirect(f'{request.path}?{params.urlencode()}')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = Program.objects.filter(is_active=True).order_by('order', 'title')
         track = (self.request.GET.get('track') or '').strip()

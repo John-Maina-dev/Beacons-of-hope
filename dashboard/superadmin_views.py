@@ -834,8 +834,19 @@ def transparency_doc_edit_view(request, doc_id):
     if request.method == 'POST':
         old_title = doc.title
         doc.title = request.POST.get('title', doc.title).strip()
-        if request.POST.get('doc_type') in dict(TransparencyDocument.DOC_TYPE_CHOICES):
-            doc.doc_type = request.POST.get('doc_type')
+        raw_doc_type = request.POST.get('doc_type')
+        if raw_doc_type is not None and raw_doc_type.strip():
+            try:
+                doc.doc_type = normalize_typed_value(
+                    TypedOption.SCOPE_DOCUMENT_CATEGORY,
+                    raw_doc_type,
+                    field_label='Transparency Document Category',
+                    max_length=100,
+                    required=True,
+                )
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0])
+                return redirect('dashboard:donations')
         try:
             doc.fiscal_year = int(request.POST.get('fiscal_year', doc.fiscal_year))
         except ValueError:
@@ -873,9 +884,8 @@ def trash_center_view(request):
     Supports Restore and Super-Admin-only Permanent Delete (requiring typing 'DELETE').
     """
     from core.taxonomy import (
-        SCOPE_STORY_CATEGORY,
-        _sync_story_category_row,
         invalidate_scope_suggestions_cache,
+        restore_typed_option,
     )
 
     deleted_volunteers = VolunteerApplication.objects.filter(is_deleted=True).order_by('-deleted_at')
@@ -887,7 +897,7 @@ def trash_center_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
         item_type = request.POST.get('item_type') or request.POST.get('record_type')
-        item_id = request.POST.get('item_id') or request.POST.get('record_id')
+        item_id = (request.POST.get('item_id') or request.POST.get('record_id') or '').strip()
 
         model_map = {
             'volunteer': VolunteerApplication,
@@ -898,17 +908,26 @@ def trash_center_view(request):
             'typed_option': TypedOption,
         }
         model_cls = model_map.get(item_type)
-        if not model_cls or not item_id:
+        if not model_cls or not item_id.isdigit():
             messages.error(request, 'Invalid trash item specified.')
             return redirect('dashboard:trash')
 
-        obj = get_object_or_404(model_cls, pk=item_id, is_deleted=True)
+        obj = model_cls.objects.filter(pk=int(item_id), is_deleted=True).first()
+        if not obj:
+            messages.warning(request, 'That trash item was already restored or permanently deleted.')
+            return redirect('dashboard:trash')
         label = str(obj)
 
         if action == 'restore':
             if item_type == 'typed_option':
                 if not user_can_manage_categories(request.user):
                     raise PermissionDenied('You do not have permission to restore deleted categories & types.')
+                try:
+                    restore_typed_option(obj, actor=request.user, request=request)
+                    messages.success(request, f'Restored "{label}" back to active records.')
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                return redirect('dashboard:trash')
             elif item_type == 'donation':
                 _require_edit(request.user, 'donations')
             elif item_type in ('proposal', 'partnership_proposal'):
@@ -917,10 +936,6 @@ def trash_center_view(request):
                 _require_edit(request.user, 'people')
 
             obj.restore()
-            if isinstance(obj, TypedOption):
-                if obj.scope == SCOPE_STORY_CATEGORY:
-                    _sync_story_category_row(obj.name)
-                invalidate_scope_suggestions_cache(obj.scope)
 
             AuditLog.log(
                 'TRASH_ITEM_RESTORED',
@@ -1417,7 +1432,19 @@ def content_item_manage_view(request):
         if op == 'edit':
             _require_edit(request.user, 'content')
             news.title = request.POST.get('title', news.title).strip()
-            news.category = request.POST.get('category', news.category)
+            raw_news_cat = request.POST.get('category')
+            if raw_news_cat is not None and raw_news_cat.strip():
+                try:
+                    news.category = normalize_typed_value(
+                        TypedOption.SCOPE_NEWS_CATEGORY,
+                        raw_news_cat,
+                        field_label='News & Event Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:content')
             news.summary = request.POST.get('summary', news.summary).strip()
             news.content = sanitize_rich_text(request.POST.get('content', news.content))
             news.status = request.POST.get('status', news.status)
@@ -1439,7 +1466,19 @@ def content_item_manage_view(request):
             _require_edit(request.user, 'content')
             faq.question = request.POST.get('question', faq.question).strip()
             faq.answer = sanitize_rich_text(request.POST.get('answer', faq.answer))
-            faq.category = request.POST.get('category', faq.category).strip()
+            raw_faq_cat = request.POST.get('category')
+            if raw_faq_cat is not None and raw_faq_cat.strip():
+                try:
+                    faq.category = normalize_typed_value(
+                        TypedOption.SCOPE_FAQ_CATEGORY,
+                        raw_faq_cat,
+                        field_label='FAQ Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:content')
             faq.save()
             AuditLog.log('FAQ_UPDATED', actor=request.user, target_model='FAQ', target_id=faq.pk, details=f'Updated FAQ "{faq.question}"', request=request)
             messages.success(request, 'FAQ updated.')
@@ -1749,10 +1788,25 @@ def gallery_item_manage_view(request):
             new_loc = request.POST.get('location', album.location).strip()
             new_desc = request.POST.get('description', album.description).strip()
             new_vis = request.POST.get('visibility', album.visibility)
+            raw_album_cat = request.POST.get('category')
+            new_cat = album.category
+            if raw_album_cat is not None and raw_album_cat.strip():
+                try:
+                    new_cat = normalize_typed_value(
+                        TypedOption.SCOPE_GALLERY_CATEGORY,
+                        raw_album_cat,
+                        field_label='Gallery Album Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:album_manage', album_id=album.pk)
             new_cover = request.FILES.get('cover_image')
             changed = []
             for fname, new_val in (
                 ('title', new_title),
+                ('category', new_cat),
                 ('location', new_loc),
                 ('description', new_desc),
                 ('visibility', new_vis),
@@ -2031,8 +2085,19 @@ def partner_org_edit_view(request, partner_id):
     if request.method == 'POST':
         old_name = org.name
         org.name = request.POST.get('name', org.name).strip()
-        if request.POST.get('tier') in dict(PartnerOrganization.TIER_CHOICES):
-            org.tier = request.POST.get('tier')
+        raw_tier = request.POST.get('tier')
+        if raw_tier is not None and raw_tier.strip():
+            try:
+                org.tier = normalize_typed_value(
+                    TypedOption.SCOPE_PARTNER_TIER,
+                    raw_tier,
+                    field_label='Partner Organization Tier / Type',
+                    max_length=100,
+                    required=True,
+                )
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0])
+                return redirect('dashboard:partnerships')
         web_val = request.POST.get('website_url') if 'website_url' in request.POST else request.POST.get('website')
         if web_val is not None:
             org.website_url = web_val.strip()

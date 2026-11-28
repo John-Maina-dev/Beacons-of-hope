@@ -39,6 +39,16 @@ class StorySubmissionForm(forms.ModelForm):
                 field.widget.attrs['class'] = INPUT_CLASSES
         self.fields['category'].empty_label = 'Choose a category (optional)'
         self.fields['category'].required = False
+        from django.db.models import Case, When
+        from core.models import Category
+        from core.taxonomy import get_active_story_categories_ordered
+        ordered_cats = get_active_story_categories_ordered(only_with_published_stories=False)
+        if ordered_cats:
+            order_ids = [c.pk for c in ordered_cats]
+            preserved = Case(*[When(pk=pk, then=pos) for pos, pk in enumerate(order_ids)])
+            self.fields['category'].queryset = Category.objects.filter(pk__in=order_ids).order_by(preserved)
+        else:
+            self.fields['category'].queryset = Category.objects.none()
 
     def clean_website(self):
         if self.cleaned_data.get('website'):

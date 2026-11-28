@@ -1013,7 +1013,14 @@ def site_settings_view(request):
 @admin_required
 def content_view(request):
     """Manage Static Pages (About, Programs, Terms, Privacy), News/Events, Stories, and FAQs."""
+    from django.core.exceptions import ValidationError
+    from core.models import TypedOption
     from core.sanitizer import sanitize_rich_text
+    from core.taxonomy import (
+        get_active_story_categories_ordered,
+        get_suggestions_for_scope,
+        normalize_typed_value,
+    )
     from programs.models import Program
 
     pages = ContentPage.objects.all()
@@ -1021,7 +1028,7 @@ def content_view(request):
     stories = Story.objects.select_related('category', 'program').order_by('-published_date')
     submissions = StorySubmission.objects.filter(status=StorySubmission.STATUS_PENDING)
     faqs = FAQ.objects.order_by('order')
-    categories = Category.objects.order_by('name')
+    categories = get_active_story_categories_ordered(only_with_published_stories=False)
     programs = Program.objects.order_by('title')
 
     if request.method == 'POST':
@@ -1041,12 +1048,24 @@ def content_view(request):
         # Create News/Event
         elif action == 'create_news':
             title = request.POST.get('title', '').strip()
-            category = request.POST.get('category', 'news')
+            raw_category = request.POST.get('category', 'News Chronicle')
             summary = request.POST.get('summary', '').strip()
             content = sanitize_rich_text(request.POST.get('content', ''))
             status = request.POST.get('status', 'published')
             cover_image = request.FILES.get('cover_image')
             if title and content:
+                try:
+                    category = normalize_typed_value(
+                        TypedOption.SCOPE_NEWS_CATEGORY,
+                        raw_category or 'News Chronicle',
+                        field_label='News & Event Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:content')
+
                 slug_base = slugify(title)[:60]
                 slug = slug_base
                 counter = 2
@@ -1070,8 +1089,19 @@ def content_view(request):
         elif action == 'add_faq':
             q = request.POST.get('question', '').strip()
             a = sanitize_rich_text(request.POST.get('answer', ''))
-            cat = request.POST.get('category', 'General').strip()
+            raw_cat = request.POST.get('category', 'General')
             if q and a:
+                try:
+                    cat = normalize_typed_value(
+                        TypedOption.SCOPE_FAQ_CATEGORY,
+                        raw_cat or 'General',
+                        field_label='FAQ Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:content')
                 FAQ.objects.create(question=q, answer=a, category=cat, order=faqs.count() + 1)
                 messages.success(request, "New FAQ added.")
 
@@ -1085,6 +1115,8 @@ def content_view(request):
         'submissions': submissions,
         'faqs': faqs,
         'categories': categories,
+        'news_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_NEWS_CATEGORY),
+        'faq_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_FAQ_CATEGORY),
         'programs': programs,
     }
     return render(request, 'dashboard/content.html', context)
@@ -1096,7 +1128,10 @@ def content_view(request):
 @admin_required
 def gallery_view(request):
     """Gallery Overview: Albums index and quick media uploader."""
+    from django.core.exceptions import ValidationError
     from django.db.models import Prefetch
+    from core.models import TypedOption
+    from core.taxonomy import get_suggestions_for_scope, normalize_typed_value
     from gallery.tasks import enqueue_model_image_variants
 
     albums = (
@@ -1117,11 +1152,24 @@ def gallery_view(request):
             title = request.POST.get('title', '').strip()
             date = request.POST.get('date') or timezone.now().date()
             location = request.POST.get('location', 'Kisii, Kenya').strip()
+            raw_category = request.POST.get('category', 'Community Chronicles')
             description = request.POST.get('description', '').strip()
             visibility = request.POST.get('visibility', Album.VISIBILITY_PUBLIC)
             cover = request.FILES.get('cover_image')
 
             if title:
+                try:
+                    category = normalize_typed_value(
+                        TypedOption.SCOPE_GALLERY_CATEGORY,
+                        raw_category or 'Community Chronicles',
+                        field_label='Gallery Album Category',
+                        max_length=100,
+                        required=True,
+                    )
+                except ValidationError as exc:
+                    messages.error(request, exc.messages[0])
+                    return redirect('dashboard:gallery')
+
                 slug_base = slugify(title)[:60]
                 slug = slug_base
                 counter = 2
@@ -1132,6 +1180,7 @@ def gallery_view(request):
                 album = Album.objects.create(
                     title=title,
                     slug=slug,
+                    category=category,
                     date=date,
                     location=location,
                     description=description,
@@ -1141,13 +1190,14 @@ def gallery_view(request):
                 )
                 if album.cover_image:
                     enqueue_model_image_variants('gallery', 'Album', album.pk)
-                AuditLog.log("ALBUM_CREATED", actor=request.user, details=f"Created album: {title}", request=request)
+                AuditLog.log("ALBUM_CREATED", actor=request.user, details=f"Created album: {title} ({category})", request=request)
                 messages.success(request, f"Album '{title}' created successfully.")
                 return redirect('dashboard:album_manage', album_id=album.id)
 
     context = {
         'page_title': 'High-Definition Gallery & Sessions Management',
         'albums': albums,
+        'gallery_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_GALLERY_CATEGORY),
         'total_media_count': MediaItem.objects.count(),
     }
     return render(request, 'dashboard/gallery.html', context)
@@ -1205,6 +1255,8 @@ def album_manage_view(request, album_id):
         album.items.filter(processing_status=MediaItem.PROC_FAILED).only('id', 'caption', 'processing_error')[:20]
     )
 
+    from core.models import TypedOption
+    from core.taxonomy import get_suggestions_for_scope
     context = {
         'page_title': f'Manage Media: {album.title}',
         'album': album,
@@ -1214,6 +1266,7 @@ def album_manage_view(request, album_id):
         'media_total_count': paginator.count,
         'failed_media_items': failed_media_items,
         'all_albums': all_albums,
+        'gallery_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_GALLERY_CATEGORY),
     }
     return render(request, 'dashboard/album_manage.html', context)
 
@@ -2303,11 +2356,10 @@ def categories_manage_view(request):
     from accounts.models import is_superuser_or_superadmin, user_can_manage_categories
     from core.models import TypedOption
     from core.taxonomy import (
-        SCOPE_MODEL_REFS,
+        create_typed_option,
         delete_typed_option,
-        get_option_usage_breakdown,
+        get_bulk_usage_breakdowns,
         merge_typed_options,
-        normalize_typed_value,
         reassign_and_delete_typed_option,
         rename_typed_option,
         reorder_typed_option,
@@ -2320,37 +2372,35 @@ def categories_manage_view(request):
 
     in_use_option_id = request.GET.get('in_use', '').strip()
 
+    def _parse_opt_id(raw_val: str):
+        val = (raw_val or '').strip()
+        if not val.isdigit():
+            return None
+        return int(val)
+
     if request.method == 'POST':
         action = (request.POST.get('action') or '').strip()
 
         if action == 'create':
             scope = (request.POST.get('scope') or '').strip()
             raw_name = request.POST.get('name', '')
-            if scope not in dict(TypedOption.SCOPE_CHOICES):
-                messages.error(request, 'Please select a valid category group.')
-                return redirect('dashboard:categories_manage')
             try:
-                canonical = normalize_typed_value(scope, raw_name, field_label='Category Name', create=True)
-                opt = TypedOption.objects.filter(scope=scope, name__iexact=canonical).first()
-                if opt and opt.is_deleted:
-                    opt.restore()
-                AuditLog.log(
-                    'CATEGORY_CREATED',
-                    actor=request.user,
-                    target_model='TypedOption',
-                    target_id=opt.pk if opt else '',
-                    details=f'Added {dict(TypedOption.SCOPE_CHOICES)[scope]}: "{canonical}"',
-                    request=request,
-                )
-                messages.success(request, f'Saved category "{canonical}" under {dict(TypedOption.SCOPE_CHOICES)[scope]}.')
+                _, msg = create_typed_option(scope, raw_name, actor=request.user, request=request)
+                messages.success(request, msg)
             except ValidationError as exc:
                 messages.error(request, exc.messages[0])
             return redirect('dashboard:categories_manage')
 
         elif action == 'rename':
-            opt_id = request.POST.get('option_id', '').strip()
+            opt_id = _parse_opt_id(request.POST.get('option_id', ''))
+            if opt_id is None:
+                messages.error(request, 'Invalid category specified for rename.')
+                return redirect('dashboard:categories_manage')
+            opt = TypedOption.objects.filter(pk=opt_id, is_deleted=False).first()
+            if not opt:
+                messages.warning(request, 'That category was already deleted or merged by another administrator.')
+                return redirect('dashboard:categories_manage')
             new_name = request.POST.get('new_name', '')
-            opt = get_object_or_404(TypedOption, pk=opt_id, is_deleted=False)
             try:
                 _, msg = rename_typed_option(opt, new_name, actor=request.user, request=request)
                 messages.success(request, msg)
@@ -2359,60 +2409,99 @@ def categories_manage_view(request):
             return redirect('dashboard:categories_manage')
 
         elif action == 'merge':
-            src_id = request.POST.get('source_id', '').strip()
-            tgt_id = request.POST.get('target_id', '').strip()
-            src = get_object_or_404(TypedOption, pk=src_id, is_deleted=False)
-            tgt = get_object_or_404(TypedOption, pk=tgt_id, is_deleted=False)
+            src_id = _parse_opt_id(request.POST.get('source_id', ''))
+            tgt_id = _parse_opt_id(request.POST.get('target_id', ''))
+            if src_id is None or tgt_id is None:
+                messages.error(request, 'Please choose valid source and target categories to merge.')
+                return redirect('dashboard:categories_manage')
+            src = TypedOption.objects.filter(pk=src_id, is_deleted=False).first()
+            tgt = TypedOption.objects.filter(pk=tgt_id, is_deleted=False).first()
+            if not src or not tgt:
+                messages.warning(request, 'One of the selected categories was already merged or deleted.')
+                return redirect('dashboard:categories_manage')
             try:
+                src_name = src.name
+                tgt_name = tgt.name
                 updated_count = merge_typed_options(src, tgt, actor=request.user, request=request)
                 messages.success(
                     request,
-                    f'Merged "{src.name}" into "{tgt.name}". {updated_count} linked record(s) updated.',
+                    f'Merged "{src_name}" into "{tgt_name}". {updated_count} linked record(s) moved and "{src_name}" retired to Trash.',
                 )
             except ValueError as exc:
                 messages.error(request, str(exc))
             return redirect('dashboard:categories_manage')
 
         elif action == 'toggle':
-            opt_id = request.POST.get('option_id', '').strip()
-            opt = get_object_or_404(TypedOption, pk=opt_id, is_deleted=False)
-            is_now_active = toggle_typed_option_active(opt, actor=request.user, request=request)
-            state_label = 'enabled' if is_now_active else 'disabled'
-            messages.success(request, f'Category "{opt.name}" {state_label}.')
+            opt_id = _parse_opt_id(request.POST.get('option_id', ''))
+            if opt_id is None:
+                messages.error(request, 'Invalid category specified.')
+                return redirect('dashboard:categories_manage')
+            opt = TypedOption.objects.filter(pk=opt_id, is_deleted=False).first()
+            if not opt:
+                messages.warning(request, 'That category was already removed or modified.')
+                return redirect('dashboard:categories_manage')
+            try:
+                is_now_active = toggle_typed_option_active(opt, actor=request.user, request=request)
+                state_label = 'enabled' if is_now_active else 'disabled'
+                messages.success(request, f'Category "{opt.name}" {state_label}.')
+            except TypedOption.DoesNotExist:
+                messages.warning(request, 'That category was already removed or modified.')
             return redirect('dashboard:categories_manage')
 
         elif action == 'reorder':
-            opt_id = request.POST.get('option_id', '').strip()
+            opt_id = _parse_opt_id(request.POST.get('option_id', ''))
             raw_order = request.POST.get('display_order', '0').strip()
-            opt = get_object_or_404(TypedOption, pk=opt_id, is_deleted=False)
+            if opt_id is None:
+                messages.error(request, 'Invalid category specified.')
+                return redirect('dashboard:categories_manage')
+            opt = TypedOption.objects.filter(pk=opt_id, is_deleted=False).first()
+            if not opt:
+                messages.warning(request, 'That category was already removed or modified.')
+                return redirect('dashboard:categories_manage')
             try:
                 new_order = int(raw_order)
             except ValueError:
                 messages.error(request, 'Display order must be a whole number.')
                 return redirect('dashboard:categories_manage')
-            reorder_typed_option(opt, new_order, actor=request.user, request=request)
-            messages.success(request, f'Updated display order for "{opt.name}" to {max(0, new_order)}.')
+            try:
+                reorder_typed_option(opt, new_order, actor=request.user, request=request)
+                messages.success(request, f'Updated display order for "{opt.name}" to {max(0, new_order)}.')
+            except TypedOption.DoesNotExist:
+                messages.warning(request, 'That category was already removed or modified.')
             return redirect('dashboard:categories_manage')
 
         elif action == 'reassign_delete':
-            src_id = request.POST.get('option_id', '').strip()
-            tgt_id = request.POST.get('target_id', '').strip()
-            src = get_object_or_404(TypedOption, pk=src_id, is_deleted=False)
-            tgt = get_object_or_404(TypedOption, pk=tgt_id, is_deleted=False)
+            src_id = _parse_opt_id(request.POST.get('option_id', ''))
+            tgt_id = _parse_opt_id(request.POST.get('target_id', ''))
+            if src_id is None or tgt_id is None:
+                messages.error(request, 'Please select a valid replacement category.')
+                return redirect('dashboard:categories_manage')
+            src = TypedOption.objects.filter(pk=src_id, is_deleted=False).first()
+            tgt = TypedOption.objects.filter(pk=tgt_id, is_deleted=False).first()
+            if not src or not tgt:
+                messages.warning(request, 'One of the selected categories was already deleted or merged.')
+                return redirect('dashboard:categories_manage')
             try:
                 src_name = src.name
+                tgt_name = tgt.name
                 updated_count = reassign_and_delete_typed_option(src, tgt, actor=request.user, request=request)
                 messages.success(
                     request,
-                    f'Reassigned {updated_count} record(s) from "{src_name}" to "{tgt.name}" and moved "{src_name}" to Trash.',
+                    f'Reassigned {updated_count} record(s) from "{src_name}" to "{tgt_name}" and moved "{src_name}" to Trash.',
                 )
             except ValueError as exc:
                 messages.error(request, str(exc))
             return redirect('dashboard:categories_manage')
 
         elif action == 'delete':
-            opt_id = request.POST.get('option_id', '').strip()
-            opt = get_object_or_404(TypedOption, pk=opt_id, is_deleted=False)
+            opt_id = _parse_opt_id(request.POST.get('option_id', ''))
+            if opt_id is None:
+                messages.error(request, 'Invalid category specified for deletion.')
+                return redirect('dashboard:categories_manage')
+            opt = TypedOption.objects.filter(pk=opt_id, is_deleted=False).first()
+            if not opt:
+                messages.warning(request, 'That category has already been moved to Trash.')
+                return redirect('dashboard:categories_manage')
             try:
                 opt_name = opt.name
                 delete_typed_option(opt, actor=request.user, request=request)
@@ -2422,27 +2511,50 @@ def categories_manage_view(request):
                 return redirect(f"{reverse('dashboard:categories_manage')}?in_use={opt.pk}")
             return redirect('dashboard:categories_manage')
 
-    sync_all_scopes_to_typed_options()
+        else:
+            messages.error(request, 'Unknown category action requested.')
+            return redirect('dashboard:categories_manage')
+
+    # Single query to load all active/disabled TypedOptions across all 9 scopes
+    all_visible_options = list(
+        TypedOption.objects.filter(is_deleted=False).order_by('scope', 'display_order', 'name')
+    )
+    if not all_visible_options and not TypedOption.objects.exists():
+        # Fresh empty database only: seed initial defaults once
+        sync_all_scopes_to_typed_options(seed_legacy_if_empty=True)
+        all_visible_options = list(
+            TypedOption.objects.filter(is_deleted=False).order_by('scope', 'display_order', 'name')
+        )
+
+    # Fixed O(1) bulk usage count aggregation (11 GROUP BY queries total regardless of option/record volume)
+    usage_map = get_bulk_usage_breakdowns(all_visible_options)
+
+    options_by_scope = {sc: [] for sc, _ in TypedOption.SCOPE_CHOICES}
+    for opt in all_visible_options:
+        if opt.scope in options_by_scope:
+            options_by_scope[opt.scope].append(opt)
 
     grouped_sections = []
     for scope_code, scope_label in TypedOption.SCOPE_CHOICES:
-        options_qs = list(
-            TypedOption.objects.filter(scope=scope_code, is_deleted=False).order_by('display_order', 'name')
-        )
+        options_qs = options_by_scope.get(scope_code, [])
+        active_targets = [o for o in options_qs if o.is_active]
+        active_target_count = len(active_targets)
         rows = []
         for opt in options_qs:
-            usage = get_option_usage_breakdown(opt)
+            usage = usage_map.get(opt.pk, {'total': 0, 'breakdown': []})
+            has_other_targets = active_target_count > (1 if opt.is_active else 0)
             rows.append({
                 'option': opt,
                 'usage_total': usage['total'],
                 'usage_breakdown': usage['breakdown'],
-                'other_options': [o for o in options_qs if o.pk != opt.pk],
+                'has_other_targets': has_other_targets,
                 'is_in_use_blocked': (in_use_option_id == str(opt.pk)),
             })
         grouped_sections.append({
             'scope': scope_code,
             'label': scope_label,
             'rows': rows,
+            'active_targets': [{'id': o.pk, 'name': o.name} for o in active_targets],
         })
 
     return render(request, 'dashboard/categories.html', {

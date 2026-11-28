@@ -24,19 +24,32 @@
         </div>
     </div>
 
-    <!-- Filter Pills by Year -->
-    {% if available_years %}
+    <!-- Filter Pills by Category & Year -->
+    {% if album_categories or available_years %}
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-slate-500 mr-2">Filter by Year:</span>
-            <a href="{% url 'gallery:index' %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if not selected_year %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
-                All Sessions
-            </a>
-            {% for y in available_years %}
-                <a href="?year={{ y }}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if selected_year == y|stringformat:'s' %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
-                    {{ y }}
+            {% if album_categories %}
+                <span class="text-xs font-bold text-slate-500 mr-1">Category:</span>
+                <a href="{% url 'gallery:index' %}{% if selected_year %}?year={{ selected_year|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if current_category == 'all' or not current_category %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    All Categories
                 </a>
-            {% endfor %}
+                {% for code, label in album_categories %}
+                    <a href="{% url 'gallery:index' %}?category={{ code|urlencode }}{% if selected_year %}&amp;year={{ selected_year|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if current_category|lower == code|lower or label|lower in current_category_values %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                        {{ label }}
+                    </a>
+                {% endfor %}
+            {% endif %}
+            {% if available_years %}
+                <span class="text-xs font-bold text-slate-500 ml-2 mr-1">Year:</span>
+                <a href="{% url 'gallery:index' %}{% if current_category and current_category != 'all' %}?category={{ current_category|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if not selected_year %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                    All Years
+                </a>
+                {% for y in available_years %}
+                    <a href="?year={{ y }}{% if current_category and current_category != 'all' %}&amp;category={{ current_category|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all {% if selected_year == y|stringformat:'s' %}bg-brand-500 text-white shadow-sm{% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200{% endif %}">
+                        {{ y }}
+                    </a>
+                {% endfor %}
+            {% endif %}
         </div>
         <span class="text-xs text-slate-400 font-semibold">{{ paginator.count }} album(s) archived</span>
     </div>

@@ -1182,12 +1182,56 @@ class FinancialTransparencyView(ListView):
         return TransparencyDocument.objects.filter(is_active=True).order_by('-published_date', 'title')
 
     def get_context_data(self, **kwargs):
+        from core.models import TypedOption
+        from core.taxonomy import (
+            LEGACY_SCOPE_MAPS,
+            build_iexact_filter_q,
+            resolve_filter_values,
+        )
         context = super().get_context_data(**kwargs)
-        all_docs = self.get_queryset()
-        context['annual_reports'] = all_docs.filter(doc_type=TransparencyDocument.ANNUAL_REPORT)
-        context['audited_statements'] = all_docs.filter(doc_type=TransparencyDocument.AUDITED)
-        context['budgets'] = all_docs.filter(doc_type=TransparencyDocument.BUDGET)
-        context['policies'] = all_docs.filter(doc_type__in=[TransparencyDocument.SAFEGUARDING, TransparencyDocument.REGISTRATION])
+        all_docs = list(self.get_queryset())
+        all_docs_qs = self.get_queryset()
+
+        def _filter_bucket(codes):
+            cands = []
+            for code in codes:
+                cands.extend(resolve_filter_values(TypedOption.SCOPE_DOCUMENT_CATEGORY, code))
+            return all_docs_qs.filter(build_iexact_filter_q('doc_type', cands)) if cands else all_docs_qs.none()
+
+        context['annual_reports'] = _filter_bucket([TransparencyDocument.ANNUAL_REPORT])
+        context['audited_statements'] = _filter_bucket([TransparencyDocument.AUDITED])
+        context['budgets'] = _filter_bucket([TransparencyDocument.BUDGET])
+        context['policies'] = _filter_bucket([TransparencyDocument.SAFEGUARDING, TransparencyDocument.REGISTRATION])
+
+        # Dynamic ordered grouping across ALL active document categories (including renamed & custom ones)
+        legacy_map = LEGACY_SCOPE_MAPS.get(TypedOption.SCOPE_DOCUMENT_CATEGORY, {})
+        opts = list(TypedOption.objects.filter(scope=TypedOption.SCOPE_DOCUMENT_CATEGORY))
+        opts_by_lower = {o.name.strip().lower(): o for o in opts}
+        opts_by_legacy = {o.legacy_code.strip().lower(): o for o in opts if o.legacy_code}
+
+        grouped_map = {}
+        grouped_order = {}
+        for doc in all_docs:
+            raw_type = (doc.doc_type or '').strip()
+            low = raw_type.lower()
+            opt = opts_by_lower.get(low) or opts_by_legacy.get(low)
+            if opt is None and low in legacy_map:
+                opt = opts_by_lower.get(legacy_map[low].lower())
+            if opt is not None:
+                if not opt.is_active or opt.is_deleted:
+                    continue
+                label = opt.name
+                sort_key = (opt.display_order, opt.name.lower())
+            else:
+                label = legacy_map.get(low, raw_type) or 'Other Documents'
+                sort_key = (999999, label.lower())
+            grouped_map.setdefault(label, []).append(doc)
+            grouped_order[label] = sort_key
+
+        context['grouped_documents'] = [
+            {'category': label, 'docs': grouped_map[label]}
+            for label in sorted(grouped_map.keys(), key=lambda lbl: grouped_order[lbl])
+        ]
         return context
 
 
@@ -1382,9 +1426,12 @@ def dashboard_donations_view(request):
     recent_error_txs = error_base_qs[:20]
     last_payment_errors = [_serialize_payment_error_tx(tx) for tx in recent_error_txs]
 
+    from core.models import TypedOption
+    from core.taxonomy import get_suggestions_for_scope
     return render(request, 'dashboard/donations.html', {
         'page_obj': page_obj,
         'documents': documents,
+        'doc_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_DOCUMENT_CATEGORY),
         'last_payment_errors': last_payment_errors,
         'total_payment_errors_count': total_payment_errors_count,
         'auto_delete_payment_errors_days': payment_config.auto_delete_payment_errors_days,

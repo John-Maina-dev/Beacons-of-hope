@@ -35,10 +35,10 @@ class PartnershipShowcaseView(View):
         partners = PartnerOrganization.objects.filter(is_active=True).order_by('order', 'name')
         context = {
             'form': form,
-            'anchor_partners': partners.filter(tier=PartnerOrganization.TIER_ANCHOR),
-            'tech_partners': partners.filter(tier=PartnerOrganization.TIER_TECH),
-            'academic_partners': partners.filter(tier=PartnerOrganization.TIER_ACADEMIC),
-            'community_partners': partners.filter(tier=PartnerOrganization.TIER_COMMUNITY),
+            'anchor_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_ANCHOR))),
+            'tech_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_TECH))),
+            'academic_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_ACADEMIC))),
+            'community_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_COMMUNITY))),
             'all_partners': partners,
         }
         return render(request, self.template_name, context)
@@ -64,10 +64,10 @@ class PartnershipShowcaseView(View):
         partners = PartnerOrganization.objects.filter(is_active=True).order_by('order', 'name')
         context = {
             'form': form,
-            'anchor_partners': partners.filter(tier=PartnerOrganization.TIER_ANCHOR),
-            'tech_partners': partners.filter(tier=PartnerOrganization.TIER_TECH),
-            'academic_partners': partners.filter(tier=PartnerOrganization.TIER_ACADEMIC),
-            'community_partners': partners.filter(tier=PartnerOrganization.TIER_COMMUNITY),
+            'anchor_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_ANCHOR))),
+            'tech_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_TECH))),
+            'academic_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_ACADEMIC))),
+            'community_partners': partners.filter(build_iexact_filter_q('tier', resolve_filter_values(TypedOption.SCOPE_PARTNER_TIER, PartnerOrganization.TIER_COMMUNITY))),
             'all_partners': partners,
         }
         return render(request, self.template_name, context)
@@ -167,6 +167,7 @@ def dashboard_partnerships_view(request):
 
     partners = PartnerOrganization.objects.all().order_by('order', 'name')
     support_suggestions = get_suggestions_for_scope(TypedOption.SCOPE_PARTNERSHIP_SUPPORT)
+    partner_tier_suggestions = get_suggestions_for_scope(TypedOption.SCOPE_PARTNER_TIER)
 
     context = {
         'page_obj': page_obj,
@@ -187,7 +188,8 @@ def dashboard_partnerships_view(request):
         'org_type_choices': PartnershipProposal.ORG_TYPE_CHOICES,
         'support_type_choices': [(s, s) for s in support_suggestions],
         'support_suggestions': support_suggestions,
-        'tier_choices': PartnerOrganization.TIER_CHOICES,
+        'partner_tier_suggestions': partner_tier_suggestions,
+        'tier_choices': [(t, t) for t in partner_tier_suggestions],
     }
     return render(request, 'dashboard/partnerships.html', context)
 

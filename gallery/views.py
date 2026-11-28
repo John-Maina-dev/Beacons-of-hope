@@ -21,7 +21,21 @@ class GalleryListView(ListView):
     context_object_name = 'albums'
     paginate_by = 12
 
+    def get(self, request, *args, **kwargs):
+        from core.models import TypedOption
+        from core.taxonomy import resolve_redirect_slug_for_scope
+        raw_cat = (request.GET.get('category') or '').strip()
+        if raw_cat and raw_cat.lower() != 'all':
+            new_slug = resolve_redirect_slug_for_scope(TypedOption.SCOPE_GALLERY_CATEGORY, raw_cat)
+            if new_slug and new_slug != raw_cat:
+                params = request.GET.copy()
+                params['category'] = new_slug
+                return redirect(f'{request.path}?{params.urlencode()}')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
+        from core.models import TypedOption
+        from core.taxonomy import build_iexact_filter_q, resolve_filter_values
         visible_photos = MediaItem.objects.filter(
             is_hidden=False, media_type=MediaItem.TYPE_PHOTO
         ).order_by('order', 'id')
@@ -34,14 +48,41 @@ class GalleryListView(ListView):
         year = self.request.GET.get('year')
         if year and year.isdigit():
             qs = qs.filter(date__year=int(year))
+        # Filter by category if requested
+        cat = (self.request.GET.get('category') or '').strip()
+        if cat and cat.lower() != 'all':
+            candidates = resolve_filter_values(TypedOption.SCOPE_GALLERY_CATEGORY, cat)
+            if candidates:
+                qs = qs.filter(build_iexact_filter_q('category', candidates))
         return qs
 
     def get_context_data(self, **kwargs):
+        from core.models import TypedOption
+        from core.taxonomy import get_filter_pills_for_scope, resolve_filter_values
         context = super().get_context_data(**kwargs)
-        # Distinct years for quick filter pills
-        dates = Album.objects.dates('date', 'year', order='DESC')
-        context['available_years'] = [d.year for d in dates]
+        # Single lightweight query for both year pills and public album category pills (zero N+1)
+        year_cat_rows = list(Album.objects.values_list('date', 'category', 'visibility'))
+        context['available_years'] = sorted(
+            {d.year for d, _, _ in year_cat_rows if d is not None},
+            reverse=True,
+        )
         context['selected_year'] = self.request.GET.get('year', '')
+        raw_cat = (self.request.GET.get('category') or 'all').strip()
+        context['current_category'] = raw_cat
+        context['current_category_values'] = [
+            v.lower() for v in resolve_filter_values(TypedOption.SCOPE_GALLERY_CATEGORY, raw_cat)
+        ]
+        public_categories = {
+            (cat or '').strip()
+            for _, cat, vis in year_cat_rows
+            if vis == Album.VISIBILITY_PUBLIC and (cat or '').strip()
+        }
+        context['album_categories'] = get_filter_pills_for_scope(
+            TypedOption.SCOPE_GALLERY_CATEGORY,
+            None,
+            'category',
+            raw_values=public_categories,
+        )
         return context
 
 

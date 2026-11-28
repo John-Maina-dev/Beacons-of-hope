@@ -143,24 +143,43 @@ class NewsView(ListView):
     context_object_name = 'stories'
     paginate_by = 9
 
+    def get(self, request, *args, **kwargs):
+        from core.models import TypedOption
+        from core.taxonomy import resolve_redirect_slug_for_scope
+        raw_cat = (request.GET.get('category') or '').strip()
+        if raw_cat and raw_cat.lower() != 'all':
+            new_slug = resolve_redirect_slug_for_scope(TypedOption.SCOPE_STORY_CATEGORY, raw_cat)
+            if new_slug and new_slug != raw_cat:
+                params = request.GET.copy()
+                params['category'] = new_slug
+                return redirect(f'{request.path}?{params.urlencode()}')
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         from django.db.models import Q
         from django.utils import timezone
+        from core.models import TypedOption
+        from core.taxonomy import resolve_filter_values
         now = timezone.now()
         queryset = Story.objects.select_related('category', 'program').filter(
             Q(status=Story.STATUS_PUBLISHED) | Q(status=Story.STATUS_SCHEDULED, scheduled_at__lte=now)
         )
-        category_slug = self.request.GET.get('category')
-        if category_slug:
-            queryset = queryset.filter(category__slug=category_slug)
+        category_slug = (self.request.GET.get('category') or '').strip()
+        if category_slug and category_slug.lower() != 'all':
+            candidates = resolve_filter_values(TypedOption.SCOPE_STORY_CATEGORY, category_slug)
+            q_cat = Q(category__slug__iexact=category_slug)
+            for cand in candidates:
+                q_cat |= Q(category__name__iexact=cand)
+            queryset = queryset.filter(q_cat)
         query = self.request.GET.get('q')
         if query:
             queryset = queryset.filter(title__icontains=query)
         return queryset
 
     def get_context_data(self, **kwargs):
+        from core.taxonomy import get_active_story_categories_ordered
         context = super().get_context_data(**kwargs)
-        context['categories'] = Category.objects.all()
+        context['categories'] = get_active_story_categories_ordered(only_with_published_stories=True)
         context['active_category'] = self.request.GET.get('category', '')
         context['news_events'] = NewsEvent.objects.filter(status='published').order_by('-published_at')[:5]
         return context

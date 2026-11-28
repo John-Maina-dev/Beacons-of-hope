@@ -151,7 +151,25 @@ class DonationForm(forms.ModelForm):
 
 
 class TransparencyDocumentForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['doc_type'].required = True
+        self.fields['doc_type'].max_length = 100
+
+    def clean_doc_type(self):
+        from core.models import TypedOption
+        from core.taxonomy import normalize_typed_value
+        return normalize_typed_value(
+            TypedOption.SCOPE_DOCUMENT_CATEGORY,
+            self.cleaned_data.get('doc_type'),
+            field_label='Transparency Document Category',
+            max_length=100,
+            required=True,
+        )
+
     class Meta:
+        from core.models import TypedOption
+        from core.widgets import TypedComboboxWidget
         model = TransparencyDocument
         fields = ['title', 'doc_type', 'fiscal_year', 'summary', 'published_date', 'file', 'is_active']
         widgets = {
@@ -159,9 +177,14 @@ class TransparencyDocumentForm(forms.ModelForm):
                 'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
                 'placeholder': 'e.g. 2024/2025 Audited Financial Statement',
             }),
-            'doc_type': forms.Select(attrs={
-                'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
-            }),
+            'doc_type': TypedComboboxWidget(
+                scope=TypedOption.SCOPE_DOCUMENT_CATEGORY,
+                placeholder='Choose a document category or type a new one...',
+                attrs={
+                    'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
+                    'maxlength': '100',
+                },
+            ),
             'fiscal_year': forms.TextInput(attrs={
                 'class': 'w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-500',
                 'placeholder': 'e.g. 2025 or 2024/25',

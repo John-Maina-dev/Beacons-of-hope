@@ -878,7 +878,7 @@ class TypedFieldsAndCategoriesManagerTests(TestCase):
         p1.refresh_from_db()
         self.assertEqual(p1.track, 'Full Stack Web')
 
-        # Admin merges 'Full Stack Web' -> 'Software Craft' -> cascades & removes opt_a
+        # Admin merges 'Full Stack Web' -> 'Software Craft' -> cascades & retires opt_a to Trash
         merge_res = self.client.post(url, {
             'action': 'merge',
             'source_id': opt_a.id,
@@ -887,7 +887,9 @@ class TypedFieldsAndCategoriesManagerTests(TestCase):
         self.assertEqual(merge_res.status_code, 302)
         p1.refresh_from_db()
         self.assertEqual(p1.track, 'Software Craft')
-        self.assertFalse(TypedOption.objects.filter(pk=opt_a.id).exists())
+        opt_a.refresh_from_db()
+        self.assertTrue(opt_a.is_deleted)
+        self.assertFalse(TypedOption.objects.filter(pk=opt_a.id, is_deleted=False).exists())
 
         # Admin soft-deletes unused option to Trash
         staff_del_res = self.client.post(url, {'action': 'delete', 'option_id': opt_unused.id})

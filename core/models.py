@@ -723,6 +723,7 @@ class TypedOption(models.Model):
     scope = models.CharField(max_length=40, choices=SCOPE_CHOICES, db_index=True)
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=120, db_index=True)
+    previous_slugs = models.JSONField(default=list, blank=True)
     legacy_code = models.CharField(max_length=50, blank=True, db_index=True)
     display_order = models.PositiveIntegerField(default=0, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
@@ -776,6 +777,21 @@ class TypedOption(models.Model):
                 idx += 1
             self.slug = candidate
         super().save(*args, **kwargs)
+        from django.core.cache import cache
+        from django.db import transaction
+        keys = [f'bohn_typed_opts_{self.scope}', f'bohn_typed_suggestions_{self.scope}']
+        cache.delete_many(keys)
+        transaction.on_commit(lambda ks=keys: cache.delete_many(ks))
+
+    def delete(self, *args, **kwargs):
+        scope = self.scope
+        res = super().delete(*args, **kwargs)
+        from django.core.cache import cache
+        from django.db import transaction
+        keys = [f'bohn_typed_opts_{scope}', f'bohn_typed_suggestions_{scope}']
+        cache.delete_many(keys)
+        transaction.on_commit(lambda ks=keys: cache.delete_many(ks))
+        return res
 
 
 class ApplicationTypeConfig(models.Model):

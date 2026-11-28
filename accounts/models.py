@@ -335,6 +335,7 @@ class RolePermission(models.Model):
     def save(self, *args, **kwargs):
         from django.db import transaction
         super().save(*args, **kwargs)
+        RolePermission._version = getattr(RolePermission, '_version', 0) + 1
         role_code = self.role
         self.invalidate_role_cache(role_code)
         transaction.on_commit(lambda: self.invalidate_role_cache(role_code))
@@ -405,10 +406,6 @@ class RolePermission(models.Model):
             except Exception:
                 pass
         return obj
-
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        RolePermission._version = getattr(RolePermission, '_version', 0) + 1
 
 
 def is_superuser_or_superadmin(user) -> bool:
