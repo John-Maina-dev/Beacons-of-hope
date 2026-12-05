@@ -374,8 +374,12 @@
         document.querySelectorAll('.media-checkbox').forEach(cb => cb.checked = e.target.checked);
     });
 
-    // AJAX Drag & Drop Parallel Upload Pipeline (3x concurrent, browser 2400px optimization, Cancel & Retry)
+    // AJAX Drag & Drop Parallel Upload Pipeline (3x concurrent, browser 2400px optimization, direct-to-S3 when enabled, Cancel & Retry)
     const KEEP_ORIGINALS = "{% if site_settings.keep_original_gallery_photos %}true{% else %}false{% endif %}" === "true";
+    const DIRECT_S3_UPLOAD_ENABLED = "{% if direct_s3_upload_enabled %}true{% else %}false{% endif %}" === "true";
+    const S3_PRESIGN_URL = "{% url 'dashboard:s3_presign_upload' %}";
+    const S3_REGISTER_URL = "{% url 'dashboard:gallery_register_direct_upload' album.id %}";
+    const CSRF_TOKEN = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '';
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     const queueContainer = document.getElementById('uploadQueueContainer');
@@ -557,19 +561,9 @@
             }
 
             statusIcon.textContent = entry.attempts > 1 ? 'Retrying...' : '0%';
-            const xhr = new XMLHttpRequest();
-            entry.xhr = xhr;
-            const formData = new FormData();
-            formData.append('file', uploadBlob, uploadBlob.name || entry.file.name);
-            xhr.open('POST', "{% url 'dashboard:gallery_upload_ajax' album.id %}", true);
-
-            xhr.upload.onprogress = function (e) {
-                if (e.lengthComputable && entry.state === 'active') {
-                    const pct = Math.round((e.loaded / e.total) * 100);
-                    progressBar.style.width = pct + '%';
-                    statusIcon.textContent = pct < 100 ? (pct + '%') : 'Saving...';
-                }
-            };
+            const fname = uploadBlob.name || entry.file.name || 'upload.bin';
+            const ftype = uploadBlob.type || entry.file.type || 'application/octet-stream';
+            const isVideo = ftype.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(fname);
 
             function handleFailure(errText, allowAutoRetry) {
                 if (entry.state === 'cancelled') return;
@@ -592,37 +586,144 @@
                 pumpQueue();
             }
 
-            xhr.onload = function () {
+            function markDone() {
                 if (entry.state === 'cancelled') return;
-                if (xhr.status === 200) {
-                    entry.state = 'done';
-                    entry.xhr = null;
-                    progressBar.style.width = '100%';
-                    progressBar.classList.remove('bg-brand-500');
-                    progressBar.classList.add('bg-emerald-500');
-                    statusIcon.textContent = '✓ Uploaded';
-                    statusIcon.className = "status-icon text-[11px] font-bold text-emerald-600 min-w-[64px] text-right";
-                    entry.cancelBtn.classList.add('hidden');
-                    entry.retryBtn.classList.add('hidden');
-                    completed++;
-                    activeWorkers = Math.max(0, activeWorkers - 1);
-                    updateSummary();
-                    pumpQueue();
-                } else {
-                    let msg = 'Failed (' + xhr.status + ')';
-                    try {
-                        const parsed = JSON.parse(xhr.responseText);
-                        if (parsed && parsed.message) msg = parsed.message;
-                    } catch (_) {}
-                    handleFailure(msg, xhr.status >= 500);
+                entry.state = 'done';
+                entry.xhr = null;
+                progressBar.style.width = '100%';
+                progressBar.classList.remove('bg-brand-500');
+                progressBar.classList.add('bg-emerald-500');
+                statusIcon.textContent = '✓ Uploaded';
+                statusIcon.className = "status-icon text-[11px] font-bold text-emerald-600 min-w-[64px] text-right";
+                entry.cancelBtn.classList.add('hidden');
+                entry.retryBtn.classList.add('hidden');
+                completed++;
+                activeWorkers = Math.max(0, activeWorkers - 1);
+                updateSummary();
+                pumpQueue();
+            }
+
+            function uploadViaDjango() {
+                const xhr = new XMLHttpRequest();
+                entry.xhr = xhr;
+                const formData = new FormData();
+                formData.append('file', uploadBlob, fname);
+                xhr.open('POST', "{% url 'dashboard:gallery_upload_ajax' album.id %}", true);
+
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && entry.state === 'active') {
+                        const pct = Math.round((e.loaded / e.total) * 100);
+                        progressBar.style.width = pct + '%';
+                        statusIcon.textContent = pct < 100 ? (pct + '%') : 'Saving...';
+                    }
+                };
+                xhr.onload = function () {
+                    if (entry.state === 'cancelled') return;
+                    if (xhr.status === 200) {
+                        markDone();
+                    } else {
+                        let msg = 'Failed (' + xhr.status + ')';
+                        try {
+                            const parsed = JSON.parse(xhr.responseText);
+                            if (parsed && parsed.message) msg = parsed.message;
+                        } catch (_) {}
+                        handleFailure(msg, xhr.status >= 500);
+                    }
+                };
+                xhr.onerror = function () {
+                    handleFailure('Network error', true);
+                };
+                xhr.send(formData);
+            }
+
+            // On Vercel / S3-enabled deployments, upload straight from browser to S3/R2
+            // using a presigned PUT URL so multi-MB photos and videos bypass the 4.5 MB body cap.
+            if (DIRECT_S3_UPLOAD_ENABLED) {
+                let presign;
+                try {
+                    const preRes = await fetch(S3_PRESIGN_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': CSRF_TOKEN,
+                        },
+                        body: JSON.stringify({
+                            purpose: isVideo ? 'gallery_video' : 'gallery_photo',
+                            filename: fname,
+                            content_type: ftype,
+                            file_size: uploadBlob.size || 0,
+                        }),
+                    });
+                    presign = await preRes.json();
+                    if (!preRes.ok || !presign || presign.status !== 'success') {
+                        handleFailure((presign && presign.message) || ('Presign failed (' + preRes.status + ')'), false);
+                        return;
+                    }
+                } catch (_) {
+                    handleFailure('Could not prepare direct S3 upload', true);
+                    return;
                 }
-            };
 
-            xhr.onerror = function () {
-                handleFailure('Network error', true);
-            };
+                if (entry.state === 'cancelled') {
+                    activeWorkers = Math.max(0, activeWorkers - 1);
+                    pumpQueue();
+                    return;
+                }
 
-            xhr.send(formData);
+                const putXhr = new XMLHttpRequest();
+                entry.xhr = putXhr;
+                putXhr.open('PUT', presign.upload_url, true);
+                putXhr.setRequestHeader('Content-Type', presign.content_type || ftype);
+                putXhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && entry.state === 'active') {
+                        const pct = Math.round((e.loaded / e.total) * 100);
+                        progressBar.style.width = pct + '%';
+                        statusIcon.textContent = pct < 100 ? (pct + '%') : 'Registering...';
+                    }
+                };
+                putXhr.onload = async function () {
+                    if (entry.state === 'cancelled') return;
+                    if (putXhr.status >= 200 && putXhr.status < 300) {
+                        try {
+                            const regRes = await fetch(S3_REGISTER_URL, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': CSRF_TOKEN,
+                                },
+                                body: JSON.stringify({
+                                    key: presign.key,
+                                    media_type: isVideo ? 'video' : 'photo',
+                                    file_size: uploadBlob.size || 0,
+                                    caption: '',
+                                }),
+                            });
+                            const regJson = await regRes.json();
+                            if (regRes.ok && regJson && regJson.status === 'success') {
+                                markDone();
+                            } else {
+                                handleFailure((regJson && regJson.message) || 'Registration failed', false);
+                            }
+                        } catch (_) {
+                            handleFailure('Registration failed after S3 upload', true);
+                        }
+                    } else {
+                        handleFailure('S3 upload rejected (' + putXhr.status + ')', putXhr.status >= 500);
+                    }
+                };
+                putXhr.onerror = function () {
+                    // For <= 4 MB optimized files fallback cleanly if bucket CORS blocks direct PUT
+                    if (uploadBlob.size <= 4 * 1024 * 1024) {
+                        uploadViaDjango();
+                    } else {
+                        handleFailure('Direct S3 CORS/Network error (>4MB requires bucket CORS PUT)', false);
+                    }
+                };
+                putXhr.send(uploadBlob);
+                return;
+            }
+
+            uploadViaDjango();
         }
 
         function pumpQueue() {

@@ -18,6 +18,7 @@ psycopg2-binary>=2.9
 dj-database-url>=2.3
 gunicorn>=23.0
 python-dotenv>=1.0
-# Optional production add-ons (uncomment when enabled):
+django-storages[s3]>=1.14
+boto3>=1.35
+# Optional error monitoring add-on (uncomment when SENTRY_DSN is set):
 # sentry-sdk>=2.20
-# django-storages[s3]>=1.14

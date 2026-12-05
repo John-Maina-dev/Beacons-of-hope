@@ -8,22 +8,24 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 from celery.schedules import crontab
 import environ
 
 # Build paths inside the project: BASE_DIR points to repository root.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+IS_VERCEL = any(os.environ.get(k, '').strip() for k in ('VERCEL', 'VERCEL_ENV', 'VERCEL_URL'))
 
 env = environ.Env(
-    DJANGO_ENV=(str, 'development'),
+    DJANGO_ENV=(str, 'production' if IS_VERCEL else 'development'),
     DEBUG=(bool, False),
     ALLOWED_HOSTS=(list, []),
     CSRF_TRUSTED_ORIGINS=(list, []),
     SITE_URL=(str, 'http://127.0.0.1:8000'),
     TIME_ZONE=(str, 'UTC'),
-    DB_CONN_MAX_AGE=(int, 600),
-    DB_SSL_REQUIRE=(bool, False),
+    DB_CONN_MAX_AGE=(int, 0 if IS_VERCEL else 600),
+    DB_SSL_REQUIRE=(bool, IS_VERCEL),
     EMAIL_PORT=(int, 587),
     EMAIL_USE_TLS=(bool, True),
     EMAIL_USE_SSL=(bool, False),
@@ -66,9 +68,165 @@ def _env_list(*keys: str, default=None) -> list[str]:
     return list(default or [])
 
 
+def _split_csv_env(*keys: str) -> list[str]:
+    """Collect and deduplicate comma-separated items across all matching env variables."""
+    items: list[str] = []
+    seen: set[str] = set()
+    for key in keys:
+        raw = os.environ.get(key, '')
+        if not raw:
+            continue
+        for part in raw.split(','):
+            val = part.strip()
+            if val and val.lower() not in seen:
+                seen.add(val.lower())
+                items.append(val)
+    return items
+
+
+def _normalize_host(raw: str) -> str:
+    """Normalize a host or URL into a valid Django ALLOWED_HOSTS entry without scheme/path/port."""
+    val = (raw or '').strip()
+    if not val:
+        return ''
+    if '://' in val:
+        parsed = urlparse(val)
+        host = (parsed.hostname or '').strip()
+    else:
+        host = val.split('/', 1)[0].strip()
+        if ':' in host and not host.startswith('['):
+            host = host.split(':', 1)[0].strip()
+    return host.lower()
+
+
+def _normalize_origin(raw: str, *, default_scheme: str = 'https') -> str:
+    """Normalize a domain or origin into a valid Django CSRF_TRUSTED_ORIGINS value."""
+    val = (raw or '').strip().rstrip('/')
+    if not val:
+        return ''
+    if '://' not in val:
+        bare = _normalize_host(val)
+        if not bare:
+            return ''
+        if bare.startswith('.'):
+            bare = f'*{bare}'
+        scheme = 'http' if bare in ('127.0.0.1', 'localhost') else default_scheme
+        return f'{scheme}://{bare}'
+    parsed = urlparse(val)
+    if parsed.scheme in ('http', 'https') and parsed.netloc:
+        return f'{parsed.scheme.lower()}://{parsed.netloc.lower()}'
+    return ''
+
+
+def _dedupe_preserving_order(values: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for v in values:
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            out.append(v)
+    return out
+
+
+def build_allowed_hosts(*, extra_defaults=None, environ_override=None) -> list[str]:
+    """
+    Build ALLOWED_HOSTS from comma-separated env vars (`ALLOWED_HOSTS`, `DJANGO_ALLOWED_HOSTS`),
+    always including `.vercel.app` and active `VERCEL_URL` / `VERCEL_*_URL` hosts, plus
+    `CUSTOM_DOMAIN` / `CUSTOM_DOMAINS` and non-local `SITE_URL` from `.env`.
+    """
+    env_map = os.environ if environ_override is None else environ_override
+    candidates: list[str] = []
+
+    def _csv(*keys):
+        for k in keys:
+            raw = env_map.get(k, '')
+            if raw:
+                for p in raw.split(','):
+                    h = _normalize_host(p)
+                    if h:
+                        candidates.append(h)
+
+    _csv('ALLOWED_HOSTS', 'DJANGO_ALLOWED_HOSTS', 'CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN')
+
+    for vercel_key in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+        h = _normalize_host(env_map.get(vercel_key, ''))
+        if h:
+            candidates.append(h)
+
+    site_host = _normalize_host(env_map.get('SITE_URL', ''))
+    if site_host and site_host not in ('127.0.0.1', 'localhost'):
+        candidates.append(site_host)
+
+    # Always include .vercel.app wildcard for Vercel preview & production deployments
+    candidates.append('.vercel.app')
+
+    for item in (extra_defaults or []):
+        h = _normalize_host(item)
+        if h:
+            candidates.append(h)
+
+    if 'test' in sys.argv:
+        candidates.append('testserver')
+
+    return _dedupe_preserving_order(candidates)
+
+
+def build_csrf_trusted_origins(*, extra_defaults=None, environ_override=None) -> list[str]:
+    """
+    Build CSRF_TRUSTED_ORIGINS from comma-separated env vars (`CSRF_TRUSTED_ORIGINS`,
+    `DJANGO_CSRF_TRUSTED_ORIGINS`), always including `https://*.vercel.app`, `VERCEL_URL`,
+    `CUSTOM_DOMAIN` / `CUSTOM_DOMAINS`, and public `SITE_URL`.
+    """
+    env_map = os.environ if environ_override is None else environ_override
+    candidates: list[str] = []
+
+    for k in ('CSRF_TRUSTED_ORIGINS', 'DJANGO_CSRF_TRUSTED_ORIGINS'):
+        raw = env_map.get(k, '')
+        if raw:
+            for p in raw.split(','):
+                origin = _normalize_origin(p)
+                if origin:
+                    candidates.append(origin)
+
+    for k in ('CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN'):
+        raw = env_map.get(k, '')
+        if raw:
+            for p in raw.split(','):
+                origin = _normalize_origin(p, default_scheme='https')
+                if origin:
+                    candidates.append(origin)
+
+    for vercel_key in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+        h = _normalize_host(env_map.get(vercel_key, ''))
+        if h:
+            candidates.append(f'https://{h}')
+
+    site_origin = _normalize_origin(env_map.get('SITE_URL', ''))
+    if site_origin and '127.0.0.1' not in site_origin and 'localhost' not in site_origin:
+        candidates.append(site_origin)
+
+    candidates.append('https://*.vercel.app')
+
+    for item in (extra_defaults or []):
+        origin = _normalize_origin(item, default_scheme='http')
+        if origin:
+            candidates.append(origin)
+
+    return _dedupe_preserving_order(candidates)
+
+
 # Environment mode & core identifiers
-DJANGO_ENV = env('DJANGO_ENV', default='development').strip().lower()
-SITE_URL = env('SITE_URL', default='http://127.0.0.1:8000').rstrip('/')
+DJANGO_ENV = 'production' if IS_VERCEL else _env_str('DJANGO_ENV', default='development').lower()
+_custom_primary = (_split_csv_env('CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN') or [''])[0]
+_vercel_fallback_host = _normalize_host(
+    _env_str('VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_URL', default='')
+)
+_default_site_url = (
+    _normalize_origin(_custom_primary, default_scheme='https')
+    or (f'https://{_vercel_fallback_host}' if _vercel_fallback_host else 'http://127.0.0.1:8000')
+)
+SITE_URL = (_env_str('SITE_URL', default='') or _default_site_url).rstrip('/')
+CUSTOM_DOMAINS = _split_csv_env('CUSTOM_DOMAIN', 'CUSTOM_DOMAINS', 'DJANGO_CUSTOM_DOMAIN')
 SECRET_KEY = _env_str('SECRET_KEY', 'DJANGO_SECRET_KEY', default='')
 
 # Encryption keys for sensitive database fields (Fernet)
@@ -148,7 +306,7 @@ _ENGINE_ALIASES = {
     'sqlite': 'django.db.backends.sqlite3',
     'sqlite3': 'django.db.backends.sqlite3',
 }
-_DATABASE_URL = _env_str('DATABASE_URL', default='')
+_DATABASE_URL = _env_str('DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_PRISMA_URL', default='')
 _DB_ENGINE_RAW = _env_str('DB_ENGINE', default='')
 _DB_NAME_RAW = _env_str('DB_NAME', default='')
 DB_ENGINE = _ENGINE_ALIASES.get(_DB_ENGINE_RAW.lower(), _DB_ENGINE_RAW) if _DB_ENGINE_RAW else ''
@@ -177,8 +335,16 @@ if _DATABASE_URL:
             _db_config['NAME'] = str(BASE_DIR / _db_name)
         _db_config.setdefault('OPTIONS', {}).update(_SQLITE_OPTIONS)
     else:
-        _db_config['CONN_MAX_AGE'] = env.int('DB_CONN_MAX_AGE', default=600)
-        if env.bool('DB_SSL_REQUIRE', default=False):
+        _default_conn_age = 0 if IS_VERCEL else 600
+        _conn_max_age = int(_env_str('DB_CONN_MAX_AGE', default=str(_default_conn_age)))
+        _db_config['CONN_MAX_AGE'] = _conn_max_age
+        if _conn_max_age > 0:
+            _db_config['CONN_HEALTH_CHECKS'] = True
+        _engine = _db_config.get('ENGINE', '')
+        _existing_ssl = (_db_config.get('OPTIONS') or {}).get('sslmode')
+        _db_host = str(_db_config.get('HOST') or '')
+        _is_remote_pg = 'postgresql' in _engine and _db_host not in ('', '127.0.0.1', 'localhost', 'db')
+        if 'postgresql' in _engine and not _existing_ssl and (IS_VERCEL or _env_bool('DB_SSL_REQUIRE', default=_is_remote_pg)):
             _db_config.setdefault('OPTIONS', {})['sslmode'] = 'require'
     DATABASES = {'default': _db_config}
 elif DB_ENGINE or DB_NAME:
@@ -205,7 +371,7 @@ elif DB_ENGINE or DB_NAME:
             'PASSWORD': DB_PASSWORD,
             'HOST': DB_HOST or '127.0.0.1',
             'PORT': DB_PORT or ('3306' if 'mysql' in _resolved_engine else '5432'),
-            'CONN_MAX_AGE': env.int('DB_CONN_MAX_AGE', default=600),
+            'CONN_MAX_AGE': int(_env_str('DB_CONN_MAX_AGE', default=('0' if IS_VERCEL else '600'))),
         }
         if env.bool('DB_SSL_REQUIRE', default=False) and 'postgresql' in _resolved_engine:
             _db_cfg['OPTIONS'] = {'sslmode': 'require'}
@@ -233,27 +399,58 @@ TIME_ZONE = env('TIME_ZONE', default='UTC')
 USE_I18N = True
 USE_TZ = True
 
-# Static & Media storage paths
-STATIC_URL = env('STATIC_URL', default='static/')
+# Static & Media storage paths (read-only filesystem safe for Vercel serverless)
+_static_url_raw = _env_str('STATIC_URL', default='/static/')
+if _static_url_raw and not _static_url_raw.startswith(('http://', 'https://', '/')):
+    _static_url_raw = f'/{_static_url_raw}'
+STATIC_URL = _static_url_raw
 STATICFILES_DIRS = [BASE_DIR / 'static']
 _static_root_raw = _env_str('STATIC_ROOT', default='staticfiles')
 STATIC_ROOT = Path(_static_root_raw) if Path(_static_root_raw).is_absolute() else (BASE_DIR / _static_root_raw)
-STATIC_ROOT.mkdir(parents=True, exist_ok=True)
+try:
+    STATIC_ROOT.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 
-MEDIA_URL = env('MEDIA_URL', default='/media/')
 _media_root_raw = _env_str('MEDIA_ROOT', default='media')
 MEDIA_ROOT = Path(_media_root_raw) if Path(_media_root_raw).is_absolute() else (BASE_DIR / _media_root_raw)
-MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+try:
+    if IS_VERCEL:
+        MEDIA_ROOT = Path(tempfile.gettempdir()) / 'bohn_media'
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+except OSError:
+    MEDIA_ROOT = Path(tempfile.gettempdir()) / 'bohn_media'
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
-USE_S3_MEDIA = env.bool('USE_S3_MEDIA', default=False)
+_s3_creds_present = bool(
+    _env_str('AWS_STORAGE_BUCKET_NAME', default='')
+    and _env_str('AWS_ACCESS_KEY_ID', default='')
+    and _env_str('AWS_SECRET_ACCESS_KEY', default='')
+)
+USE_S3_MEDIA = (
+    False
+    if 'test' in sys.argv
+    else _env_bool('USE_S3_MEDIA', default=(IS_VERCEL and _s3_creds_present))
+)
 if USE_S3_MEDIA:
-    AWS_ACCESS_KEY_ID = env('AWS_ACCESS_KEY_ID', default='')
-    AWS_SECRET_ACCESS_KEY = env('AWS_SECRET_ACCESS_KEY', default='')
-    AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME', default='')
-    AWS_S3_REGION_NAME = env('AWS_S3_REGION_NAME', default='af-south-1')
-    AWS_S3_ENDPOINT_URL = env('AWS_S3_ENDPOINT_URL', default='') or None
+    AWS_ACCESS_KEY_ID = _env_str('AWS_ACCESS_KEY_ID', default='')
+    AWS_SECRET_ACCESS_KEY = _env_str('AWS_SECRET_ACCESS_KEY', default='')
+    AWS_STORAGE_BUCKET_NAME = _env_str('AWS_STORAGE_BUCKET_NAME', default='')
+    AWS_S3_REGION_NAME = _env_str('AWS_S3_REGION_NAME', default='af-south-1')
+    AWS_S3_ENDPOINT_URL = _env_str('AWS_S3_ENDPOINT_URL', default='') or None
+    AWS_S3_CUSTOM_DOMAIN = _env_str('AWS_S3_CUSTOM_DOMAIN', default='') or None
     AWS_S3_FILE_OVERWRITE = False
-    AWS_DEFAULT_ACL = 'private'
+    AWS_DEFAULT_ACL = _env_str('AWS_DEFAULT_ACL', default='') or None
+    AWS_S3_SIGNATURE_VERSION = _env_str('AWS_S3_SIGNATURE_VERSION', default='s3v4')
+    AWS_S3_ADDRESSING_STYLE = _env_str('AWS_S3_ADDRESSING_STYLE', default='auto')
+    AWS_QUERYSTRING_AUTH = _env_bool('AWS_QUERYSTRING_AUTH', default=(not bool(AWS_S3_CUSTOM_DOMAIN)))
+    AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'public, max-age=31536000'}
+
+_raw_media_url = _env_str('MEDIA_URL', default='/media/')
+if USE_S3_MEDIA and AWS_S3_CUSTOM_DOMAIN and _raw_media_url == '/media/':
+    MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN.rstrip("/")}/'
+else:
+    MEDIA_URL = _raw_media_url
 
 # Email fallback configuration (DatabaseConfiguredEmailBackend reads DB first, then falls back here)
 EMAIL_BACKEND = env('EMAIL_BACKEND', default='mailer.backend.DatabaseConfiguredEmailBackend')
@@ -385,9 +582,38 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = env.int('FILE_UPLOAD_MAX_MEMORY_SIZE', default=262
 GUNICORN_WORKERS = env.int('GUNICORN_WORKERS', default=3)
 PORT = env.int('PORT', default=8000)
 
-# Rotating Structured Logging (never logs gateway secrets or PINs)
+# Rotating Structured Logging (console-only on read-only serverless runtimes; never logs gateway secrets or PINs)
 LOGS_DIR = BASE_DIR / 'logs'
-LOGS_DIR.mkdir(exist_ok=True)
+_use_file_logs = False
+if not IS_VERCEL and 'test' not in sys.argv:
+    try:
+        LOGS_DIR.mkdir(exist_ok=True)
+        _use_file_logs = os.access(LOGS_DIR, os.W_OK)
+    except OSError:
+        _use_file_logs = False
+
+_LOGGING_HANDLERS = {
+    'console': {
+        'class': 'logging.StreamHandler',
+        'formatter': 'standard',
+    },
+}
+if _use_file_logs:
+    _LOGGING_HANDLERS['app_file'] = {
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': str(LOGS_DIR / 'bohn.log'),
+        'maxBytes': 10 * 1024 * 1024,
+        'backupCount': 10,
+        'formatter': 'standard',
+    }
+    _LOGGING_HANDLERS['payments_file'] = {
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': str(LOGS_DIR / 'payments.log'),
+        'maxBytes': 10 * 1024 * 1024,
+        'backupCount': 15,
+        'formatter': 'standard',
+    }
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -397,38 +623,19 @@ LOGGING = {
             'style': '{',
         },
     },
-    'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',
-            'formatter': 'standard',
-        },
-        'app_file': {
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': str(LOGS_DIR / 'bohn.log'),
-            'maxBytes': 10 * 1024 * 1024,
-            'backupCount': 10,
-            'formatter': 'standard',
-        },
-        'payments_file': {
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': str(LOGS_DIR / 'payments.log'),
-            'maxBytes': 10 * 1024 * 1024,
-            'backupCount': 15,
-            'formatter': 'standard',
-        },
-    },
+    'handlers': _LOGGING_HANDLERS,
     'root': {
-        'handlers': ['console', 'app_file'],
+        'handlers': ['console', 'app_file'] if _use_file_logs else ['console'],
         'level': env('DJANGO_LOG_LEVEL', default='INFO'),
     },
     'loggers': {
         'donations': {
-            'handlers': ['console', 'payments_file'],
+            'handlers': ['console', 'payments_file'] if _use_file_logs else ['console'],
             'level': 'INFO',
             'propagate': False,
         },
         'mailer': {
-            'handlers': ['console', 'app_file'],
+            'handlers': ['console', 'app_file'] if _use_file_logs else ['console'],
             'level': 'INFO',
             'propagate': False,
         },

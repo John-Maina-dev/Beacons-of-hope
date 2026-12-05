@@ -7,6 +7,8 @@
  */
 (function (global) {
     'use strict';
+    if (global.__bohnOptimizerLoaded) return;
+    global.__bohnOptimizerLoaded = true;
 
     let _webpSupported = null;
     function supportsWebpEncode() {
@@ -182,7 +184,145 @@
         });
     }
 
+    async function presignAndPutToS3(file, purpose, csrfToken, onProgress) {
+        const cfg = global.BOHN_DIRECT_S3 || {};
+        if (!cfg.enabled || !cfg.presignUrl) {
+            throw new Error('Direct S3 upload is not enabled.');
+        }
+        const res = await fetch(cfg.presignUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken || '',
+            },
+            body: JSON.stringify({
+                purpose: purpose || 'general_media',
+                filename: file.name || 'upload.bin',
+                content_type: file.type || 'application/octet-stream',
+                file_size: file.size || 0,
+            }),
+        });
+        let presign;
+        try {
+            presign = await res.json();
+        } catch (_) {
+            throw new Error('Could not obtain direct upload URL (' + res.status + ').');
+        }
+        if (!res.ok || !presign || presign.status !== 'success') {
+            throw new Error((presign && presign.message) || ('Presign failed (' + res.status + ')'));
+        }
+
+        await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('PUT', presign.upload_url, true);
+            xhr.setRequestHeader('Content-Type', presign.content_type || file.type || 'application/octet-stream');
+            xhr.upload.onprogress = function (evt) {
+                if (evt.lengthComputable && typeof onProgress === 'function') {
+                    onProgress(Math.round((evt.loaded / evt.total) * 100));
+                }
+            };
+            xhr.onload = function () {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve();
+                } else {
+                    reject(new Error('Object storage rejected upload (HTTP ' + xhr.status + '). Check bucket CORS & credentials.'));
+                }
+            };
+            xhr.onerror = function () {
+                reject(new Error('Network/CORS error uploading directly to object storage. Check S3/R2 bucket CORS PUT rule.'));
+            };
+            xhr.send(file);
+        });
+        return presign.key;
+    }
+
+    function inferS3Purpose(inputEl, formEl) {
+        if (inputEl.dataset.s3Purpose) return inputEl.dataset.s3Purpose;
+        const n = (inputEl.getAttribute('name') || '').toLowerCase();
+        const act = (formEl && formEl.querySelector('input[name="action"]')?.value) || '';
+        if (act === 'upload_doc' || n === 'file') return 'transparency_doc';
+        if (act === 'create_album') return 'album_cover';
+        if (act === 'add_slide' || n === 'image') return 'hero_image';
+        if (act === 'add_testimonial' || n === 'author_photo') return 'testimonial_photo';
+        if (act === 'add_team' || n === 'photo') return 'team_photo';
+        if (act === 'add_partner' || n === 'logo') return 'partner_logo';
+        if (n === 'cover_image') return 'program_cover';
+        return null;
+    }
+
+    function bindDirectS3MultipartForms() {
+        const cfg = global.BOHN_DIRECT_S3 || {};
+        if (!cfg.enabled || !cfg.presignUrl) return;
+        document.addEventListener('submit', async function (e) {
+            const form = e.target;
+            if (!form || form.method.toLowerCase() !== 'post' || form.dataset.ajaxForm === '1') return;
+            if (form.dataset.s3DirectDone === '1') return;
+            const enc = (form.getAttribute('enctype') || '').toLowerCase();
+            if (!enc.includes('multipart/form-data')) return;
+
+            const fileInputs = Array.from(form.querySelectorAll('input[type="file"]')).filter(
+                (inp) => inp.files && inp.files.length > 0 && inferS3Purpose(inp, form)
+            );
+            if (!fileInputs.length) return;
+
+            // Upload files > 3.5 MB (safely below Vercel's 4.5 MB serverless limit) directly to S3
+            const largeInputs = fileInputs.filter((inp) => Array.from(inp.files).some((f) => f.size > 3.5 * 1024 * 1024));
+            if (!largeInputs.length) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const btn = e.submitter || form.querySelector('button[type="submit"]');
+            const origText = btn ? btn.textContent : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-wait');
+                btn.textContent = 'Uploading to cloud storage...';
+            }
+
+            try {
+                const csrf = form.querySelector('[name=csrfmiddlewaretoken]')?.value
+                    || document.querySelector('[name=csrfmiddlewaretoken]')?.value
+                    || '';
+                for (const inp of largeInputs) {
+                    const purpose = inferS3Purpose(inp, form);
+                    const file = inp.files[0];
+                    const key = await presignAndPutToS3(file, purpose, csrf, function (pct) {
+                        if (btn) btn.textContent = 'Uploading ' + pct + '%...';
+                    });
+                    const hid = document.createElement('input');
+                    hid.type = 'hidden';
+                    hid.name = 'direct_s3_key__' + inp.getAttribute('name');
+                    hid.value = key;
+                    form.appendChild(hid);
+                    inp.value = '';
+                }
+                form.dataset.s3DirectDone = '1';
+                form.submit();
+            } catch (err) {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-70', 'cursor-wait');
+                    btn.textContent = origText || 'Save';
+                    delete btn.dataset.submitting;
+                }
+                if (typeof global.showAdminToast === 'function') {
+                    global.showAdminToast(err.message || 'Direct cloud upload failed.', 'error');
+                } else {
+                    alert(err.message || 'Direct cloud upload failed.');
+                }
+            }
+        }, true);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindDirectS3MultipartForms);
+    } else {
+        bindDirectS3MultipartForms();
+    }
+
     global.bohnOptimizeImageFile = optimizeImageFile;
     global.bohnFormatBytes = formatBytes;
     global.bohnAttachInputAutoOptimizer = attachInputAutoOptimizer;
+    global.bohnPresignAndPutToS3 = presignAndPutToS3;
 })(window);

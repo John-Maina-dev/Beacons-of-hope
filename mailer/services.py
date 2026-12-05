@@ -175,7 +175,10 @@ def send_templated_email(template_key: str, recipient: str, context: dict, attac
     branded_html = render_branded_email(subject, raw_html, context)
 
     is_test_locmem = 'locmem' in getattr(settings, 'EMAIL_BACKEND', '').lower()
-    if async_send and not is_test_locmem:
+    is_serverless_eager = bool(getattr(settings, 'IS_VERCEL', False)) and not (
+        getattr(settings, 'CELERY_BROKER_URL', '') and not getattr(settings, 'CELERY_TASK_ALWAYS_EAGER', True)
+    )
+    if async_send and not is_test_locmem and not is_serverless_eager:
         if getattr(settings, 'CELERY_BROKER_URL', '') and not getattr(settings, 'CELERY_TASK_ALWAYS_EAGER', True):
             try:
                 import base64
@@ -210,16 +213,32 @@ def send_templated_email(template_key: str, recipient: str, context: dict, attac
 def send_broadcast_email(subject: str, raw_html_content: str, recipients: list, attachments=None, sender_user=None, is_announcement: bool = True) -> int:
     """
     Dispatches a broadcast to multiple recipients asynchronously.
+    Uses Celery when external Redis broker is active; executes synchronously on serverless runtimes
+    without Celery so Vercel does not freeze background threads mid-send.
     """
     is_test_locmem = 'locmem' in getattr(settings, 'EMAIL_BACKEND', '').lower()
+    use_celery = bool(getattr(settings, 'CELERY_BROKER_URL', '')) and not getattr(settings, 'CELERY_TASK_ALWAYS_EAGER', True)
+    is_serverless_sync = bool(getattr(settings, 'IS_VERCEL', False)) and not use_celery
     count = 0
     for r in recipients:
         if not r or '@' not in r:
             continue
         unsub_link = f"/newsletter/unsubscribe/?email={r}" if is_announcement else ""
         branded_html = render_branded_email(subject, raw_html_content, is_announcement=is_announcement, unsubscribe_url=unsub_link)
-        if is_test_locmem:
+        if is_test_locmem or is_serverless_sync:
             _deliver_email_worker(r, subject, branded_html, "", attachments, sender_user, max_retries=0)
+        elif use_celery:
+            import base64
+            from donations.tasks import dispatch_email_task
+            encoded_att = [
+                [fn, base64.b64encode(c.encode('utf-8') if isinstance(c, str) else c).decode('ascii'), mime]
+                for fn, c, mime in (attachments or [])
+                if isinstance((fn, c, mime), tuple)
+            ]
+            dispatch_email_task.delay(
+                r, subject, branded_html, "", attachments_b64=encoded_att or None,
+                sender_user_id=sender_user.id if sender_user else None,
+            )
         else:
             submit_background_email_task(_deliver_email_worker, r, subject, branded_html, "", attachments, sender_user)
         count += 1

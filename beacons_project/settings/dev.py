@@ -10,19 +10,13 @@ from urllib.parse import urlparse
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401, F403
-from .base import _env_bool, _env_list
+from .base import _env_bool, build_allowed_hosts, build_csrf_trusted_origins
 
 DEBUG = _env_bool('DEBUG', 'DJANGO_DEBUG', default=True)
 
-ALLOWED_HOSTS = _env_list(
-    'ALLOWED_HOSTS',
-    'DJANGO_ALLOWED_HOSTS',
-    default=['127.0.0.1', 'localhost', 'testserver'],
-)
-CSRF_TRUSTED_ORIGINS = _env_list(
-    'CSRF_TRUSTED_ORIGINS',
-    'DJANGO_CSRF_TRUSTED_ORIGINS',
-    default=['http://127.0.0.1:8000', 'http://localhost:8000'],
+ALLOWED_HOSTS = build_allowed_hosts(extra_defaults=['127.0.0.1', 'localhost', 'testserver'])
+CSRF_TRUSTED_ORIGINS = build_csrf_trusted_origins(
+    extra_defaults=['http://127.0.0.1:8000', 'http://localhost:8000']
 )
 
 # Allow active sandbox tunnel host configured in MPESA_CALLBACK_BASE_URL during local development.
@@ -36,7 +30,7 @@ if DEBUG and MPESA_CALLBACK_BASE_URL:
             CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, _cb_origin]
 
 # Require an explicit SECRET_KEY from .env for local server runs; allow diagnostic/test CLIs to bootstrap cleanly.
-_DIAGNOSTIC_OR_BUILD_CMDS = {'test', 'collectstatic', 'check_env', 'generate_keys', 'mpesa_check'}
+_DIAGNOSTIC_OR_BUILD_CMDS = {'test', 'collectstatic', 'check_env', 'vercel_check', 'generate_keys', 'mpesa_check'}
 if not SECRET_KEY:
     if any(cmd in sys.argv for cmd in _DIAGNOSTIC_OR_BUILD_CMDS):
         SECRET_KEY = secrets.token_urlsafe(50)

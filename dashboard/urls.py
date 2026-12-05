@@ -97,8 +97,10 @@ urlpatterns = [
 
     # 6. Gallery & Unlimited Media Pipeline
     path('gallery/', views.gallery_view, name='gallery'),
+    path('media/s3/presign/', views.s3_presign_upload_view, name='s3_presign_upload'),
     path('gallery/album/<int:album_id>/', views.album_manage_view, name='album_manage'),
     path('gallery/album/<int:album_id>/upload/', views.gallery_upload_ajax, name='gallery_upload_ajax'),
+    path('gallery/album/<int:album_id>/register-direct/', views.gallery_register_direct_upload_view, name='gallery_register_direct_upload'),
     path('gallery/album/<int:album_id>/status/', views.album_media_status_ajax, name='album_media_status_ajax'),
     path('gallery/media/reorder/', views.reorder_media_ajax, name='reorder_media_ajax'),
 

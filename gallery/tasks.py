@@ -53,13 +53,15 @@ def enqueue_media_variants(media_item_id: int, *, sync: bool | None = None, forc
     """
     Dispatch responsive image variant generation for a MediaItem:
     - Uses Celery worker when CELERY_BROKER_URL is configured and eager mode is off.
-    - Runs synchronously when `sync=True` (or during automated `manage.py test` runs).
+    - Runs synchronously during `manage.py test` or on Vercel serverless (when no Celery worker
+      exists) so background threads are never frozen mid-job.
     - Otherwise schedules on the dedicated single-worker background executor strictly AFTER DB commit.
     """
     from .services import build_media_item_variants
 
+    is_serverless_sync = bool(getattr(settings, 'IS_VERCEL', False)) and not _should_use_celery()
     if sync is None:
-        sync = ('test' in sys.argv)
+        sync = ('test' in sys.argv) or is_serverless_sync
 
     if sync:
         return build_media_item_variants(media_item_id, force=force)
@@ -78,8 +80,9 @@ def enqueue_model_image_variants(app_label: str, model_name: str, pk: int, *, sy
     """Dispatch web/thumb generation for HeroSlide, TeamMember, Testimonial, Album, or Program."""
     from .services import build_model_image_variants
 
+    is_serverless_sync = bool(getattr(settings, 'IS_VERCEL', False)) and not _should_use_celery()
     if sync is None:
-        sync = ('test' in sys.argv)
+        sync = ('test' in sys.argv) or is_serverless_sync
 
     if sync:
         return build_model_image_variants(app_label, model_name, pk, force=force)

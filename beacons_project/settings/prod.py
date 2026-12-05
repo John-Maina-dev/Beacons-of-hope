@@ -10,12 +10,19 @@ import sys
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401, F403
-from .base import _env_bool, _env_list, env
+from .base import (
+    IS_VERCEL,
+    _env_bool,
+    build_allowed_hosts,
+    build_csrf_trusted_origins,
+    env,
+)
 
-DEBUG = _env_bool('DEBUG', 'DJANGO_DEBUG', default=False)
+# Guarantee DEBUG defaults to False in production and can never leak debug pages on Vercel
+DEBUG = False if IS_VERCEL else _env_bool('DEBUG', 'DJANGO_DEBUG', default=False)
 
-ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', 'DJANGO_ALLOWED_HOSTS', default=[])
-CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS', 'DJANGO_CSRF_TRUSTED_ORIGINS', default=[])
+ALLOWED_HOSTS = build_allowed_hosts()
+CSRF_TRUSTED_ORIGINS = build_csrf_trusted_origins()
 
 _PLACEHOLDER_PREFIXES = (
     'django-insecure-',
@@ -24,7 +31,7 @@ _PLACEHOLDER_PREFIXES = (
     'build-only-',
 )
 
-_ALLOW_UNCONFIGURED_CMDS = {'test', 'collectstatic', 'check_env', 'generate_keys', 'mpesa_check'}
+_ALLOW_UNCONFIGURED_CMDS = {'test', 'collectstatic', 'check_env', 'vercel_check', 'generate_keys', 'mpesa_check'}
 _IS_DIAGNOSTIC_OR_BUILD = any(cmd in sys.argv for cmd in _ALLOW_UNCONFIGURED_CMDS)
 
 if not SECRET_KEY:
@@ -32,7 +39,7 @@ if not SECRET_KEY:
         SECRET_KEY = secrets.token_urlsafe(50)
     else:
         raise ImproperlyConfigured(
-            'SECRET_KEY must be configured in .env when running in production mode.'
+            'SECRET_KEY must be configured in environment variables when running in production mode.'
         )
 elif not _IS_DIAGNOSTIC_OR_BUILD:
     if len(SECRET_KEY) < 32 or any(SECRET_KEY.lower().startswith(p) for p in _PLACEHOLDER_PREFIXES):
@@ -41,7 +48,7 @@ elif not _IS_DIAGNOSTIC_OR_BUILD:
         )
 
 if not ALLOWED_HOSTS and not _IS_DIAGNOSTIC_OR_BUILD and 'check' not in sys.argv:
-    raise ImproperlyConfigured('ALLOWED_HOSTS must be set in .env when running in production.')
+    raise ImproperlyConfigured('ALLOWED_HOSTS must be set when running in production.')
 
 STORAGES = {
     'default': {
@@ -61,6 +68,7 @@ STORAGES = {
 # Long-lived immutable cache headers for versioned (hashed) WhiteNoise static assets
 WHITENOISE_MAX_AGE = env.int('WHITENOISE_MAX_AGE', default=31536000)
 WHITENOISE_AUTOREFRESH = False
+WHITENOISE_MANIFEST_STRICT = env.bool('WHITENOISE_MANIFEST_STRICT', default=False)
 
 SECURE_SSL_REDIRECT = _env_bool('SECURE_SSL_REDIRECT', default=True)
 SESSION_COOKIE_SECURE = _env_bool('SESSION_COOKIE_SECURE', default=not DEBUG)

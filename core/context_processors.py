@@ -104,8 +104,12 @@ def global_settings(request):
         else int(getattr(django_settings, 'SESSION_IDLE_TIMEOUT_MINUTES', 15) or 15)
     )
 
+    from core.storage_utils import is_s3_configured
+
     return {
         'site_settings': settings_obj,
+        'direct_s3_upload_enabled': is_s3_configured(),
+        'is_vercel_runtime': bool(getattr(django_settings, 'IS_VERCEL', False)),
         'session_idle_timeout_minutes': idle_timeout_minutes,
         'session_idle_timeout_seconds': idle_timeout_minutes * 60,
         'google_analytics_id': analytics_id,

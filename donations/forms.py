@@ -200,5 +200,6 @@ class TransparencyDocumentForm(forms.ModelForm):
             }),
             'file': forms.FileInput(attrs={
                 'class': 'w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs',
+                'data-s3-purpose': 'transparency_doc',
             }),
         }

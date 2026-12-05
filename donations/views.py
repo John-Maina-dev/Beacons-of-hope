@@ -1388,8 +1388,21 @@ def dashboard_donations_view(request):
     doc_form = TransparencyDocumentForm()
     if request.method == 'POST' and request.POST.get('action') == 'upload_doc':
         doc_form = TransparencyDocumentForm(request.POST, request.FILES)
+        direct_doc_key = None
+        if not request.FILES.get('file') and (request.POST.get('direct_s3_key__file') or '').strip():
+            from django.core.exceptions import ValidationError
+            from core.storage_utils import consume_direct_upload_for_field
+            try:
+                direct_doc_key = consume_direct_upload_for_field(request, 'file', allowed_prefixes=('transparency/',))
+                if direct_doc_key:
+                    doc_form.fields['file'].required = False
+            except ValidationError as exc:
+                doc_form.add_error('file', ' '.join(exc.messages))
         if doc_form.is_valid():
-            doc = doc_form.save()
+            doc = doc_form.save(commit=False)
+            if direct_doc_key and not doc.file:
+                doc.file.name = direct_doc_key
+            doc.save()
             AuditLog.log('TRANSPARENCY_DOC_UPLOADED', actor=request.user, target_model='TransparencyDocument', target_id=doc.id, details=doc.title, request=request)
             messages.success(request, f'Document "{doc.title}" ({doc.fiscal_year}) uploaded successfully.')
             return redirect('dashboard:donations')

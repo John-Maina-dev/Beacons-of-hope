@@ -1,0 +1,32 @@
+# Local virtual environments & OS artifacts
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local secrets & SQLite database (never deploy to serverless)
+.env
+.env.*
+!.env.example
+*.sqlite3
+db.sqlite3*
+.django_cache/
+
+# Local storage, backups & logs (vercel uses PostgreSQL, S3/R2 media & console logs)
+backups/
+logs/
+media/
+staticfiles/
+*.mp4
+*.mov
+*.webm
+
+# Dev utilities
+mpesa_probe.py
+

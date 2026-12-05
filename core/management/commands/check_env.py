@@ -153,16 +153,46 @@ def evaluate_environment() -> list[CheckResult]:
         except Exception as exc:
             results.append(CheckResult('DATABASE', 'FAIL', f'Database connection failed: {exc}'))
 
-    # 7. Storage directories (MEDIA_ROOT & STATIC_ROOT)
-    for key, path_val in (('MEDIA_ROOT', settings.MEDIA_ROOT), ('STATIC_ROOT', settings.STATIC_ROOT)):
+    # 7. Storage directories / S3 media (serverless read-only FS aware)
+    is_vercel = bool(getattr(settings, 'IS_VERCEL', False))
+    if getattr(settings, 'USE_S3_MEDIA', False):
+        missing_s3 = [
+            k for k in ('AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_STORAGE_BUCKET_NAME')
+            if not getattr(settings, k, '')
+        ]
+        if missing_s3:
+            results.append(CheckResult('MEDIA_STORAGE', 'FAIL', f'USE_S3_MEDIA=True but missing: {", ".join(missing_s3)}'))
+        else:
+            results.append(CheckResult('MEDIA_STORAGE', 'PASS', f'S3-compatible object storage active (bucket={settings.AWS_STORAGE_BUCKET_NAME}).'))
+    elif is_vercel or is_prod:
+        results.append(
+            CheckResult(
+                'MEDIA_STORAGE',
+                'FAIL' if is_vercel else 'WARN',
+                'USE_S3_MEDIA is False! Vercel has no persistent local disk — configure S3/R2/Spaces object storage.',
+            )
+        )
+    else:
         try:
-            path_val.mkdir(parents=True, exist_ok=True)
-            if os.access(path_val, os.W_OK):
-                results.append(CheckResult(key, 'PASS', f'Writable directory: {path_val}'))
+            settings.MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+            if os.access(settings.MEDIA_ROOT, os.W_OK):
+                results.append(CheckResult('MEDIA_ROOT', 'PASS', f'Writable directory: {settings.MEDIA_ROOT}'))
             else:
-                results.append(CheckResult(key, 'FAIL', f'Directory not writable: {path_val}'))
+                results.append(CheckResult('MEDIA_ROOT', 'FAIL', f'Directory not writable: {settings.MEDIA_ROOT}'))
         except Exception as exc:
-            results.append(CheckResult(key, 'FAIL', f'Invalid storage path {path_val}: {exc}'))
+            results.append(CheckResult('MEDIA_ROOT', 'FAIL', f'Invalid storage path {settings.MEDIA_ROOT}: {exc}'))
+
+    if is_vercel:
+        results.append(CheckResult('STATIC_ROOT', 'PASS', f'Serverless CDN + WhiteNoise configured (STATIC_ROOT={settings.STATIC_ROOT}).'))
+    else:
+        try:
+            settings.STATIC_ROOT.mkdir(parents=True, exist_ok=True)
+            if os.access(settings.STATIC_ROOT, os.W_OK):
+                results.append(CheckResult('STATIC_ROOT', 'PASS', f'Writable directory: {settings.STATIC_ROOT}'))
+            else:
+                results.append(CheckResult('STATIC_ROOT', 'FAIL', f'Directory not writable: {settings.STATIC_ROOT}'))
+        except Exception as exc:
+            results.append(CheckResult('STATIC_ROOT', 'FAIL', f'Invalid storage path {settings.STATIC_ROOT}: {exc}'))
 
     # 8. Email / SMTP readiness
     email_host = getattr(settings, 'EMAIL_HOST', '')

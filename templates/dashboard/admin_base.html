@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
@@ -203,6 +203,13 @@
     </script>
     {% include 'partials/_idle_timeout_modal.html' %}
     {% include 'partials/_combobox_assets.html' %}
+    <script>
+        window.BOHN_DIRECT_S3 = {
+            enabled: "{% if direct_s3_upload_enabled %}true{% else %}false{% endif %}" === "true",
+            presignUrl: "{% url 'dashboard:s3_presign_upload' %}"
+        };
+    </script>
+    <script defer src="{% static 'js/upload_optimizer.js' %}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

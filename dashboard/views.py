@@ -118,10 +118,12 @@ class OverviewView(AdminRequiredMixin, View):
         from django.core.cache import cache as dj_cache
         storage_stats = dj_cache.get('bohn:dashboard_storage_stats')
         if not isinstance(storage_stats, dict):
-            db_path = settings.DATABASES['default']['NAME']
+            db_cfg = settings.DATABASES.get('default', {})
+            db_path = str(db_cfg.get('NAME', '') or '')
+            is_sqlite = 'sqlite3' in str(db_cfg.get('ENGINE', ''))
             storage_stats = {
-                'db_size': os.path.getsize(db_path) if os.path.exists(db_path) else 0,
-                'media_size': _get_dir_size(settings.MEDIA_ROOT),
+                'db_size': os.path.getsize(db_path) if (is_sqlite and db_path and os.path.isfile(db_path)) else 0,
+                'media_size': 0 if getattr(settings, 'USE_S3_MEDIA', False) else _get_dir_size(settings.MEDIA_ROOT),
                 'cache_size': _get_dir_size(getattr(settings, 'CACHES', {}).get('default', {}).get('LOCATION', '')),
             }
             dj_cache.set('bohn:dashboard_storage_stats', storage_stats, 300)
@@ -615,6 +617,7 @@ def home_settings_view(request):
 
         # Add Hero Slide
         if action == 'add_slide':
+            from core.storage_utils import consume_direct_upload_for_field
             from gallery.tasks import enqueue_model_image_variants
             title = request.POST.get('title', '').strip()
             subtitle = request.POST.get('subtitle', '').strip()
@@ -626,6 +629,7 @@ def home_settings_view(request):
             overlay = int(request.POST.get('overlay_opacity', 50))
             text_pos = request.POST.get('text_position', 'center')
             image = request.FILES.get('image')
+            direct_image_key = None
 
             if image:
                 try:
@@ -635,6 +639,12 @@ def home_settings_view(request):
                     if is_ajax:
                         return JsonResponse({'status': 'error', 'message': msg}, status=400)
                     messages.error(request, msg)
+                    return redirect('dashboard:home_settings')
+            else:
+                try:
+                    direct_image_key = consume_direct_upload_for_field(request, 'image', allowed_prefixes=('hero_slides/',))
+                except ValidationError as exc:
+                    messages.error(request, ' '.join(exc.messages))
                     return redirect('dashboard:home_settings')
 
             if title and subtitle:
@@ -648,7 +658,7 @@ def home_settings_view(request):
                     secondary_button_url=s_url,
                     overlay_opacity=overlay,
                     text_position=text_pos,
-                    image=image,
+                    image=image or direct_image_key,
                     order=HeroSlide.objects.count() + 1,
                 )
                 if slide.image:
@@ -670,31 +680,41 @@ def home_settings_view(request):
 
         # Add Testimonial
         elif action == 'add_testimonial':
+            from core.storage_utils import consume_direct_upload_for_field
             from gallery.tasks import enqueue_model_image_variants
             author_name = request.POST.get('author_name', '').strip()
             author_role = request.POST.get('author_role', '').strip()
             quote = request.POST.get('quote', '').strip()
             rating = int(request.POST.get('rating', 5))
             photo = request.FILES.get('author_photo')
+            direct_photo_key = None
             if photo:
                 try:
                     _inspect_and_validate_image(photo)
                 except ValidationError as exc:
                     messages.error(request, ' '.join(exc.messages))
                     return redirect('dashboard:home_settings')
+            else:
+                try:
+                    direct_photo_key = consume_direct_upload_for_field(request, 'author_photo', allowed_prefixes=('testimonials/',))
+                except ValidationError as exc:
+                    messages.error(request, ' '.join(exc.messages))
+                    return redirect('dashboard:home_settings')
             if author_name and quote:
-                t_obj = Testimonial.objects.create(author_name=author_name, author_role=author_role, quote=quote, rating=rating, author_photo=photo)
+                t_obj = Testimonial.objects.create(author_name=author_name, author_role=author_role, quote=quote, rating=rating, author_photo=photo or direct_photo_key)
                 if t_obj.author_photo:
                     enqueue_model_image_variants('core', 'Testimonial', t_obj.pk)
                 messages.success(request, f"Testimonial from '{author_name}' added.")
 
         # Add Team Member (supports both full POST and instant AJAX add)
         elif action == 'add_team':
+            from core.storage_utils import consume_direct_upload_for_field
             from gallery.tasks import enqueue_model_image_variants
             name = request.POST.get('name', '').strip()
             role = (request.POST.get('role_title') or request.POST.get('role') or '').strip()
             bio = request.POST.get('bio', '').strip()
             photo = request.FILES.get('photo')
+            direct_team_key = None
             if photo:
                 try:
                     _inspect_and_validate_image(photo)
@@ -704,8 +724,17 @@ def home_settings_view(request):
                         return JsonResponse({'status': 'error', 'message': msg}, status=400)
                     messages.error(request, msg)
                     return redirect('dashboard:home_settings')
+            else:
+                try:
+                    direct_team_key = consume_direct_upload_for_field(request, 'photo', allowed_prefixes=('team/',))
+                except ValidationError as exc:
+                    msg = ' '.join(exc.messages)
+                    if is_ajax:
+                        return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                    messages.error(request, msg)
+                    return redirect('dashboard:home_settings')
             if name and role:
-                tm = TeamMember.objects.create(name=name, role=role, bio=bio, photo=photo)
+                tm = TeamMember.objects.create(name=name, role=role, bio=bio, photo=photo or direct_team_key)
                 if tm.photo:
                     enqueue_model_image_variants('core', 'TeamMember', tm.pk)
                 AuditLog.log("TEAM_MEMBER_CREATED", actor=request.user, target_model="TeamMember", target_id=tm.pk, details=f"Added team member: {name}", request=request)
@@ -729,11 +758,17 @@ def home_settings_view(request):
 
         # Add Partner Logo
         elif action == 'add_partner':
+            from core.storage_utils import consume_direct_upload_for_field
             name = request.POST.get('name', '').strip()
             url = request.POST.get('website_url', '').strip()
             logo = request.FILES.get('logo')
-            if name and logo:
-                PartnerLogo.objects.create(name=name, website_url=url, logo=logo)
+            try:
+                direct_logo_key = None if logo else consume_direct_upload_for_field(request, 'logo', allowed_prefixes=('partners/',))
+            except ValidationError as exc:
+                messages.error(request, ' '.join(exc.messages))
+                return redirect('dashboard:home_settings')
+            if name and (logo or direct_logo_key):
+                PartnerLogo.objects.create(name=name, website_url=url, logo=logo or direct_logo_key)
                 messages.success(request, f"Partner logo '{name}' uploaded.")
 
         return redirect('dashboard:home_settings')
@@ -1156,6 +1191,14 @@ def gallery_view(request):
             description = request.POST.get('description', '').strip()
             visibility = request.POST.get('visibility', Album.VISIBILITY_PUBLIC)
             cover = request.FILES.get('cover_image')
+            direct_cover_key = None
+            if not cover:
+                from core.storage_utils import consume_direct_upload_for_field
+                try:
+                    direct_cover_key = consume_direct_upload_for_field(request, 'cover_image', allowed_prefixes=('gallery/covers/',))
+                except ValidationError as exc:
+                    messages.error(request, ' '.join(exc.messages))
+                    return redirect('dashboard:gallery')
 
             if title:
                 try:
@@ -1185,7 +1228,7 @@ def gallery_view(request):
                     location=location,
                     description=description,
                     visibility=visibility,
-                    cover_image=cover,
+                    cover_image=cover or direct_cover_key,
                     order=Album.objects.count() + 1,
                 )
                 if album.cover_image:
@@ -1269,6 +1312,129 @@ def album_manage_view(request, album_id):
         'gallery_category_suggestions': get_suggestions_for_scope(TypedOption.SCOPE_GALLERY_CATEGORY),
     }
     return render(request, 'dashboard/album_manage.html', context)
+
+
+@admin_required
+def s3_presign_upload_view(request):
+    """
+    Issue a short-lived S3/R2 presigned PUT URL so browsers upload photos, videos,
+    and large PDFs directly to object storage without hitting Vercel's 4.5 MB limit.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'bad_request', 'message': 'POST required.'}, status=405)
+
+    from django.core.exceptions import ValidationError
+    from core.storage_utils import create_presigned_put_upload, is_s3_configured
+
+    if not is_s3_configured():
+        return JsonResponse(
+            {'status': 'disabled', 'message': 'Direct S3 upload is only active when USE_S3_MEDIA=True.'},
+            status=400,
+        )
+
+    try:
+        payload = json.loads(request.body.decode('utf-8')) if request.body else request.POST.dict()
+    except (ValueError, UnicodeDecodeError):
+        payload = request.POST.dict()
+
+    purpose = str(payload.get('purpose') or 'general_media').strip()
+    filename = str(payload.get('filename') or '').strip()
+    content_type = str(payload.get('content_type') or '').strip()
+    file_size = payload.get('file_size') or 0
+
+    try:
+        signed = create_presigned_put_upload(
+            purpose=purpose,
+            filename=filename,
+            content_type=content_type,
+            file_size=file_size,
+        )
+        return JsonResponse({'status': 'success', **signed})
+    except ValidationError as exc:
+        return JsonResponse({'status': 'error', 'message': ' '.join(exc.messages)}, status=400)
+    except Exception as exc:
+        return JsonResponse({'status': 'error', 'message': f'Could not prepare direct upload: {exc}'}, status=500)
+
+
+@admin_required
+def gallery_register_direct_upload_view(request, album_id):
+    """
+    Confirm a browser-to-S3 direct upload for a gallery Album without passing binary bytes
+    through Django, creating the MediaItem and triggering variant generation cleanly.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'status': 'bad_request'}, status=405)
+
+    from django.core.exceptions import ValidationError
+    from core.storage_utils import verify_uploaded_s3_key
+    from gallery.services import invalidate_storage_stats_cache
+    from gallery.tasks import enqueue_media_variants
+
+    album = get_object_or_404(Album, pk=album_id)
+    try:
+        payload = json.loads(request.body.decode('utf-8')) if request.body else request.POST.dict()
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    raw_key = str(payload.get('key') or '').strip()
+    caption = str(payload.get('caption') or '').strip()[:300]
+    media_type = str(payload.get('media_type') or MediaItem.TYPE_PHOTO).strip().lower()
+    if media_type not in (MediaItem.TYPE_PHOTO, MediaItem.TYPE_VIDEO):
+        media_type = MediaItem.TYPE_PHOTO
+
+    allowed_prefixes = ('gallery/videos/',) if media_type == MediaItem.TYPE_VIDEO else ('gallery/originals/',)
+    try:
+        clean_key, storage_size = verify_uploaded_s3_key(raw_key, allowed_prefixes=allowed_prefixes)
+    except ValidationError as exc:
+        return JsonResponse({'status': 'error', 'message': ' '.join(exc.messages)}, status=400)
+
+    try:
+        reported_size = int(payload.get('file_size') or 0)
+    except (TypeError, ValueError):
+        reported_size = 0
+    file_size = storage_size or reported_size
+
+    if media_type == MediaItem.TYPE_VIDEO:
+        item = MediaItem.objects.create(
+            album=album,
+            media_type=MediaItem.TYPE_VIDEO,
+            processing_status=MediaItem.PROC_READY,
+            video_file=clean_key,
+            caption=caption,
+            file_size=file_size,
+        )
+    else:
+        # On serverless without Celery, keep variant generation safe for huge RAW photos (>12 MB)
+        skip_heavy_lambda_resize = (
+            bool(getattr(settings, 'IS_VERCEL', False))
+            and not bool(getattr(settings, 'CELERY_BROKER_URL', ''))
+            and file_size > 12 * 1024 * 1024
+        )
+        item = MediaItem.objects.create(
+            album=album,
+            media_type=MediaItem.TYPE_PHOTO,
+            processing_status=MediaItem.PROC_READY if skip_heavy_lambda_resize else MediaItem.PROC_PROCESSING,
+            original_file=clean_key,
+            caption=caption,
+            file_size=file_size,
+        )
+        if not skip_heavy_lambda_resize:
+            enqueue_media_variants(item.pk)
+            item.refresh_from_db()
+
+    invalidate_storage_stats_cache()
+    return JsonResponse({
+        'status': 'success',
+        'id': item.id,
+        'caption': item.caption,
+        'thumbnail_url': item.thumbnail_url,
+        'media_type': item.media_type,
+        'processing_status': item.processing_status,
+        'processing_error': item.processing_error,
+        'width': item.width,
+        'height': item.height,
+        'size': item.formatted_size,
+    })
 
 
 @admin_required
@@ -1788,9 +1954,11 @@ def audit_view(request):
 @admin_required
 def backups_view(request):
     """Storage diagnostics and single-click database JSON export."""
-    db_path = settings.DATABASES['default'].get('NAME', '')
-    db_size = os.path.getsize(str(db_path)) if db_path and os.path.isfile(str(db_path)) else 0
-    media_size = _get_dir_size(settings.MEDIA_ROOT)
+    db_cfg = settings.DATABASES.get('default', {})
+    db_path = str(db_cfg.get('NAME', '') or '')
+    is_sqlite = 'sqlite3' in str(db_cfg.get('ENGINE', ''))
+    db_size = os.path.getsize(db_path) if (is_sqlite and db_path and os.path.isfile(db_path)) else 0
+    media_size = 0 if getattr(settings, 'USE_S3_MEDIA', False) else _get_dir_size(settings.MEDIA_ROOT)
     cache_dir = getattr(settings, 'CACHES', {}).get('default', {}).get('LOCATION', '')
     cache_size = _get_dir_size(str(cache_dir)) if cache_dir and os.path.isdir(str(cache_dir)) else 0
 

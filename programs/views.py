@@ -105,11 +105,22 @@ def dashboard_programs_view(request):
     if request.method == 'POST':
         action = request.POST.get('action', 'create')
         if action == 'create':
+            from django.core.exceptions import ValidationError
+            from core.storage_utils import consume_direct_upload_for_field
             form = ProgramForm(request.POST, request.FILES)
+            direct_cover_key = None
+            if not request.FILES.get('cover_image') and (request.POST.get('direct_s3_key__cover_image') or '').strip():
+                try:
+                    direct_cover_key = consume_direct_upload_for_field(request, 'cover_image', allowed_prefixes=('programs/',))
+                except ValidationError as exc:
+                    form.add_error('cover_image', ' '.join(exc.messages))
             if form.is_valid():
-                program = form.save()
+                program = form.save(commit=False)
+                if direct_cover_key and not program.cover_image:
+                    program.cover_image.name = direct_cover_key
+                program.save()
                 _invalidate_program_caches()
-                if request.FILES.get('cover_image'):
+                if request.FILES.get('cover_image') or direct_cover_key:
                     _optimize_program_cover_async(program.pk)
                 AuditLog.log(
                     'PROGRAM_CREATED',
@@ -169,11 +180,22 @@ def dashboard_program_edit_view(request, program_id):
     program = get_object_or_404(Program, pk=program_id)
 
     if request.method == 'POST':
+        from django.core.exceptions import ValidationError
+        from core.storage_utils import consume_direct_upload_for_field
         form = ProgramForm(request.POST, request.FILES, instance=program)
+        direct_cover_key = None
+        if not request.FILES.get('cover_image') and (request.POST.get('direct_s3_key__cover_image') or '').strip():
+            try:
+                direct_cover_key = consume_direct_upload_for_field(request, 'cover_image', allowed_prefixes=('programs/',))
+            except ValidationError as exc:
+                form.add_error('cover_image', ' '.join(exc.messages))
         if form.is_valid():
-            program = form.save()
+            program = form.save(commit=False)
+            if direct_cover_key and not program.cover_image:
+                program.cover_image.name = direct_cover_key
+            program.save()
             _invalidate_program_caches()
-            if request.FILES.get('cover_image'):
+            if request.FILES.get('cover_image') or direct_cover_key:
                 _optimize_program_cover_async(program.pk)
             AuditLog.log(
                 'PROGRAM_UPDATED',
